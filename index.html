@@ -4298,7 +4298,8 @@ function sceneryYJ(G){
     var sw=0,sh=0;for(k2=0;k2<n;k2++){var w=(1/(Math.pow(_ld[k2],3)+8))*(k2===0?1:1-smoothstep(d1+120,d1+260,_ld[k2]));sw+=w;sh+=w*own(_lg[k2],latOf(_lg[k2],x,z));}
     var h=sh/sw;
     h=valley(x,z,h);if(TER.length)h=terrace(x,z,h);h=padYJ(x,z,h);
-    if(d1<20){var nr=rowsNear(x,z,12);for(i0=0;i0<nr.length;i0++){j=nr[i0];if(onBr(j))continue;dx=x-PX[j];dz=z-PZ[j];d=Math.sqrt(dx*dx+dz*dz);if(d<10){var lim=PY[j]-.65-.3*Math.max(0,d-6.5);if(h>lim)h=lim;}}}
+    if(d1<20){var nr=rowsNear(x,z,12);for(i0=0;i0<nr.length;i0++){j=nr[i0];dx=x-PX[j];dz=z-PZ[j];d=Math.sqrt(dx*dx+dz*dz);if(onBr(j)){if(d<9.5){var limB=PY[j]-1.8-.4*Math.max(0,d-6.5);if(h>limB)h=limB;}continue;}   /* v11b.2：橋頭地形不得高過橋面（原本馬槽橋出口左側草地蓋到路上） */
+      if(d<10){var lim=PY[j]-.65-.3*Math.max(0,d-6.5);if(h>lim)h=lim;}}}
     return Math.max(h,minB);}
   function sub3(a){var o=[];for(var t=0;t<a.length;t++)if(a[t]%3===0)o.push(a[t]);return o;}
   function H(x,z){return Hq(x,z,sub3(rowsNear(x,z,240)));}
@@ -4502,8 +4503,10 @@ function sceneryYJ(G){
   var roofCols=[0xa0442e,0x6d6e70,0x3f6f8a,0x9a8f7c];
   var hb=new THREE.InstancedMesh(boxG,bMat,120),wallCols=[0xe8e2d4,0xd9d6cf,0xc9cfd4,0xe6d9c0,0xd4c8b0,0xf0efe8],hr=new THREE.InstancedMesh(new THREE.ConeGeometry(Math.SQRT1_2,1,4,1).rotateY(Math.PI/4).translate(0,.5,0),new THREE.MeshStandardMaterial({roughness:.7,color:0xffffff}),120);hb.count=hr.count=0;
   hr.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(120*3),3);hb.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(120*3),3);
+  var TOWNH=[];   // v11b.2：記錄金山房子，夜晚燈火貼在房子牆面上（原本亂撒在半空中）
   for(var b=0;b<110;b++){var sb=SEA_S-10+rnd()*(L-SEA_S+10),ib=Math.min(N-1,Math.round(sb/DS)),latb=(rnd()<.5?1:-1)*(19+Math.pow(rnd(),1.5)*110);P(ib,latb,0,q3);if(nearRoad(q3.x,q3.z,ib,10))continue;var hx0=q3.x,hz0=q3.z;
-    var fy2=surfY(hx0,hz0),hh3=5+rnd()*11,w3=6+rnd()*5,d3=6+rnd()*5,ry=-TH[ib]+(rnd()-.5)*.3;q3.x=hx0;q3.z=hz0;if(roadDist(hx0,hz0)<Math.hypot(w3,d3)/2+6.5)continue;   // v10c 修正：surfY 會改寫 q3，房子曾被放到路中間dummy.position.set(q3.x,fy2+hh3/2-1.5,q3.z);dummy.rotation.set(0,ry,0);dummy.scale.set(w3,hh3+3,d3);dummy.updateMatrix();hb.setMatrixAt(hb.count,dummy.matrix);setC(tmpC,wallCols[(b*5)%6]);hb.setColorAt(hb.count++,tmpC);
+    var fy2=surfY(hx0,hz0),hh3=5+rnd()*11,w3=6+rnd()*5,d3=6+rnd()*5,ry=-TH[ib]+(rnd()-.5)*.3;q3.x=hx0;q3.z=hz0;if(roadDist(hx0,hz0)<Math.hypot(w3,d3)/2+6.5)continue;   // v10c 修正：surfY 會改寫 q3，房子曾被放到路中間
+    dummy.position.set(q3.x,fy2+hh3/2-1.5,q3.z);dummy.rotation.set(0,ry,0);dummy.scale.set(w3,hh3+3,d3);dummy.updateMatrix();hb.setMatrixAt(hb.count,dummy.matrix);setC(tmpC,wallCols[(b*5)%6]);hb.setColorAt(hb.count++,tmpC);TOWNH.push([q3.x,q3.z,fy2,hh3,w3,d3,ry]);
     if(rnd()<.35){dummy.position.set(q3.x,fy2+hh3-1.5,q3.z);dummy.scale.set(w3*1.08,1.6+rnd()*1.2,d3*1.08);dummy.updateMatrix();hr.setMatrixAt(hr.count,dummy.matrix);setC(tmpC,roofCols[(b*7)%4]);hr.setColorAt(hr.count++,tmpC);}}
   hb.castShadow=hr.castShadow=true;hb.receiveShadow=hr.receiveShadow=true;LM.add(hb,hr);
   var ENDX=Math.cos(TH[N-1]),ENDZ=Math.sin(TH[N-1]);
@@ -4521,9 +4524,9 @@ function sceneryYJ(G){
     dummy.position.set(bxp,minY-11.2,bzp);dummy.scale.set(3,1.6,2.2);dummy.updateMatrix();cab.setMatrixAt(cab.count,dummy.matrix);setC(tmpC,0xf2f2ee);cab.setColorAt(cab.count++,tmpC);}
   boats.castShadow=true;harbor.add(boats,cab);
   // 夜晚：市區、港口、海岸燈火
-  var townArr=[];for(var t0=0;t0<380;t0++){var sb2=SEA_S+rnd()*(L-SEA_S),ib2=Math.min(N-1,Math.round(sb2/DS)),lb=(rnd()<.5?1:-1)*(10+rnd()*140);P(ib2,lb,0,q3);townArr.push(q3.x,H(q3.x,q3.z)+1+rnd()*8,q3.z);}
+  var townArr=[];for(var t0=0;t0<380;t0++){var sb2=SEA_S+rnd()*(L-SEA_S),ib2=Math.min(N-1,Math.round(sb2/DS)),lb=(rnd()<.5?1:-1)*(10+rnd()*140);P(ib2,lb,0,q3);var gy0=H(q3.x,q3.z),hr0=rnd(),cx0=q3.x,cz0=q3.z,bh=null,bd=1e9;for(var hk=0;hk<TOWNH.length;hk++){var hd0=Math.hypot(TOWNH[hk][0]-cx0,TOWNH[hk][1]-cz0);if(hd0<bd){bd=hd0;bh=TOWNH[hk];}}if(!bh||bd>45||roadDist(bh[0],bh[1])<28)continue;var ang0=Math.atan2(cz0-bh[1],cx0-bh[0])+bh[6],lx0=Math.cos(ang0),lz0=Math.sin(ang0),sc0=1/Math.max(Math.abs(lx0)/(bh[4]/2+.35),Math.abs(lz0)/(bh[5]/2+.35));lx0*=sc0;lz0*=sc0;var cr=Math.cos(bh[6]),sr=Math.sin(bh[6]);townArr.push(bh[0]+lx0*cr+lz0*sr,bh[2]+.5+hr0*Math.max(1,bh[3]-2.5),bh[1]-lx0*sr+lz0*cr);}
   for(t0=0;t0<60;t0++)townArr.push(hbx-90+rnd()*200,minY-10+rnd()*2,hbz+rnd()*90);
-  var townGlow=points(townArr,9,0xffcf8a,false,G);
+  var townGlow=points(townArr,6,0xffcf8a,false,G);
   var farA=[],farB=[],farC=[];
   for(var f0=0;f0<1500;f0++){var fa=(hash(f0*1.3)-.5)*3000,fd=2100+hash(f0*2.1)*1100,fy=minY-3+Math.pow(hash(f0*3.7),2)*70;   // v10c：補回數量並抬高（v10b 時被金山平地與市區擋掉）
     var fx=PX[N-1]+ENDX*fd-ENDZ*fa,fz=PZ[N-1]+ENDZ*fd+ENDX*fa;(f0%5===0?farC:(f0%2?farA:farB)).push(fx,fy,fz);}
