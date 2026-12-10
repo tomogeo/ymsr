@@ -165,8 +165,9 @@ var steamMat=new THREE.SpriteMaterial({map:glowTex,color:0xffffff,transparent:tr
 // 招牌（v9：放進指定的賽道群組）
 function sign(text,s,bg,side,big,G){var tex=cvs(256,96,function(g){g.fillStyle=bg;g.fillRect(0,0,256,96);g.strokeStyle='#fff';g.lineWidth=5;g.strokeRect(5,5,246,86);g.fillStyle='#fff';g.font='bold 52px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(text,128,50);});
   var i=Math.round(s/DS),w=big?11:5.6,h=big?3:2.1,m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:tex,side:THREE.DoubleSide}));
-  P(i,big?0:side*9.5,big?7.7:3.4,tp);m.position.set(tp.x,tp.y,tp.z);m.rotation.y=-TH[i]-Math.PI/2;G.add(m);
+  var sgy=big?PY[i]:Math.max(PY[i],groundY(i,side*9.5)),scy=big?PY[i]+7.7:Math.max(PY[i]+3.4,sgy+2.4);   // v12：路旁地面比路高（堤防／坡）時整面牌抬高，不被埋住
+  P(i,big?0:side*9.5,0,tp);m.position.set(tp.x,scy,tp.z);m.rotation.y=-TH[i]-Math.PI/2;G.add(m);
   if(big)[-1,1].forEach(function(sd){P(i,sd*6.9,4.45,tp);var p=new THREE.Mesh(new THREE.BoxGeometry(.3,8.9,.3),new THREE.MeshLambertMaterial({color:C(0x888888)}));p.position.set(tp.x,tp.y,tp.z);G.add(p);});
-  else{P(i,side*9.5,1.2,tp);var p2=new THREE.Mesh(new THREE.BoxGeometry(.2,2.4,.2),new THREE.MeshLambertMaterial({color:C(0x888888)}));p2.position.set(tp.x,tp.y,tp.z);G.add(p2);}}
+  else{P(i,side*9.5,0,tp);var sh=scy-1.05-sgy+.3,p2=new THREE.Mesh(new THREE.BoxGeometry(.2,sh,.2),new THREE.MeshLambertMaterial({color:C(0x888888)}));p2.position.set(tp.x,sgy-.3+sh/2,tp.z);G.add(p2);}}
 var starArr=[];for(var st=0;st<500;st++){var a1=hash(st)*6.283,e1=hash(st*3.3)*1.2+.12,R=5000;starArr.push(Math.cos(a1)*Math.cos(e1)*R,Math.sin(e1)*R,Math.sin(a1)*Math.cos(e1)*R);}
 var stars=points(starArr,26,0xffffff,false);
