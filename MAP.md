@@ -1,0 +1,64 @@
+# 程式地圖（給接手的 Claude 看）
+
+> 新對話：`git clone` 這個 repo → `bash tools/setup.sh` → 讀這份 → 只開要改的那個檔。
+> **不要讀整個 index.html，也不要對 index.html／assets 做 grep**（貼圖、錄音各擠在一行，一次會倒出幾十萬字）。
+
+## 改程式的流程
+1. 只改 `src/`（不要直接改根目錄的 `index.html`，它是打包出來的成品）
+2. `python3 build.py` → 產生 `index.html`，印出 bytes＋sha256
+3. 測試（見下方工具），只跑受影響的賽道和 1 台車
+4. 發布：先發到試作 artifact，老師手機確認後，再發正式版 artifact 並推 GitHub（兩邊都要）
+   - 發 artifact 用 `publish_files`（files=[{as:"index.html", path:"/home/claude/ymsr/index.html"}]），內容不經過對話；**不要用 publish_version 貼整份 HTML**
+   - 推 GitHub：先 add_repo（tomogeo/ymsr, access push），`git -c push.negotiate=true push`
+
+## 檔案結構
+| 檔案 | 內容 |
+|---|---|
+| `src/index.html` | 外殼：head、`<style>` 引入、全部 HTML 版面（選單、HUD、連線畫面）、script 順序。`<!--@include 路徑-->` 由 build.py 換成檔案內容 |
+| `src/style.css` | 全部 CSS（日系山道夜色風、手機橫向矮畫面 media query） |
+| `src/vendor/three-examples.js` | three r128 範例（EffectComposer、Bloom、FXAA、Sky、CSM），**不要改** |
+| `assets/textures.js` | `V10TEX`＝路面／岩壁等 WebP 貼圖 base64（一行 40 萬字），**不要讀** |
+| `assets/route-yd.js` | `YD`＝仰德大道路線資料（一行 1.1 萬字），由 01-track.js 引入 |
+| `assets/skid-pcm.js` | `SKID_B64`＝甩尾真實錄音 PCM（一行 17 萬字），在 08-music.js 的 SND 裡引入 |
+| `src/game/00-core.js` | IIFE 開頭、存檔 `save`／`persist`、`CARS`、`STAGES`、對手抽車 `rivCar`、對手強度 `RIVK`、`rivalObj`、常數 `DS=2 HALF=5 WALL=4.05` |
+| `01-track.js` | 賽道：`samp`、`mkYJ`（陽金）、`mkYD`（仰德）、`getTrack`、`setTrackData`、`wpos`、`groundY`、`profile`（對手速度曲線）、`lapTime` |
+| `02-render.js` | Three 場景、霧、畫質 `QS`／`buildFx`／自動解析度 `AR`、CSM 陰影、`resize`、`drawFrame`、天空、共用小工具 `grid`／`P`／`points`／`sign` |
+| `03-scenery-common.js` | v10 寫實化共用：材質 `v10mats()`（`roadMatP` 路面）、植物幾何、風吹 shader、路面淨空移除 |
+| `04-scenery-yj.js` | `sceneryYJ`（陽金全線景物、馬槽橋、金山房子）＋胎煙 `smoke`／`spark` |
+| `05-scenery-yd.js` | `sceneryYD`（仰德全線、建築外牆、地標）＋**切換賽道 `useTrack`**（最後 10 行） |
+| `06-cars.js` | 車子程序模型 `TYPES`、`buildCarGeo`、輪子、`makeCar`、車燈 `carGlow`、`carPose` |
+| `07-garage.js` | 3D 車庫選車 |
+| `08-music.js` | `SND` 模組：Eurobeat 即時合成、動態 4 層、甩尾聲（旋律每小節剛好 16 格！） |
+| `09-sound-input.js` | `audioInit`、`musFor`、音量、按鍵 `key`／`KM`、觸控判斷 |
+| `10-race.js` | 遊戲狀態、`startRace`、全螢幕、雷達 `drawRadar`、**物理 `updPlayer`／`updRival`／`rivDrift`／`collide`**、`finish`、懸吊、`update`、`render` |
+| `11-attract-title.js` | 主選單背景示範運鏡、`demoDrive`（也是測試機器人）、片頭 |
+| `12-menu-loop.js` | 主選單、關卡海報、設定頁 `SROWS`、教學、`frame`／`loop` |
+| `13-multiplayer.js` | v11b 連線對戰（PeerJS＋MQTT 雙軌）。hook 位置見交接檔 |
+| `14-debug-boot.js` | 測試介面 `window.__game`、開機程式、IIFE 結尾 |
+
+找東西：`grep -n 關鍵字 src/game/*.js | cut -c1-160`（一定要 cut，很多行很長）。
+
+## 測試工具（`tools/`，都只印結論）
+- `bash tools/setup.sh`：一次裝好 three／peerjs／mqtt（npm）＋確認 Playwright
+- `node tools/race.js [--stages 0,1,2,3,4,5] [--car 0] [--diff 0] [--mode auto|manual]`：機器人跑關，印贏輸與差秒（亂數固定，可重現）
+- `node tools/scan.js [--track yj|yd|both]`：路面淨空掃描（約 4 分鐘，Bash timeout 開 600000）
+- `node tools/shot.js --track yj --s 1349,1470 [--d -3] [--yaw 0.3] [--night] [--w 890 --h 268]`：截圖，印出 JPG 路徑
+- 所有工具都可加 `--file 其他.html` 測舊版本
+
+### 基準（v11b.2，2026-12-10 量）
+- race.js（auto、Z33S、一般）：關卡0 +8.88、1 +1.24、2 −0.95、3 +1.71、4 −0.04、5 −0.66 s。這個機器人不會甩尾，第三關輸是正常的；**沒改手感／對手時，數字要跟這組一模一樣**
+- 對手單跑時間（玩家不動時）：陽金3 103.88、仰德3 190.37
+- scan.js：兩條都 0 段（拿 v11b.1 測會抓到馬槽橋頭 1350、1470–1478 m，證明有效）
+
+## 改程式規則（踩過的坑）
+- `//` 行註解後面不能接程式碼（v11b.2 金山房子牆壁就是這樣消失）
+- 改亂數用量會讓後面所有隨機擺放跟著變 → 改完一定跑 scan.js；連線模組不能在載入時用 Math.random
+- 橋頭（onBr 的列）地形要另外壓低，不能直接 continue 跳過
+- r128 InstancedMesh 要給包圍球並開裁切；加 CSM 的材質保留 shader 快取鍵；物件高度用實際繪製地表
+- 景物不得在離中心線 6.5 m、路面 −0.5～+6 m 內；擺物件先定座標再查地面高度
+- scan.js 回報的每一點都要用 shot.js 截圖親眼確認（也要車頭左右偏、靠左／靠右車道）
+- 旋律每小節一定剛好 16 格，否則整個遊戲沒聲音
+- 不要改賽道形狀、手感，除非老師要求
+- 測試一定要包含手機橫向矮畫面 890×268
+- headless：要用 setTimeout 等真的 RAF；`__game.frame()` 會把鏡頭弄到原點；`setCh(1)` 不會切仰德（用 `useTrack`）；`teleport` 的 d 給 0 會變 2.2
+- 沙盒連不到 cdnjs／jsdelivr／github.io／peerjs／emqx（GitHub git、npm 可以）；FPS 以老師實機為準

@@ -1,0 +1,257 @@
+/* ---------- 遊戲狀態 ---------- */
+var state='title',selCar=clamp(save.car|0,0,CARS.length-1),selRiv=0,curCh=0,raced={},night=!!save.night;
+var camOff=new THREE.Vector3(),camInit=false,sparkT=0;
+var pl={},rv={},raceT=0,cdT=0,cdN=0,endT=0,won=false,shake=0,camYaw=0,zoneShown=-1,vp=null,toastT=0,menuS=0,bumpCd=0,smokeT=0;
+function labels(){fsLabel();refreshSeg();
+  $('bG').classList.toggle('hide',save.auto);$('touch').classList.toggle('man',!save.auto);if(page==='tutorial'&&$('pTut'))buildTut();}
+function fmt(t){var m=Math.floor(t/60),s=t-m*60;return m+':'+(s<10?'0':'')+s.toFixed(1);}
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('button');if(b)b.blur();});   // 按完按鈕就取消焦點，避免空白鍵（甩尾）又觸發按鈕
+$('pz').onclick=function(){togglePause();};$('pResume').onclick=function(){togglePause();};
+$('pRetry').onclick=$('rRetry').onclick=function(){startRace();};
+$('pMenu').onclick=$('rMenu').onclick=function(){if(MPA)mpLeave();else toMenu();};
+$('rNext').onclick=function(){if(won&&selRiv<NST-1){selRiv++;startRace();}else if(won)toMenu();else startRace();};
+
+var SKYC={d:{top:0x1d52a0,mid:0x5f98d2,hor:0xcfe0ec,low:0x93a89c},n:{top:0x02040b,mid:0x060b1c,hor:0x0e1830,low:0x04070d}};
+function applySky(){var n=night,K=n?SKYC.n:SKYC.d;
+  setC(skyU.top.value,K.top);setC(skyU.mid.value,K.mid);setC(skyU.hor.value,K.hor);setC(skyU.low.value,K.low);
+  skyU.glowAmt.value=n?1:0;skyU.glowCol.value.setRGB(1,.5,.16).multiplyScalar(.5);skyU.glowDir.value.set(ENDX,0,ENDZ);
+  var fg=curScn.fog;setC(scene.fog.color,K.hor);scene.fog.near=n?fg[0]:fg[2];scene.fog.far=n?fg[1]:fg[3];
+  renderer.toneMappingExposure=n?1.1:1.0;
+  setC(hemi.color,n?0x8fa4d8:0xdbeaff);setC(hemi.groundColor,n?0x1a2236:0x6e6a52);hemi.intensity=n?.5:.7;
+  setC(sun.color,n?0x9fb4ff:0xfff1dc);sun.intensity=n?.45:2.0;spot.intensity=n?4.5:0;spot.castShadow=!!QS[save.quality].spot&&n;
+  stars.visible=n;skyD.visible=!n;sky.visible=n;moon.visible=n;SKYU.hazeCol.value.copy(scene.fog.color);FOGU.mist.value=n?.25:.3;curScn.sky(n);skyReady=true;
+  if(bloomP){bloomP.strength=n?.9:.25;bloomP.radius=n?.55:.4;bloomP.threshold=n?.75:.9;}
+  carGlow(pCar);carGlow(rCar);if(A&&A.car){carGlow(A.car);carGlow(A.rcar);}updEnv();}
+function toast(t){var e=$('toast');e.textContent=t;e.style.opacity=1;toastT=2.2;}
+function show(id,on){$(id).classList.toggle('hide',!on);}
+function toMenu(){state='menu';show('title',false);show('pause',false);show('result',false);show('hud',false);show('pz',false);show('fsb',false);show('radar',false);show('touch',false);show('cd',false);
+  if(pCar)pCar.visible=false;if(rCar)rCar.visible=false;sndQuiet();musFor();
+  if(A.mode!=='shots'){A.mode='shots';$('title').classList.add('hide');startShot('A');A.noFade=true;}else A.cut=true;
+  for(var ri in raced)rerollRival(+ri);raced={};curCh=STAGES[selRiv].ch;
+  tutThen=false;openPage('main');}
+function startRace(){if(pCar)scene.remove(pCar);if(rCar)scene.remove(rCar);show('title',false);if(A.car)A.car.visible=false;if(A.rcar)A.rcar.visible=false;setFade(0);
+  if(useTrack(STAGES[selRiv].tr))attractReset(14);curCh=STAGES[selRiv].ch;raced[selRiv]=1;
+  var c=CARS[selCar],r=rivalObj(selRiv);pCar=makeCar(c);rCar=makeCar(r);vp=profile(r.grip,r.vmax);
+  pl={s:14,d:2.2,v:0,a:0,steer:0,drift:false,dir:0,charge:0,thr:0,bt:0,brk:0,da:DA0,dbs:0,vrec:0,boost:0,slip:0,c:c,fin:false,db:0,dist:0,scrape:0,wa:0,ax:0,ay:0,sus:newSus()};
+  rv={s:22,d:-2.2,v:0,c:r,fin:false,dv:0,dist:0,sus:newSus()};snapPrev();accT=0;camInit=false;
+  raceT=0;cdT=3.2;cdN=4;endT=0;won=false;zoneShown=-1;camYaw=TH[0];shake=0;state='countdown';
+  SND.resetRace();SND.setIntensity(1);sndL=1;sndLog=[{t:0,s:pl.s,L:1}];curTrk=null;sndQuiet();musFor();
+  var pg=$('prog');Array.prototype.slice.call(pg.querySelectorAll('.mk,.tick')).forEach(function(n){n.remove();});
+  marks.forEach(function(m){if(m.np)return;var x=m.s/FIN*100;pg.insertAdjacentHTML('afterbegin','<div class="tick" style="left:'+x+'%"></div><div class="mk" style="left:'+x+'%">'+m.name+'</div>');});
+  $('pdR').style.background='#'+('00000'+r.color.toString(16)).slice(-6);
+  show('menu',false);show('pause',false);show('result',false);show('hud',true);show('pz',true);show('fsb',true);show('radar',true);show('touch',isTouch);show('cd',true);labels();}
+function togglePause(){if(MPA){mpPause();return;}if(state==='race'){state='paused';labels();show('pause',true);sndQuiet();}else if(state==='paused'){state='race';show('pause',false);}}
+document.addEventListener('visibilitychange',function(){if(document.hidden&&state==='race')togglePause();});
+
+/* ---------- 全螢幕 ---------- */
+var fsEl=document.documentElement,fsReq=fsEl.requestFullscreen||fsEl.webkitRequestFullscreen||fsEl.msRequestFullscreen,fsAvail=!!(fsReq&&(document.fullscreenEnabled||document.webkitFullscreenEnabled)),maxed=false,fsMsgTm=0;
+function inFs(){return !!(document.fullscreenElement||document.webkitFullscreenElement);}
+function fsLabel(){$('fsb').textContent=inFs()?'結束全螢幕':(maxed?'結束最大化':'⛶ 全螢幕');refreshSeg();}
+function fsMsg(t){var e=$('fsmsg');e.textContent=t;e.classList.remove('hide');clearTimeout(fsMsgTm);fsMsgTm=setTimeout(function(){e.classList.add('hide');},2500);}
+function setMax(on){maxed=on;document.body.classList.toggle('max',on);if(on){try{window.scrollTo(0,1);}catch(e){}}resize();fsLabel();}
+function fsFail(){setMax(true);fsMsg('這個瀏覽器不能全螢幕，可改用 Chrome／Safari 開新分頁再試；iPhone 只能最大化');}
+function fsEntered(){fsLabel();resize();try{if(isTouch&&screen.orientation&&screen.orientation.lock){var p=screen.orientation.lock('landscape');if(p&&p.catch)p.catch(function(){});}}catch(e){}}
+function toggleFs(){
+  if(inFs()){try{var ex=document.exitFullscreen||document.webkitExitFullscreen,p=ex&&ex.call(document);if(p&&p.catch)p.catch(function(){});}catch(e){}return;}
+  if(maxed){setMax(false);return;}
+  if(!fsAvail){fsFail();return;}
+  try{var r=fsReq.call(fsEl);if(r&&r.then)r.then(fsEntered,fsFail);else setTimeout(function(){if(!inFs())fsFail();},700);}catch(e){fsFail();}}
+$('fsb').onclick=toggleFs;
+['fullscreenchange','webkitfullscreenchange'].forEach(function(ev){document.addEventListener(ev,function(){fsLabel();resize();});});
+
+/* ---------- 局部雷達（車頭朝上，半徑約 250 公尺） ---------- */
+var rad=$('radar'),rg=rad.getContext('2d'),RS=120;
+// v11a：急彎提示（用雷達橘色那個 HARD 判斷）：約 2.6 秒前在畫面中上方出現方向箭頭，1～3 個箭頭＝急的程度
+function mkTSeg(){var H=HARD,out=[],st=-1,i,j;for(i=0;i<N;i++){if(H[i]&&st<0)st=i;if((!H[i]||i===N-1)&&st>=0){if(i-st>=5){var mx=0,sum=0;for(j=st;j<i;j++){if(Math.abs(T[j])>Math.abs(mx))mx=T[j];sum+=T[j]*DS;}
+  var a=Math.abs(mx)*1000,b=Math.abs(sum);out.push({s0:st*DS,s1:i*DS,dir:sum>0?1:-1,lv:(a>=30||b>=2)?3:((a>=18||b>=.9)?2:1)});}st=-1;}}return out;}
+var turnK='';function updTurn(s,v){var el=$('turn');if(!curScn||!HARD){return;}var S=curScn.TSEG||(curScn.TSEG=mkTSeg()),look=Math.max(40,v*2.6),hit=null;
+  for(var q=0;q<S.length;q++){var g=S[q];if(g.s0+6>s&&g.s0-s<look){hit=g;break;}}
+  var k=hit&&v>8&&state==='race'?hit.dir+'_'+hit.lv:'';if(k===turnK)return;turnK=k;
+  if(!k){el.classList.add('hide');return;}
+  var ch=hit.dir>0?'›':'‹',str='';for(var n=0;n<hit.lv;n++)str+=ch;   // dir>0＝右彎
+  el.className='l'+hit.lv;el.firstChild.textContent=str;el.lastChild.textContent=(hit.dir>0?'右':'左')+['','彎','急彎','髮夾彎'][hit.lv];}
+function sizeRadar(){RS=(window.innerHeight<=520||window.innerWidth<=520)?125:156;   // v11a：雷達放大 1.3 倍
+ var d=Math.min(window.devicePixelRatio||1,2);rad.width=rad.height=Math.round(RS*d);rg.setTransform(d,0,0,d,0,0);}
+function drawRadar(px,pz,th,pi,rx,rz,pa){
+  var g=rg,R=RS/2,sc=(R-3)/250,co=Math.cos(th),si=Math.sin(th),i,x,y,dx,dz,i0=Math.max(0,pi-125),i1=Math.min(N-1,pi+125);
+  g.clearRect(0,0,RS,RS);g.fillStyle='rgba(8,12,22,.62)';g.beginPath();g.arc(R,R,R-1,0,6.2832);g.fill();
+  g.save();g.beginPath();g.arc(R,R,R-2,0,6.2832);g.clip();
+  g.lineJoin='round';g.lineCap='round';g.lineWidth=RS<140?3.4:4;
+  g.strokeStyle='rgba(225,232,240,.82)';g.beginPath();
+  for(i=i0;i<=i1;i++){dx=PX[i]-px;dz=PZ[i]-pz;x=R+(-dx*si+dz*co)*sc;y=R-(dx*co+dz*si)*sc;if(i===i0)g.moveTo(x,y);else g.lineTo(x,y);}
+  g.stroke();
+  g.strokeStyle='#ff9524';g.beginPath();var pen=false;
+  for(i=Math.max(i0,pi);i<=i1;i++){if(HARD[i]){dx=PX[i]-px;dz=PZ[i]-pz;x=R+(-dx*si+dz*co)*sc;y=R-(dx*co+dz*si)*sc;if(pen)g.lineTo(x,y);else{g.moveTo(x,y);pen=true;}}else pen=false;}
+  g.stroke();
+  dx=rx-px;dz=rz-pz;x=(-dx*si+dz*co)*sc;y=-(dx*co+dz*si)*sc;var dd=Math.sqrt(x*x+y*y);
+  if(dd<R-7){g.fillStyle='#ff3b30';g.beginPath();g.arc(R+x,R+y,3.4,0,6.2832);g.fill();g.strokeStyle='rgba(0,0,0,.6)';g.lineWidth=1;g.stroke();}
+  else{var ux=x/dd,uy=y/dd;g.save();g.translate(R+ux*(R-8),R+uy*(R-8));g.rotate(Math.atan2(uy,ux)+Math.PI/2);g.fillStyle='#ff3b30';g.beginPath();g.moveTo(0,-6);g.lineTo(4.5,4);g.lineTo(-4.5,4);g.closePath();g.fill();g.restore();}
+  g.save();g.translate(R,R);g.rotate(pa);g.fillStyle='#ffe14a';g.strokeStyle='rgba(0,0,0,.7)';g.lineWidth=1.2;g.beginPath();g.moveTo(0,-7);g.lineTo(5,5);g.lineTo(0,2.5);g.lineTo(-5,5);g.closePath();g.fill();g.stroke();g.restore();
+  g.restore();g.strokeStyle='rgba(255,255,255,.6)';g.lineWidth=1.5;g.beginPath();g.arc(R,R,R-1,0,6.2832);g.stroke();}
+
+/* ---------- 更新 ---------- */
+var o1={},o2={};
+// 轉向靈敏度：r＝打方向盤的速度倍率，g＝小幅輸入的反應曲線（全打滿時都一樣是 1，過彎極限不變）
+var SENS={low:{r:.8,g:1.2},mid:{r:1,g:1},high:{r:1.25,g:.82}};
+// 智慧油門／煞車／甩尾角度參數
+// v11a：甩尾輔助強度（弱／強）、作用範圍（離牆公尺）、修正時的輪胎刷速；擦牆摩擦係數與接觸阻力
+var ASSIST_K={off:0,weak:1.4,strong:2.2},ASSIST_ZONE=3,ASSIST_T=.7,ASSIST_TAU=.35,ASSIST_MAX=1.1,ASSIST_SCRUB=2,WALL_MU=2.5,WALL_DRAG=20,WALL_HMU=1,WALL_HMAX=.15;
+var SMART_LOOK=60,SMART_K=1.35,SMART_DEC=6,SMART_BAND=2.5,DRIFT_THR=.7,THR_RATE=5,BRK_T=.4,BRK_MIN=.3,DA0=.55,DA_MIN=.1,DA_RATE=1.1;
+// 往前看 SMART_LOOK 公尺，用玩家自己車子的過彎極限（含甩尾抓地加成）算出建議車速
+function smartVrec(p,c){var i0=Math.floor(p.s/DS),vr=c.vmax*1.2,g=c.grip*SMART_K,n=Math.ceil(SMART_LOOK/DS);
+  for(var j=1;j<=n;j++){var q=i0+j;if(q>=N)break;var cv=Math.abs(T[q]);if(cv<1e-4)continue;
+    var vl=Math.sqrt(g/cv),dd=Math.max(0,q*DS-p.s),v2=Math.sqrt(vl*vl+2*SMART_DEC*dd);if(v2<vr)vr=v2;}
+  return vr;}
+function updPlayer(dt){var p=pl,c=p.c,si=key.r-key.l,Tc=samp(T,p.s),SS=SENS[save.steerSens]||SENS.mid,v0=p.v,a0=p.a;
+  // 方向盤：慢慢打到底（中：約 0.25 秒），放開或反打時快速回正、先經過中間
+  var hs=clamp((p.v-15)/Math.max(1,c.vmax-15),0,1),st=p.steer;
+  if(si!==0&&st*si>=0){st+=si*4.2*SS.r*(1-.3*hs)*dt;if(st*si>1)st=si;}
+  else{var ns=st-(st>0?1:-1)*10*SS.r*dt;st=(ns*st<=0)?0:ns;}
+  p.steer=st;
+  var ge=(1+.7*hs)*SS.g,seff=(st<0?-1:1)*Math.pow(Math.abs(st),ge);   // 高速時小幅輸入比較溫和
+  // 漸進煞車：輕點只有輕微減速，按住約 0.4 秒加到全力（放開很快歸零）
+  var brake=!!key.b;
+  if(p.fin){brake=true;p.bt=BRK_T;}else if(brake)p.bt=Math.min(BRK_T,p.bt+dt);else p.bt=Math.max(0,p.bt-dt*5);
+  var bu=clamp(p.bt/BRK_T,0,1);p.brk=brake?BRK_MIN+(1-BRK_MIN)*bu*bu*(3-2*bu):0;
+  // 油門 0～1：手動＝油門鍵 1、只按甩尾鍵 0.7；自動＝智慧油門（直線全開、彎前預先收油，不會自動煞車）
+  var thT;
+  if(brake)thT=0;
+  else if(save.auto){p.vrec=smartVrec(p,c);thT=p.drift?DRIFT_THR:clamp((p.vrec-p.v)/SMART_BAND,0,1);}
+  else thT=key.g?1:(key.d?DRIFT_THR:0);
+  p.thr+=clamp(thT-p.thr,-THR_RATE*dt,THR_RATE*dt);var thr=brake?0:p.thr;
+  var vmax=c.vmax*(p.boost>0?1.14:1);
+  if(brake)p.v-=24*p.brk*dt;else p.v+=(c.acc*thr*(1-p.v/vmax)+(p.boost>0?13*clamp(thr/.6,0,1):0)-3.5*(1-thr))*dt;
+  if(p.boost>0)p.boost-=dt;
+  if(!p.drift&&key.d&&p.v>13&&Math.abs(si)>.3){p.drift=true;p.dir=si>0?1:-1;p.charge=0;p.da=DA0;}
+  // 甩尾角度：往彎內打＝角度變大（轉更緊、掉速多）；放開方向＝維持；反打＝角度變小，可以拉直出彎
+  if(p.drift){if(!key.d||p.v<8){p.drift=false;if(p.charge>.45){p.boost=Math.min(1.7,.4+p.charge*.6);if(AC&&!quiet)SND.boost(p.charge);}}
+    else{p.da=clamp(p.da+st*p.dir*DA_RATE*dt,DA_MIN,1);p.charge+=dt*((Tc*p.dir>.004)?1:.2);p.v-=2.4*(.45+p.da)*dt;}}
+  // 甩尾進入約 0.25 秒、退出約 0.4 秒漸變（smoothstep，收車比較柔順）
+  p.db=clamp(p.db+(p.drift?dt/.25:-dt/.4),0,1);var db=p.db*p.db*(3-2*p.db);p.dbs=db;
+  var grip=c.grip*(1+.4*db),wmax=Math.min(1.7,grip/Math.max(p.v,7));
+  var se=seff*(1-db)+clamp(p.dir*(.15+.85*p.da)+st*.3,-1,1)*db;
+  p.a+=(se*wmax-p.v*Tc)*dt;
+  if(Math.abs(si)<.1&&!p.drift)p.a-=p.a*Math.min(1,dt*1.6)*(1-db);
+  // v11a 甩尾輔助：甩尾中或高速過彎時靠近護欄，依離牆距離與朝牆橫向速度，把行進方向輕輕往路中間修（玩家往牆打就幾乎不介入）
+  p.ast=0;var AK=ASSIST_K[save.assist]||0;
+  if(AK>0&&p.v>12&&!p.fin){var adw=Math.abs(p.d),sgw=p.d>0?1:-1,gw=WALL-adw,hiC=Math.abs(Tc)*p.v*p.v>c.grip*.7;
+    if((p.db>.05||hiC)&&gw<ASSIST_ZONE){var vlw=p.v*Math.sin(p.a)*sgw;   // 朝牆的橫向速度
+      if(vlw>-1){var ttw=gw/Math.max(.01,vlw+Math.max(0,(se*wmax-p.v*Tc)*sgw)*p.v*.15);   // 幾秒後撞牆
+        if(ttw<ASSIST_T){var aT=Math.asin(clamp(gw/ASSIST_T/p.v,0,1)),ex=(p.a+(se*wmax-p.v*Tc)*.15)*sgw-aT;   // 預估 0.15 秒後的方向，只修掉「太快撞牆」那部分的角度
+          if(ex>0){var ovr=si*sgw>.1?(p.db>.5?.5:.15):1,cr=Math.min(ASSIST_MAX*AK,ex*AK/ASSIST_TAU)*ovr;
+            p.a-=sgw*cr*dt;p.v-=p.v*cr*dt*ASSIST_SCRUB;p.ast=cr;}}}}}
+  p.a=clamp(p.a,-.95,.95);p.v=Math.max(0,p.v);
+  var ds=p.v*Math.cos(p.a)*dt/clamp(1-p.d*Tc,.6,1.6);p.s+=ds;p.d+=p.v*Math.sin(p.a)*dt;p.dist+=p.v*dt;
+  // 護欄：推回、反彈部分角度、依撞擊角度掉速，不會卡在牆上磨
+  if(Math.abs(p.d)>WALL){var sg=p.d>0?1:-1,ang=p.a*sg,vw0=p.v;p.d=sg*WALL;
+    if(ang>0){var imp=p.v*Math.sin(ang);
+      if(imp>1.2){var k=clamp((ang-.04)/.5,0,1),loss=.03+((c.type===2?.18:.28)-.03)*k+Math.min(WALL_HMAX,WALL_HMU*ang);p.v*=1-loss;p.a=-p.a*.3;
+        shake=Math.max(shake,Math.min(.35,imp*.05));
+        if(imp>3.5){crash(imp/14);p.drift=false;p.charge=0;}else crash(imp/30);}
+      else{p.v*=1-Math.min(.12,WALL_MU*ang);p.a=-sg*.02;}   // v11a：擦牆依切入角度掉速（牆幫你轉多少，就吃掉多少速度）
+      p.wallT=(p.wallT||0)+dt;}
+    p.wl=(p.wl||0)+vw0-p.v;
+    if(p.v>4)p.scrape=.12;}
+  if(p.scrape>0){var vw1=p.v;if(p.v>4)p.v=Math.max(4,p.v-WALL_DRAG*dt);p.wl=(p.wl||0)+vw1-p.v;p.scrape-=dt;}   // v11a：擦牆後 0.12 秒內持續摩擦減速（貼著牆磨＝一直減速）
+  p.slip+=((st*.1)*(1-db)+p.dir*(.25+.45*p.da)*db-p.slip)*Math.min(1,dt*7);
+  // 前輪角度（甩尾時反打，角度越大反打越多）
+  p.wa=.44*((1-db)*st+db*clamp(-p.dir*(.3+.5*p.da)+st*.15,-1,1));
+  p.ax=(p.v-v0)/dt;p.ay=p.v*(p.v*Tc+clamp((p.a-a0)/dt,-2,2));
+  p.s=Math.min(p.s,L-6);}
+function updRival(dt){var r=rv,c=r.c,i=clamp(Math.round(r.s/DS),0,N-1),gap=r.s-pl.s;
+  var RB=c.hard?RUBB[1]:RUBB[0],rb=1-clamp(gap/RB[0],-RB[1],.05),vt=r.fin?0:vp[i]*rb;   // v11a：被甩很遠時追得比較兇（一般最多 +7%、困難 +9%）
+  if(r.v<vt)r.v=Math.min(vt,r.v+c.acc*(1-r.v/(c.vmax*1.08))*dt);else r.v=Math.max(vt,r.v-13*dt);
+  var Ta=T[Math.min(N-1,i+9)],dt0=clamp(Ta*200,-1,1)*2.7;
+  if(gap<0&&gap>-16&&Math.abs(r.d-pl.d)<2.3)dt0=pl.d>0?pl.d-2.7:pl.d+2.7;
+  var nd=r.d+(clamp(dt0,-3.7,3.7)-r.d)*Math.min(1,dt*1.8);r.dv=(nd-r.d)/Math.max(dt,.001);r.d=nd;
+  r.s=Math.min(L-6,r.s+r.v*dt/clamp(1-r.d*T[i],.6,1.6));
+  rivDrift(r,i,dt);}
+// v11a：對手甩尾（只影響車身角度、胎煙、胎嘯；車速照 vp）。每個彎依關卡機率決定甩不甩，角度跟彎道曲率×車速²（側向加速度需求）成正比
+function rivDrift(r,i,dt){var c=r.c,st=(c.si===undefined?0:c.si)%3,Tm=0,k;for(k=2;k<12;k+=2)Tm+=T[Math.min(N-1,i+k)];Tm/=5;
+  var q=r.v*r.v*Math.abs(Tm)/Math.max(1,c.grip),inC=Math.abs(Tm)>.0045&&r.v>14&&!r.fin;
+  if(inC&&!r.inC){r.cn=(r.cn||0)+1;r.dOn=hash(r.cn*3.71+st*11.3+(c.ci||0)*.77)<RDRIFT.p[st]*(c.hard?1.05:1);r.dSg=Tm>0?1:-1;}
+  r.inC=inC;var tg=0;
+  if(inC&&r.dOn&&(Tm>0?1:-1)===r.dSg){var u=clamp((q-.3)/.6,0,1);tg=r.dSg*RDRIFT.ang[st]*(c.hard?1.12:1)*u*u*(3-2*u);}
+  var sl=r.slip||0,rt=Math.abs(tg)>Math.abs(sl)?3.2:2.2;r.slip=sl+clamp(tg-sl,-rt*dt,rt*dt);r.drift=Math.abs(r.slip)>.1;}
+function collide(dt){var dsv=rv.s-pl.s,dd=rv.d-pl.d;bumpCd-=dt;
+  if(Math.abs(dsv)<4.1&&Math.abs(dd)<1.85){var ov=1.85-Math.abs(dd),sg=dd>=0?1:-1;rv.d=clamp(rv.d+sg*ov*.5,-WALL,WALL);pl.d=clamp(pl.d-sg*ov*.5,-WALL,WALL);
+    if(Math.abs(dsv)>2.4){if(dsv>0)pl.v=Math.min(pl.v,rv.v*.97);else rv.v=Math.min(rv.v,pl.v*.97);}
+    if(bumpCd<=0){crash(.25);bumpCd=.4;shake=Math.max(shake,.12);}}}
+function finish(){show('pz',false);show('fsb',false);show('radar',false);show('touch',false);
+  var r=rivalObj(selRiv),last=selRiv===NST-1,chEnd=selRiv===2;
+  if(won){var bt=save.best[selRiv];if(!bt||raceT<bt)save.best[selRiv]=raceT;if(save.diff===1){var bh=save.bestH[selRiv];if(!bh||raceT<bh)save.bestH[selRiv]=raceT;}save.unlocked=Math.max(save.unlocked,Math.min(NST,selRiv+2));persist();
+    $('rTitle').textContent=save.diff?'勝利！（困難）':'勝利！';$('rTitle').style.color='#ffd400';
+    $('rText').innerHTML='時間 '+fmt(raceT)+'　最佳 '+fmt(save.best[selRiv])+'<br>'+(last?'仰德大道三位對手全部擊敗，你是台北最快的人！':chEnd?'陽金公路三位對手全部擊敗！<br>第二章「仰德大道」已解鎖。':'下一位對手已解鎖：'+(STAGES[selRiv+1].ch?'仰德大道 ':'')+STAGES[selRiv+1].name);
+    $('rNext').textContent=last?'回主選單':chEnd?'前往第二章 ▶':'挑戰下一關 ▶';}
+  else{$('rTitle').textContent='落敗…';$('rTitle').style.color='#ff6a5a';$('rText').innerHTML='被「'+r.name.split('　')[1]+'」（'+r.car+'）先衝過終點，差 '+Math.max(1,Math.round(rv.s-pl.s))+' 公尺。<br>髮夾彎前先煞車、彎中甩尾集氣，出彎就能追回來。';$('rNext').textContent='再挑戰 ▶';}
+  show('result',true);state='done';sndQuiet();if(AC)SND.jingle(won?'win':'lose');}
+/* ---------- 視覺懸吊（彈簧，約 2.5Hz、阻尼 0.5；只影響畫面） ---------- */
+function newSus(){return {p:0,r:0,y:0,vp:0,vr:0,vy:0};}
+var SW=2*Math.PI*2.5,SZ=.5;
+function spr(S,k,vk,t,dt){S[vk]+=(SW*SW*(t-S[k])-2*SZ*SW*S[vk])*dt;S[k]+=S[vk]*dt;}
+function visStep(dt,rv0,rdv0){var S=pl.sus;
+  spr(S,'p','vp',clamp(pl.ax*.0022,-.05,.03),dt);
+  spr(S,'r','vr',clamp(-pl.ay*.0026-pl.dbs*pl.dir*.012*(.45+pl.da),-.068,.068),dt);
+  spr(S,'y','vy',-.035*pl.db,dt);
+  var r=rv,i=clamp(Math.round(r.s/DS),0,N-1),R=r.sus,ax=(r.v-rv0)/dt,ay=r.v*r.v*T[i]+clamp((r.dv-rdv0)/dt,-20,20);r.dist+=r.v*dt;
+  spr(R,'p','vp',clamp(ax*.0015,-.035,.02),dt);spr(R,'r','vr',clamp(-ay*.0017-(r.slip||0)*.03,-.05,.05),dt);}
+// 固定步長 120Hz；畫面用前後兩步內插
+var HSTEP=1/120,accT=0,alphaT=0,PVP={},PVR={},IP={},IR={},PKEYS=['s','d','a','slip','v','dist','wa','db'],RKEYS=['s','d','v','dv','dist','slip','a','wa'],SKEYS=['p','r','y'];
+function snapPrev(){var i;for(i=0;i<PKEYS.length;i++)PVP[PKEYS[i]]=pl[PKEYS[i]]||0;for(i=0;i<RKEYS.length;i++)PVR[RKEYS[i]]=rv[RKEYS[i]]||0;
+  for(i=0;i<3;i++){PVP['u'+SKEYS[i]]=pl.sus?pl.sus[SKEYS[i]]:0;PVR['u'+SKEYS[i]]=rv.sus?rv.sus[SKEYS[i]]:0;}}
+function interp(a){var i,k,b=1-a;for(i=0;i<PKEYS.length;i++){k=PKEYS[i];IP[k]=PVP[k]*b+(pl[k]||0)*a;}for(i=0;i<RKEYS.length;i++){k=RKEYS[i];IR[k]=PVR[k]*b+(rv[k]||0)*a;}
+  for(i=0;i<3;i++){k=SKEYS[i];IP[k]=PVP['u'+k]*b+pl.sus[k]*a;IR[k]=PVR['u'+k]*b+rv.sus[k]*a;}}
+function update(dt){
+  if(MPA){mpUpdate(dt);return;}
+  if(state==='title'||state==='menu')attractStep(dt);
+  if(state==='countdown'){cdT-=dt;var n=Math.ceil(cdT);if(n!==cdN){cdN=n;if(n>0&&n<=3){$('cd').textContent=n;beep(440);}else if(n<=0){$('cd').textContent='GO!';beep(880,.4);state='race';setTimeout(function(){show('cd',false);},700);}}}
+  if(state==='race'){raceT+=pl.fin||rv.fin?0:dt;var rv0=rv.v,rdv0=rv.dv;updPlayer(dt);updRival(dt);collide(dt);visStep(dt,rv0,rdv0);
+    if(!endT){if(pl.s>=FIN){pl.fin=true;won=!rv.fin;endT=1.6;}else if(rv.s>=FIN&&!rv.fin){rv.fin=true;endT=2.2;won=false;}}
+    else{if(rv.s>=FIN)rv.fin=true;endT-=dt;if(endT<=0)finish();}
+    var Lq=SND.calcIntensity({state:state,v:pl.v,drift:pl.drift,distLeft:FIN-pl.s,gap:pl.s-rv.s,raceT:raceT,dt:dt});if(Lq!==sndL){sndL=Lq;SND.setIntensity(Lq);sndLog.push({t:+raceT.toFixed(2),s:Math.round(pl.s),L:Lq,gap:Math.round(pl.s-rv.s),gu:+SND.gapUsed().toFixed(2)});}
+    var z=0;for(var q=0;q<marks.length;q++)if(pl.s>=marks[q].s-5)z=q;if(z!==zoneShown){zoneShown=z;toast(marks[z].name);}}
+  if(toastT>0){toastT-=dt;if(toastT<=0)$('toast').style.opacity=0;}}
+var pcx=0,pcz=0,pth=0,rvx=0,rvz=0;
+function render(dt,time){
+  if(state==='garage'){garageFrame(dt);return;}
+  var racing=(state!=='menu'&&state!=='title');
+  if(racing&&pCar){
+    interp(alphaT);var P=IP,Q=IR;
+    wpos(P.s,P.d,o1);var sl=-Math.atan(slopeAt(P.s)),yaw=o1.th+P.a+P.slip;
+    place(pCar,o1,yaw,sl,0);carPose(pCar,P,P.dist,P.wa);pCar.visible=true;var brk=(key.b||pl.fin);pCar.userData.tail.color.setRGB(brk?7:pCar.userData.tk,brk?.6:pCar.userData.tk*.02,brk?.45:pCar.userData.tk*.018);pCar.userData.tg.forEach(function(t){t.scale.setScalar(brk?.8:.34);});
+    wpos(Q.s,Q.d,o2);place(rCar,o2,o2.th+(MPA?Q.a:clamp(Q.dv*.03,-.3,.3))+Q.slip,-Math.atan(slopeAt(Q.s)),0);carPose(rCar,Q,Q.dist,MPA?Q.wa:rivWA(Q));rCar.visible=true;if(MPA)mpRenderFx();
+    // 相機：彈簧臂（相對車子的位移做指數平滑，跟幀率無關）
+    var kf=function(k){return 1-Math.exp(-k*dt);};
+    var ty=o1.th+P.a*.55+P.slip*.3;if(!camInit)camYaw=ty;camYaw+=(ty-camYaw)*kf(5);
+    var sp=P.v/55,dist=7.2+sp*1.6,ox=-Math.cos(camYaw)*dist,oz=-Math.sin(camYaw)*dist,oy=3.1+dist*.07;
+    if(!camInit){camOff.set(ox,oy,oz);camInit=true;}else{var kk=kf(9);camOff.x+=(ox-camOff.x)*kk;camOff.z+=(oz-camOff.z)*kk;camOff.y+=(oy-camOff.y)*kf(6);}
+    // 晃動：平滑的正弦雜訊，振幅指數衰減
+    shake*=Math.exp(-dt*4.5);if(shake<.002)shake=0;
+    var sx=(Math.sin(time*37.1)+.6*Math.sin(time*53.3+1.7)+.4*Math.sin(time*71.9+.4))/2*shake*.7,sy=(Math.sin(time*41.7+.9)+.6*Math.sin(time*59.1+2.3)+.4*Math.sin(time*67.3+1.1))/2*shake*.7;
+    cam.position.set(o1.x+camOff.x-Math.sin(camYaw)*sx,o1.y+camOff.y+sy,o1.z+camOff.z+Math.cos(camYaw)*sx);cam.lookAt(o1.x+Math.cos(camYaw)*7,o1.y+.9+sy*.5,o1.z+Math.sin(camYaw)*7);
+    var fov=64+sp*16+(pl.boost>0?6:0);if(cam.aspect<1)fov+=14;cam.fov+=(fov-cam.fov)*Math.min(1,dt*4);cam.updateProjectionMatrix();
+    var hx=Math.cos(yaw),hz=Math.sin(yaw);spot.position.set(o1.x+hx*1.5,o1.y+1.3,o1.z+hz*1.5);spotT.position.set(o1.x+hx*30,o1.y-3,o1.z+hz*30);
+    smokeT-=dt;if((P.db>.35||pl.boost>0)&&smokeT<=0&&state==='race'){smokeT=.04/Math.max(.35,pl.boost>0?1:P.db);puff(o1.x-hx*1.6+(Math.random()-.5),o1.y+.3,o1.z-hz*1.6+(Math.random()-.5),pl.boost>0?0x6fd3ff:0xdddddd);}
+    rivFx(rv,o2,dt,state==='race');
+    sparkT-=dt;if(pl.scrape>0&&pl.v>4&&sparkT<=0&&state==='race'){sparkT=.03;var ws=pl.d>0?1:-1,fx=o1.x+hx*(.6+Math.random()*1.2)-hz*ws*.95,fz=o1.z+hz*(.6+Math.random()*1.2)+hx*ws*.95;
+      spark(fx,o1.y+.35+Math.random()*.3,fz,Math.random()<.5?0xffb030:0xffe060,-hx*pl.v*.35,-hz*pl.v*.35);}
+    // HUD
+    $('kmh').textContent=Math.round(pl.v*3.6);var gap=pl.s-rv.s;$('pos').textContent=gap>=0?'1st':'2nd';$('gap').textContent=MPA?mpGapTxt(gap):(gap>=0?'領先 ':'落後 ')+Math.abs(Math.round(gap))+' m';$('time').textContent=fmt(raceT);
+    pcx=o1.x;pcz=o1.z;pth=o1.th;rvx=o2.x;rvz=o2.z;updTurn(pl.s,pl.v);
+    $('pdP').style.left=clamp(pl.s/FIN*100,0,100)+'%';$('pdR').style.left=clamp(rv.s/FIN*100,0,100)+'%';
+    var tv=$('thv'),th=pl.brk>0?pl.brk:pl.thr;tv.style.width=(clamp(th,0,1)*100).toFixed(1)+'%';tv.style.background=pl.brk>0?'#ff5a4a':(pl.thr>.97?'#5fe07a':'#ffb020');
+    var bar=$('dr').firstElementChild;bar.style.width=(pl.drift?clamp(pl.charge/2,0,1)*100:(pl.boost>0?pl.boost/1.7*100:0))+'%';bar.style.background=pl.boost>0?'#ffd400':(pl.charge>.45?'#6fd3ff':'#9aa');
+    if(AC&&state==='race'){var G=[13,23,33,43,70],g=0;while(pl.v>G[g])g++;var lo=g?G[g-1]:0,fr=(pl.v-lo)/(G[g]-lo),f=62+g*9+fr*95;
+      eng1.frequency.setTargetAtTime(f,AC.currentTime,.05);eng2.frequency.setTargetAtTime(f*.5,AC.currentTime,.05);engF.frequency.setTargetAtTime(500+fr*1400,AC.currentTime,.05);engG.gain.setTargetAtTime(.1,AC.currentTime,.1);
+      SND.update(dt,{v:pl.v,drift:pl.drift,da:pl.da,dir:pl.dir,cornering:Math.abs(pl.a)>.25&&pl.v>15,scrape:pl.scrape>0});}
+    else if(AC&&state==='done'){engG.gain.setTargetAtTime(0,AC.currentTime,.3);SND.update(dt,{v:0});}
+    followSun(o1.x+Math.cos(o1.th)*25,o1.y,o1.z+Math.sin(o1.th)*25);setFade(0);if(cam.view&&cam.view.enabled){cam.clearViewOffset();aOff=0;}
+  }else renderAttract(dt);
+  for(var i=0;i<steam.length;i++){var s=steam[i],u=s.userData,ph=(time*.18+u.ph)%1;var kq=u.k||1;s.position.set(u.x+Math.sin(ph*5+i)*1.5*kq,u.y+ph*16*kq,u.z);var sc=(3+ph*11)*kq;s.scale.set(sc,sc,1);s.material.opacity=.42*(1-ph)*Math.min(1,ph*6);}
+  for(i=0;i<smoke.length;i++){var m=smoke[i],U=m.userData;if(U.life>0){U.life-=dt;var l=Math.max(0,U.life/U.max);
+    if(U.spk){var sc3=.5+.45*l;m.scale.set(sc3,sc3,1);m.position.x+=U.vx*dt;m.position.z+=U.vz*dt;U.vy-=9*dt;m.position.y+=U.vy*dt;m.material.opacity=l;}
+    else{var sc2=1+(1-l)*3.2;m.scale.set(sc2,sc2,1);m.position.y+=dt*1.2;m.material.opacity=.5*l;}
+    if(U.life<=0)m.visible=false;}}
+  stars.position.set(cam.position.x,0,cam.position.z);sky.position.copy(cam.position);skyD.position.copy(cam.position);moon.position.copy(cam.position).addScaledVector(MOONV,3000);if(curScn.frame)curScn.frame();
+  if(racing&&pCar&&state!=='done')drawRadar(pcx,pcz,pth,Math.round(pl.s/DS),rvx,rvz,pl.a);
+  csmFrame();drawFrame(dt);}

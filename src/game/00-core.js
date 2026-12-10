@@ -1,0 +1,56 @@
+(function(){
+'use strict';
+var $=function(id){return document.getElementById(id)};
+if(!window.THREE){document.body.innerHTML='<p style="padding:20px">3D 函式庫載入失敗，請確認網路後重新整理。</p>';return;}
+
+/* ---------- 存檔 ---------- */
+var save={unlocked:1,best:{},auto:true,music:true,night:true,car:0,steerSens:'mid',tutSeen:false,assist:'weak',diff:0,bestH:{}};
+var QN={high:'高',mid:'中',low:'低'};
+try{var sv=JSON.parse(localStorage.getItem('ymsRace')||'null');if(sv)for(var k in sv)save[k]=sv[k];}catch(e){}
+// 畫質：沒存過就自動判斷（觸控裝置或螢幕短邊 < 900 預設「中」，否則「高」）
+if(!QN[save.quality]){var tch=(window.matchMedia&&matchMedia('(pointer:coarse)').matches)||('ontouchstart' in window);
+  save.quality=(tch||Math.min(screen.width||9999,screen.height||9999)<900)?'mid':'high';}
+if(!QN[save.steerSens])save.steerSens='mid';
+// v11a：甩尾輔助（關／弱／強，預設弱）、難度（0 一般／1 困難）、困難模式最佳紀錄；舊存檔沒有這些欄位就補預設
+if(!{off:1,weak:1,strong:1}[save.assist])save.assist='weak';save.diff=save.diff===1?1:0;if(!save.bestH||typeof save.bestH!=='object')save.bestH={};
+if(!{'0':1,lo:1,mid:1,hi:1}[save.musVol])save.musVol=(save.music===false)?'0':'mid';   // v7：舊存檔 music 開關 → 音樂音量
+if(!{lo:1,mid:1,hi:1}[save.sfxVol])save.sfxVol='mid';   // 舊存檔沒有轉向靈敏度 → 中
+function persist(){try{localStorage.setItem('ymsRace',JSON.stringify(save));}catch(e){}}
+// v9：舊存檔（v8 以前只有三關）→ 打贏過第三關就直接解鎖第二章；進度不會掉
+if(!(save.ver>=9)){if(!save.best||typeof save.best!=='object')save.best={};if(save.best[2]||save.best['2'])save.unlocked=Math.max(save.unlocked|0,4);save.ver=9;try{if(localStorage.getItem('ymsRace'))persist();}catch(e){}}
+save.unlocked=Math.max(1,Math.min(6,save.unlocked|0||1));
+
+/* ---------- 資料 ---------- */
+// v9：車庫 6 台（後三台＝原本的對手車型，開放給玩家開）
+var CARS=[
+ {name:'Z33S',sub:'輕巧掀背',desc:'車身小、過彎最靈活，極速普通',stat:'極速★★☆ 加速★★☆ 過彎★★★',type:0,color:0xf4f4f0,trim:0x18a7a0,vmax:45,acc:9.5,grip:16.5},
+ {name:'YP5',sub:'電動四驅',desc:'電馬達瞬間爆發，加速最猛，彎前要早煞車',stat:'極速★★★ 加速★★★ 過彎★☆☆',type:1,color:0xc8202a,trim:0x222222,vmax:53,acc:11.5,grip:13.5},
+ {name:'XR60',sub:'油電四驅休旅',desc:'底盤穩、撞牆掉速最少，最好開',stat:'極速★★☆ 加速★★★ 過彎★★☆',type:2,color:0x1f5fd0,trim:0xe8e8e8,vmax:49,acc:11,grip:15},
+ {name:'K12X',sub:'小型跨界休旅',desc:'車身短、抓地穩，加速比較溫和',stat:'極速★☆☆ 加速★★☆ 過彎★★★',type:3,color:0xf2c200,trim:0x222222,vmax:47,acc:10,grip:16},
+ {name:'TR8S',sub:'稜角中型休旅',desc:'直線很兇，重心高，過彎要提早收',stat:'極速★★★ 加速★★☆ 過彎★☆☆',type:4,color:0x7a3fc4,trim:0x111111,vmax:51.5,acc:10.6,grip:14},
+ {name:'LN45',sub:'豪華跨界休旅',desc:'馬力大、各項平均，高速最穩',stat:'極速★★★ 加速★★★ 過彎★★☆',type:5,color:0x16181c,trim:0xd4a017,vmax:50,acc:11.2,grip:14.6}
+];
+// v9：關卡（對手強度只看關卡；對手的車每關從 6 台隨機抽，不會跟玩家同一台）
+// 0～2＝第一章 陽金公路（數值同 v8）；3～5＝第二章 仰德大道
+var STAGES=[
+ {tr:'yj',ch:0,name:'第一關　小油坑新手',desc:'彎道很保守',vmax:40,acc:8,grip:9.5},
+ {tr:'yj',ch:0,name:'第二關　馬槽橋常客',desc:'直線很兇',vmax:46,acc:10,grip:11.5},
+ {tr:'yj',ch:0,name:'第三關　陽金下坡王',desc:'幾乎不失誤',vmax:49,acc:11,grip:12.4},
+ {tr:'yd',ch:1,name:'第一關　華岡學長',desc:'每天開這條上學',vmax:46.5,acc:10.1,grip:11.2},
+ {tr:'yd',ch:1,name:'第二關　嶺頭夜貓',desc:'彎道很敢衝',vmax:48,acc:10.5,grip:11.7},
+ {tr:'yd',ch:1,name:'第三關　仰德之王',desc:'整條路閉著眼都會開',vmax:49.5,acc:10.8,grip:12.2}
+];
+var RIVALS=STAGES,NST=STAGES.length;
+var TRACKN={yj:'陽金公路',yd:'仰德大道'},ROUTE={yj:'小油坑 → 金山',yd:'陽明山 → 士林'};
+var rivPick=[];
+function randCar(not1,not2){var a=[];for(var k=0;k<CARS.length;k++)if(k!==not1&&k!==not2)a.push(k);return a[Math.floor(Math.random()*a.length)];}
+function rivCar(i){var r=rivPick[i];if(r===undefined||r===selCar){r=randCar(selCar,r);rivPick[i]=r;}return r;}
+function rerollRival(i){rivPick[i]=randCar(selCar,rivPick[i]);}
+// v11a：對手強度＝關卡數值×難度倍率（grip＝彎道速度上限、vmax＝極速、acc＝加速）；一般模式也比 v10c.1 快一點
+var RIVK={0:{g:[1.06,1.05,1.035,1.05,1.04,1.03],v:[1,1,1,1,1,1],a:[1,1,1,1,1,1]},1:{g:[1.12,1.10,1.085,1.12,1.11,1.10],v:[1.02,1.02,1.02,1.03,1.03,1.03],a:[1.04,1.04,1.04,1.04,1.04,1.04]}};
+// v11a：對手甩尾（每關：甩尾機率、最大車尾角度 rad）
+var RUBB=[[2000,.07],[1800,.09]];
+var RDRIFT={p:[.4,.7,.95],ang:[.26,.38,.5]};
+function rivalObj(i){var S=STAGES[i],c=CARS[rivCar(i)],K=RIVK[save.diff]||RIVK[0];return {name:S.name,desc:S.desc,vmax:S.vmax*K.v[i],acc:S.acc*K.a[i],grip:S.grip*K.g[i],type:c.type,color:c.color,trim:c.trim,car:c.name,ci:rivCar(i),si:i,hard:save.diff===1};}
+var DS=2,HALF=5,WALL=4.05;
+
