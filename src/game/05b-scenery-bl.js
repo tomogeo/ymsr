@@ -10,7 +10,7 @@ function sceneryBL(G){
   var COAST=[[-9500,3200],[-6560,900],[-6450,-2400],[-6200,-3700],[-5700,-4500],[-4900,-4750],[-3500,-4800],[0,-4700],[4500,-4600]],SEAY=2.0,COASTK=.09;
   function coastD(x,z){var bd=1e18,sg=1;for(var k=0;k<COAST.length-1;k++){var a=COAST[k],b=COAST[k+1],dx=b[0]-a[0],dz=b[1]-a[1],l2=dx*dx+dz*dz,u=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/l2)),px=a[0]+dx*u,pz=a[1]+dz*u,d=Math.hypot(x-px,z-pz);
       if(d<bd){bd=d;sg=(dx*(z-a[1])-dz*(x-a[0]))>=0?1:-1;}}return bd*sg;}
-  var PEAK={x:-1800,z:700,y:1092},FZ={x:PX[N-1]-60,z:PZ[N-1]-120,r:760};
+  var PEAK={x:-4500,z:-1950,y:0},FZ={x:PX[N-1]-60,z:PZ[N-1]-120,r:760};
   (function(){var Hh=hf.H,nx=hf.nx,nz=hf.nz,G0=hf.G,hx0=hf.x0,hz0=hf.z0,BC=400,BK={},jj,r,c;
     for(jj=0;jj<N;jj+=8){var kq=Math.floor(PX[jj]/BC)+','+Math.floor(PZ[jj]/BC);(BK[kq]||(BK[kq]=[])).push(jj);}
     var nrJ=-1;
@@ -21,17 +21,19 @@ function sceneryBL(G){
       return nrJ<0?1e9:Math.sqrt(bd);}
     // 山區壓平：趨勢平面往南一直升高到 1390 m，超過大屯山主峰（1092 m）→ 離路 250 m 以外的高處用 tanh 軟上限（只影響高於 880 m 的格子）
     for(r=0;r<nz;r++){var zc=hz0+r*G0;for(c=0;c<nx;c++){var kc=r*nx+c,hc=Hh[kc];if(hc<=880)continue;var wc2=smoothstep(250,500,nrD(hx0+c*G0,zc)),hn=880+150*Math.tanh((hc-880)/300);Hh[kc]=hc+(hn-hc)*wc2;}}
-    // 大屯山主峰：在賽道南側堆出 1092 m 的山頭（離路 250 m 以外才動）
-    var pk0=hb(PEAK.x,PEAK.z),PR_=430,pmax=-1e9;
-    for(r=0;r<nz;r++){var zz=hz0+r*G0;if(Math.abs(zz-PEAK.z)>PR_*2.2)continue;for(c=0;c<nx;c++){var xx=hx0+c*G0,dd=Math.hypot(xx-PEAK.x,zz-PEAK.z);if(dd>PR_*2.2)continue;
-        var g=Math.exp(-(dd/PR_)*(dd/PR_)),wv=smoothstep(250,520,nrD(xx,zz)),k=r*nx+c;Hh[k]+=(PEAK.y-pk0)*g*wv;if(Hh[k]>pmax){pmax=Hh[k];PEAK.gx=xx;PEAK.gz=zz;}}}
     // 西北海岸：往海邊降低（lam＝最後一段路附近才降；yc＝海岸坡面；邊緣再往下收到海平面）
-    for(r=0;r<nz;r++){var z2=hz0+r*G0;for(c=0;c<nx;c++){var x2=hx0+c*G0,de=Math.min(x2-hx0,z2-hz0);if(!(z2<-2600||de<1700))continue;
+    for(r=0;r<nz;r++){var z2=hz0+r*G0;for(c=0;c<nx;c++){var x2=hx0+c*G0,de=Math.min(x2-hx0,z2-hz0);if(!(z2<-2600||de<3400))continue;
         var k2=r*nx+c,h1=Hh[k2],dn=nrD(x2,z2),wn=smoothstep(150,550,dn);if(wn<=0)continue;
         var lam=nrJ<0?(z2<-3300?1:0):smoothstep(7900,8400,nrJ*DS),D=coastD(x2,z2),yc=D<0?Math.max(.3,3+.12*D):3+COASTK*D;
-        if(h1>yc)h1+=(yc-h1)*wn*lam;
-        if(de<1700){var ye=3+.12*Math.max(0,de);if(h1>ye)h1+=(ye-h1)*wn;}
+        if((z2<-2600||de<1700)&&h1>yc)h1+=(yc-h1)*wn*lam;
+        if(de<3400){var ye=de<1700?3+.12*Math.max(0,de):207+.22*(de-1700);if(h1>ye)h1+=(ye-h1)*wn;}   // v12b-5：1700 m 以外不再直接截斷成平頂陡崖，改成斜率 22% 的緩坡一路接回原地形
         Hh[k2]=Math.max(.3,h1);}}
+    // v12b-5：大屯山（塔山）搬到出霧後的髮夾彎段左側（離路約 800 m）：原地的山頭取消，改在這裡堆起 +320 m 的山頭（在海岸降低之後才堆，不會被截平）＋頂上壓平 70 m 圓台放塔
+    var pk0=hb(PEAK.x,PEAK.z),PR_=650,PKA=320;PEAK.y=pk0+PKA;PEAK.gx=PEAK.x;PEAK.gz=PEAK.z;
+    for(r=0;r<nz;r++){var zz=hz0+r*G0;if(Math.abs(zz-PEAK.z)>PR_*2.4)continue;for(c=0;c<nx;c++){var xx=hx0+c*G0,dd=Math.hypot(xx-PEAK.x,zz-PEAK.z);if(dd>PR_*2.4)continue;
+        var g=Math.exp(-(dd/PR_)*(dd/PR_)),wv=smoothstep(250,520,nrD(xx,zz)),k=r*nx+c;Hh[k]+=PKA*g*wv;}}
+    var pkL=hb(PEAK.x,PEAK.z);   // 頂部壓平：70 m 內拉到山頂高度（機房、塔腳不懸空）
+    for(r=0;r<nz;r++){var zz2=hz0+r*G0;if(Math.abs(zz2-PEAK.z)>110)continue;for(c=0;c<nx;c++){var xx2=hx0+c*G0,d2=Math.hypot(xx2-PEAK.x,zz2-PEAK.z);if(d2>110)continue;var k4=r*nx+c;Hh[k4]+=(pkL-Hh[k4])*(1-smoothstep(45,110,d2));}}
   })();
 
   // ---------- 空間索引（每列） ----------
@@ -339,7 +341,7 @@ function sceneryBL(G){
   // ================= 30 m 區域地形（外圍更遠處；被 7.5 m 高度場蓋住的格子不畫） =================
   var RG=null,RBB=null;(function(){var nx=hf.nx,nz=hf.nz,Hh=hf.H,Dd=hf.D,n=nx*nz,pos=new Float32Array(n*3),col=new Float32Array(n*3),uv=new Float32Array(n*2),bl=new Float32Array(n),idx=[],o={};
     for(var r=0;r<nz;r++)for(var c=0;c<nx;c++){var kk=r*nx+c,x=hf.x0+c*hf.G,z=hf.z0+r*hf.G,h=Hh[kk];pos[kk*3]=x;pos[kk*3+1]=h;pos[kk*3+2]=z;terCol(x,z,h,Math.min(Dd[kk],2000),true,o);col[kk*3]=o.r;col[kk*3+1]=o.g;col[kk*3+2]=o.b;}
-    for(r=0;r<nz;r++)for(c=0;c<nx;c++){var k0=r*nx+c,hx=Hh[r*nx+Math.min(nx-1,c+1)]-Hh[r*nx+Math.max(0,c-1)],hz=Hh[Math.min(nz-1,r+1)*nx+c]-Hh[Math.max(0,r-1)*nx+c];bl[k0]=Math.min(1,Math.max(0,(Math.hypot(hx,hz)/(2*hf.G)-.75)*2.2));}
+    for(r=0;r<nz;r++)for(c=0;c<nx;c++){var k0=r*nx+c,hx=Hh[r*nx+Math.min(nx-1,c+1)]-Hh[r*nx+Math.max(0,c-1)],hz=Hh[Math.min(nz-1,r+1)*nx+c]-Hh[Math.max(0,r-1)*nx+c];bl[k0]=Math.min(.3,Math.max(0,(Math.hypot(hx,hz)/(2*hf.G)-.75)*.7));}   // v12b-5：遠山坡不再露出灰色岩壁（岩石貼圖最多混 30%），整片是林地綠
     for(r=0;r<nz-1;r++)for(c=0;c<nx-1;c++){var xm=hf.x0+(c+.5)*hf.G,zm=hf.z0+(r+.5)*hf.G,ti=Math.floor((xm-x0)/TS_),tj=Math.floor((zm-z0)/TS_);if(ti>=0&&tj>=0&&ti<TX&&tj<TZ&&TCOV[tj*TX+ti])continue;
       var A0=r*nx+c,B0=A0+1,C0=A0+nx,D0=C0+1;idx.push(A0,C0,D0,A0,D0,B0);}   // 對角線 (0,0)–(1,1)，與 sampleH 內插一致
     var g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('color',new THREE.BufferAttribute(col,3));g.setAttribute('uv',new THREE.BufferAttribute(uv,2));g.setAttribute('bl',new THREE.BufferAttribute(bl,1));
@@ -347,8 +349,8 @@ function sceneryBL(G){
     if(up<0){var ia2=g.index.array;for(var q3i=0;q3i<ia2.length;q3i+=3){var tt=ia2[q3i+1];ia2[q3i+1]=ia2[q3i+2];ia2[q3i+2]=tt;}g.computeVertexNormals();}
     g.computeBoundingSphere();RG=new THREE.Mesh(g,terMatT);RG.receiveShadow=true;RG.frustumCulled=false;G.add(RG);
     // 遠山片狀樹林
-    var cap=1500;RBB=new THREE.InstancedMesh(GBB,MBB,cap);RBB.count=0;RBB.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(cap*3),3);RBB.frustumCulled=false;
-    for(var kq=0;kq<12000&&RBB.count<cap;kq++){var fx=hf.x0+v10hash(kq*1.13+.5)*(nx-1)*hf.G,fz=hf.z0+v10hash(kq*2.71+.3)*(nz-1)*hf.G,ti2=Math.floor((fx-x0)/TS_),tj2=Math.floor((fz-z0)/TS_);
+    var cap=4200;RBB=new THREE.InstancedMesh(GBB,MBB,cap);RBB.count=0;RBB.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(cap*3),3);RBB.frustumCulled=false;
+    for(var kq=0;kq<40000&&RBB.count<cap;kq++){var fx=hf.x0+v10hash(kq*1.13+.5)*(nx-1)*hf.G,fz=hf.z0+v10hash(kq*2.71+.3)*(nz-1)*hf.G,ti2=Math.floor((fx-x0)/TS_),tj2=Math.floor((fz-z0)/TS_);
       if(ti2>=0&&tj2>=0&&ti2<TX&&tj2<TZ&&TCOV[tj2*TX+ti2])continue;if(inViewCone(fx,fz))continue;var h0=hb(fx,fz);if(h0<60||h0>820)continue;var c0=Math.round((fx-hf.x0)/hf.G),r0=Math.round((fz-hf.z0)/hf.G);if(bl[r0*nx+c0]>.6)continue;
       var cedar=v10hash(kq*5.3)<.4,hh=(cedar?11:9)+v10hash(kq*7.7)*8,vv=.62+v10hash(kq*3.1)*.35;dummy.position.set(fx,h0-.8,fz);dummy.rotation.set(0,0,0);dummy.scale.set((cedar?-1:1)*hh*(cedar?.75:1.15),hh,hh);dummy.updateMatrix();
       RBB.setMatrixAt(RBB.count,dummy.matrix);tmpC.setRGB(vv*.9,vv,vv*.88);RBB.setColorAt(RBB.count++,tmpC);}
@@ -422,15 +424,15 @@ function sceneryBL(G){
     var fr=loc2(o,0,-Fm.sd*(d/2+.12));LK.box(fr[0],y+.9,fr[1],1.1,2.1,.12,o.rot,lc('#6a4a32'),0,null,5,y);
   });
   // ---- 大屯山主峰：電視轉播塔（紅白相間鐵塔）＋機房＋雷達罩；夜晚頂端紅色閃燈 ----
-  var TWR={x:PEAK.gx,z:PEAK.gz,y:hb(PEAK.gx,PEAK.gz)};
-  (function(){var y=TWR.y,wd=1.4;
-    for(var k=0;k<7;k++){var y0=y+k*10,cl=lc(k%2?'#f2f0ea':'#d23a2a');
-      [[-1,-1],[1,-1],[1,1],[-1,1]].forEach(function(c){LK.box(TWR.x+c[0]*wd,y0,TWR.z+c[1]*wd,.42,10.1,.42,0,cl,0,null,5,y0);});
-      [[0,-1,5.6,0],[0,1,5.6,0],[-1,0,0,1],[1,0,0,1]].forEach(function(c){LK.box(TWR.x+c[0]*wd,y0+4.6,TWR.z+c[1]*wd,c[3]?.2:2.9,.22,c[3]?2.9:.2,0,cl,0,null,5,y0);});}
-    LK.box(TWR.x,y+70,TWR.z,1.0,3.0,1.0,0,lc('#e8e6e0'),0,null,5,y+70);
-    LK.box(TWR.x+14,y-.5,TWR.z-6,13,5.2,8.5,.35,lc('#dcdad2'),0,lc('#a8a69e'),5,y-.5,true);
-    LK.box(TWR.x-12,y-.5,TWR.z+9,7,4.2,6,-.2,lc('#d4d2ca'),0,lc('#a8a69e'),5,y-.5,true);
-    var dome=new THREE.Mesh(new THREE.IcosahedronGeometry(4.6,1),new THREE.MeshStandardMaterial({color:C(0xe8e8e4),roughness:.7,metalness:0,flatShading:true}));dome.position.set(TWR.x+14,y+7.2,TWR.z-6);dome.castShadow=false;LM.add(dome);})();
+  var TWR={x:PEAK.gx,z:PEAK.gz,y:hb(PEAK.gx,PEAK.gz),sc:2.3};   // v12b-5：塔放大 2.3 倍（約 160 m）、塔腳加寬，遠遠就看得到
+  (function(){var y=TWR.y,sc=TWR.sc,ws=sc*2.2,wd=1.4*ws,tx=TWR.x,tz=TWR.z;   // 高度放大 sc 倍；塔腳寬度放大 2.2*sc 倍（手機小畫面上才看得到塔身）
+    for(var k=0;k<7;k++){var y0=y+k*10*sc,cl=lc(k%2?'#f2f0ea':'#d23a2a');
+      [[-1,-1],[1,-1],[1,1],[-1,1]].forEach(function(c){LK.box(tx+c[0]*wd,y0,tz+c[1]*wd,.42*ws,10.1*sc,.42*ws,0,cl,0,null,5,y0);});
+      [[0,-1,5.6,0],[0,1,5.6,0],[-1,0,0,1],[1,0,0,1]].forEach(function(c){LK.box(tx+c[0]*wd,y0+4.6*sc,tz+c[1]*wd,c[3]?.3*ws:2.9*ws,.5*sc,c[3]?2.9*ws:.3*ws,0,cl,0,null,5,y0);});}
+    LK.box(tx,y+70*sc,tz,1.0*ws,3.0*sc,1.0*ws,0,lc('#e8e6e0'),0,null,5,y+70*sc);
+    LK.box(tx+14*sc,y-.5,tz-6*sc,13*1.8,5.2*1.8,8.5*1.8,.35,lc('#dcdad2'),0,lc('#a8a69e'),5,y-.5,true);
+    LK.box(tx-12*sc,y-.5,tz+9*sc,7*1.8,4.2*1.8,6*1.8,-.2,lc('#d4d2ca'),0,lc('#a8a69e'),5,y-.5,true);
+    var dome=new THREE.Mesh(new THREE.IcosahedronGeometry(4.6*1.8,1),new THREE.MeshStandardMaterial({color:C(0xe8e8e4),roughness:.7,metalness:0,flatShading:true}));dome.position.set(tx+14*sc,y+7.2*1.8,tz-6*sc);dome.castShadow=false;LM.add(dome);})();
   (function(){var lg2=LK.geo();if(lg2){var lmM2=new THREE.Mesh(lg2,bldM);lmM2.castShadow=true;lmM2.receiveShadow=true;LM.add(lmM2);}})();   // 本段新增的建築（遊客服務站、牌坊、涼亭、農舍、電視塔）
   v10bake(LM);v10cSweep(G,'bl');
   var T4=performance.now();
@@ -447,8 +449,9 @@ function sceneryBL(G){
     var g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(new Float32Array(pos.length),3));g.setIndex(idx);g.userData.t=hh;g.userData.R=R;
     var m=new THREE.Mesh(g,ofm(THREE.MeshBasicMaterial,{vertexColors:true,side:THREE.DoubleSide,toneMapped:false}));m.frustumCulled=false;m.renderOrder=-9.55;CITY.add(m);return m;}
   function paint(m,top,bot,pw){var g=m.geometry,c=g.attributes.color.array,t=g.userData.t;for(var k=0;k<t.length;k++){var f=Math.pow(t[k],pw||.7);c[k*3]=bot.r+(top.r-bot.r)*f;c[k*3+1]=bot.g+(top.g-bot.g)*f;c[k*3+2]=bot.b+(top.b-bot.b)*f;}g.attributes.color.needsUpdate=true;}
-  // 內陸山稜（東～南～西南；海那一側壓低）
-  var RDG=curtain(0,Math.PI*2,9800,function(u,az){var d=az*180/Math.PI,m=smoothstep(15,75,d)*smoothstep(255,215,d);return m*(260+520*Math.pow(vnoise(d*.07,1,81),1.4)+200*vnoise(d*.31,2,82));},180,[cx,cz]);
+  // 內陸山稜（東～南～西南；海那一側壓低）。v12b-5：改成兩層起伏的林地稜線（遠層偏藍綠、近層深綠；多個頻率的雜訊疊加，山頂有高低起伏、不會平頂，邊緣是緩降不是陡崖）
+  var RDG=curtain(0,Math.PI*2,9800,function(u,az){var d=az*180/Math.PI,m=smoothstep(5,105,d)*smoothstep(285,205,d);return m*(150+330*Math.pow(vnoise(d*.07,1,81),1.4)+150*vnoise(d*.31,2,82)+90*vnoise(d*.9,3,84)+45*vnoise(d*2.3,4,85));},260,[cx,cz]);
+  var RDG2=curtain(0,Math.PI*2,7600,function(u,az){var d=az*180/Math.PI,m=smoothstep(20,120,d)*smoothstep(270,215,d);return m*(70+190*Math.pow(vnoise(d*.11,5,86),1.2)+80*vnoise(d*.5,6,87)+40*vnoise(d*1.7,7,88)+20*vnoise(d*4.1,8,89));},260,[cx,cz]);RDG2.renderOrder=-9.52;
   // 觀音山（側臥佛像山形）＋淡水河口兩岸：照真實方位放在西南（方位角 235°＝從終點北新莊看出去左前方；淡水河口＋八里＋觀音山）。正西北～北是開闊的台灣海峽，不放任何陸地
   var GYP=[[0,30],[.07,60],[.15,110],[.21,150],[.26,330],[.30,470],[.33,500],[.36,455],[.385,505],[.42,430],[.455,375],[.49,500],[.55,640],[.62,770],[.68,870],[.74,780],[.80,520],[.86,300],[.92,150],[1,50]];
   function gyH(u){for(var k=1;k<GYP.length;k++)if(u<=GYP[k][0]){var a=GYP[k-1],b=GYP[k],f=(u-a[0])/(b[0]-a[0]);f=f*f*(3-2*f);return (a[1]+(b[1]-a[1])*f)*(.96+.08*vnoise(u*40,3,83));}return 50;}
@@ -548,7 +551,7 @@ function sceneryBL(G){
   var CONEG=(function(){var pos=[0,0,0],col=[1,1,1],idx=[],n=20,k;for(k=0;k<n;k++){var a=k/n*Math.PI*2;pos.push(Math.cos(a),Math.sin(a),1);col.push(0,0,0);}
     for(k=0;k<n;k++)idx.push(0,1+k,1+(k+1)%n);var g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setIndex(idx);return g;})();
   var CONES=[];for(var kc=0;kc<8;kc++){var cs=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xffe9c0,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending,fog:false}));cs.userData.u=(kc+1)/8;cs.visible=false;cs.renderOrder=3;G.add(cs);CONES.push(cs);}   // 車燈光柱：沿光束排一串柔邊光暈（霧中才明顯）
-  var TL=[[TWR.x,TWR.y+72.5,TWR.z,120],[TWR.x,TWR.y+36,TWR.z,64],[TWR.x+14,TWR.y+13,TWR.z-6,46]].map(function(p){var s2=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xff1808,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending,fog:false}));s2.position.set(p[0],p[1],p[2]);s2.scale.set(p[3],p[3],1);s2.visible=false;s2.material.toneMapped=false;G.add(s2);return s2;});
+  var TL=[[TWR.x,TWR.y+72.5*TWR.sc,TWR.z,300],[TWR.x,TWR.y+36*TWR.sc,TWR.z,150],[TWR.x+14*TWR.sc,TWR.y+13*TWR.sc,TWR.z-6*TWR.sc,90]].map(function(p){var s2=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xff1808,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending,fog:false}));s2.position.set(p[0],p[1],p[2]);s2.scale.set(p[3],p[3],1);s2.visible=false;s2.material.toneMapped=false;G.add(s2);return s2;});
   var TLC=TL.map(function(o2){var c2=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xff2010,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending,fog:false,toneMapped:false}));c2.position.copy(o2.position);c2.scale.set(o2.scale.x*.34,o2.scale.y*.34,1);c2.visible=false;G.add(c2);return c2;});   // 紅色小亮點（核心），平時微亮、閃的時候最亮
   var FOGC_D=new THREE.Color(),FOGC_N=new THREE.Color();setC(FOGC_D,0xc9cdd0);setC(FOGC_N,0x0b1525);
   var LGR=[[azPos(GYC,GYAZ[0]+(GYAZ[1]-GYAZ[0])*.12,GYR,0),.07,.95],[azPos(GYC,GYAZ[0]+(GYAZ[1]-GYAZ[0])*.4,GYR,0),.13,.5],[[-4400,0,-5250],.1,.7],[[-6350,0,-3200],.09,.55]];
@@ -565,8 +568,9 @@ function sceneryBL(G){
     CONES.forEach(function(c){c.visible=ci>.01;if(!c.visible)return;var u=c.userData.u,L=6+u*40;c.position.set(spot.position.x+(spotT.position.x-spot.position.x)*L/30,spot.position.y+(spotT.position.y-spot.position.y)*L/30-.2,spot.position.z+(spotT.position.z-spot.position.z)*L/30);var sz=6+u*12;c.scale.set(sz,sz*.8,1);c.material.opacity=Math.min(.3,ci*.3*(1-u*.6));});
     // 大屯山塔燈：每 1.7 秒閃一下
     //   v12b-4：fog:false 的紅色光暈，平時微亮、閃的時候很亮；霧區內只有「正前方」才微微透出（其他方向被霧蓋住）
-    var ph=(tm%1.7)/1.7,bl=n?(ph<.2?Math.sin(ph/.2*Math.PI):0)*.85+.3:0;cam.getWorldDirection(_fwd);_tw.set(TWR.x-cam.position.x,TWR.y+70-cam.position.y,TWR.z-cam.position.z).normalize();var thru=1-o+o*.4*smoothstep(.55,.85,_fwd.dot(_tw));
+    var ph=(tm%1.7)/1.7,bl=n?(ph<.2?Math.sin(ph/.2*Math.PI):0)*.85+.3:0;cam.getWorldDirection(_fwd);_tw.set(TWR.x-cam.position.x,TWR.y+70*TWR.sc-cam.position.y,TWR.z-cam.position.z).normalize();var thru=1-o+o*.4*smoothstep(.55,.85,_fwd.dot(_tw));
     var fl=n?(ph<.2?Math.sin(ph/.2*Math.PI):0):0;TL.forEach(function(s2,k){var kk=k?(.7+.3*Math.sin(tm*3)):1;s2.visible=n&&thru>.02;s2.material.opacity=Math.min(1,(.1+.9*fl)*kk)*thru;var c2=TLC[k];c2.visible=s2.visible;c2.material.opacity=Math.min(1,(.5+.5*fl)*kk)*thru;});
+    if(!n){var dc=TLC[0];dc.visible=thru>.02;dc.material.opacity=.55*thru*(.75+.25*Math.sin(tm*3.7));}   // 白天塔頂也有一顆紅燈（微亮）
 
     // 海／湖
     var cp=cam.position;WATERS.forEach(function(wm){var U=wm.material.uniforms;U.uSky.value.copy(scene.fog.color);U.uNight.value=n?1:0;U.uGl.value=(n&&!wm.userData.lake)?(1-o)*1.8:0;
@@ -584,7 +588,7 @@ function sceneryBL(G){
     sky:function(n){lampGlow.visible=n;V10C_BLDU.night.value=n?1:0;
       setC(reflM.color,n?0xffb040:0xd08a1e);MBB.color.setScalar(n?.16:1);SIGNM.forEach(function(m){m.color.setScalar(n?.62:1);});LMSIGN.forEach(function(m){m.emissiveIntensity=n?.32:0;});
       lampLens.color.copy(n?new THREE.Color(4,2.9,1.5):new THREE.Color(.6,.6,.58));poleM.color.setScalar(n?.42:1);   // 夜晚電線桿／路燈桿被車燈照到會過亮，Bloom 會暈出淡方形光塊（v12b-2 修）
-      var hor=n?SKYC.n.hor:SKYC.d.hor;setC(flM.color,hor);setC(CBOT,hor);setC(CTOP,n?0x070c18:0x93a9be);paint(RDG,CTOP,CBOT,.8);setC(CTOP,n?0x03060d:0x7e96b0);paint(GUAN,CTOP,CBOT,.55);
+      var hor=n?SKYC.n.hor:SKYC.d.hor;setC(flM.color,hor);setC(CBOT,hor);setC(CTOP,n?0x070c18:0x7f9f94);paint(RDG,CTOP,CBOT,.8);setC(CTOP,n?0x040a0c:0x58806a);paint(RDG2,CTOP,CBOT,.9);setC(CTOP,n?0x03060d:0x7e96b0);paint(GUAN,CTOP,CBOT,.55);
       farPts.visible=n;nearPts.visible=n;
       WATERS.forEach(function(wm){var U=wm.material.uniforms,lk=wm.userData.lake;setC(U.uDeep.value,n?(lk?0x04090c:0x050a14):(lk?0x1d5a58:0x2d5a72));setC(U.uShal.value,n?(lk?0x08141a:0x0a1524):(lk?0x3d8a78:0x4f8a9a));U.uSky.value.copy(scene.fog.color);});
       cull();}};
