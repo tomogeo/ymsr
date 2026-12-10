@@ -15,7 +15,7 @@ if(!QN[save.steerSens])save.steerSens='mid';
 if(!{off:1,weak:1,strong:1}[save.assist])save.assist='weak';save.diff=save.diff===1?1:0;if(!save.bestH||typeof save.bestH!=='object')save.bestH={};
 if(!{'0':1,lo:1,mid:1,hi:1}[save.musVol])save.musVol=(save.music===false)?'0':'mid';   // v7：舊存檔 music 開關 → 音樂音量
 if(!{lo:1,mid:1,hi:1}[save.sfxVol])save.sfxVol='mid';
-if(save.trail==='anim'||save.trail==='real')save.trail='on';if(!{on:1,off:1}[save.trail])save.trail='on';   // v12：尾燈光痕 開／關（舊的動畫風／寫實風都轉成開）   // v12a：夜晚甩尾尾燈殘影（動畫風／寫實風／關閉），舊存檔補預設動畫風
+delete save.trail;   // v12：尾燈光痕已移除，清掉舊存檔欄位
    // 舊存檔沒有轉向靈敏度 → 中
 function persist(){try{localStorage.setItem('ymsRace',JSON.stringify(save));}catch(e){}}
 // v9：舊存檔（v8 以前只有三關）→ 打贏過第三關就直接解鎖第二章；進度不會掉
