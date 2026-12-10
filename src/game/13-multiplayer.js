@@ -286,7 +286,7 @@ function mpUpdate(dt){
     MP.sendAcc+=dt;if(MP.sendAcc>=.05){MP.sendAcc=0;mpSendState();}
     if(MP.resT<0){if(pl.fin&&(MP.rFin||MP.lost))MP.resT=1.4;else if(pl.fin&&raceT-MP.finAt>90)MP.resT=.1;}
     else{MP.resT-=dt;if(MP.resT<=0)mpShowResult();}
-    var Lq=SND.calcIntensity({state:state,v:pl.v,drift:pl.drift,distLeft:FIN-pl.s,gap:pl.s-rv.s,raceT:raceT,dt:dt});if(Lq!==sndL){sndL=Lq;SND.setIntensity(Lq);}
+    var Lq=SND.calcIntensity({s:pl.s,state:state,v:pl.v,drift:pl.drift,distLeft:FIN-pl.s,gap:pl.s-rv.s,raceT:raceT,dt:dt});if(Lq!==sndL){sndL=Lq;SND.setIntensity(Lq);}
     var z=0;for(var q=0;q<marks.length;q++)if(pl.s>=marks[q].s-5)z=q;if(z!==zoneShown){zoneShown=z;toast(marks[z].name);}}
   if(toastT>0){toastT-=dt;if(toastT<=0)$('toast').style.opacity=0;}}
 function mpSendState(){var o={},h;wpos(pl.s,pl.d,o);var br=(key.b||pl.fin)?1:0;

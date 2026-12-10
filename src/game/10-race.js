@@ -208,7 +208,7 @@ function update(dt){
   if(state==='race'){raceT+=pl.fin||rv.fin?0:dt;var rv0=rv.v,rdv0=rv.dv;updPlayer(dt);updRival(dt);collide(dt);visStep(dt,rv0,rdv0);
     if(!endT){if(pl.s>=FIN){pl.fin=true;won=!rv.fin;endT=1.6;}else if(rv.s>=FIN&&!rv.fin){rv.fin=true;endT=2.2;won=false;}}
     else{if(rv.s>=FIN)rv.fin=true;endT-=dt;if(endT<=0)finish();}
-    var Lq=SND.calcIntensity({state:state,v:pl.v,drift:pl.drift,distLeft:FIN-pl.s,gap:pl.s-rv.s,raceT:raceT,dt:dt});if(Lq!==sndL){sndL=Lq;SND.setIntensity(Lq);sndLog.push({t:+raceT.toFixed(2),s:Math.round(pl.s),L:Lq,gap:Math.round(pl.s-rv.s),gu:+SND.gapUsed().toFixed(2)});}
+    var Lq=SND.calcIntensity({s:pl.s,state:state,v:pl.v,drift:pl.drift,distLeft:FIN-pl.s,gap:pl.s-rv.s,raceT:raceT,dt:dt});if(Lq!==sndL){sndL=Lq;SND.setIntensity(Lq);sndLog.push({t:+raceT.toFixed(2),s:Math.round(pl.s),L:Lq,gap:Math.round(pl.s-rv.s),gu:+SND.gapUsed().toFixed(2)});}
     var z=0;for(var q=0;q<marks.length;q++)if(pl.s>=marks[q].s-5)z=q;if(z!==zoneShown){zoneShown=z;toast(marks[z].name);}}
   if(toastT>0){toastT-=dt;if(toastT<=0)$('toast').style.opacity=0;}}
 var pcx=0,pcz=0,pth=0,rvx=0,rvz=0;

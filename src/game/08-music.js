@@ -137,6 +137,49 @@ var SND = (function () {
       TRK[3 + n] = { name: '仰德大道 第' + (n + 1) + '關', bpm: v[1], key: v[0], mode: 'min', kc: 2, fierce: n === 2 ? 1 : 0, form: ['in', 'A', 'B', 'C', 'D'], loop: 1, seed: 59, sec: sec };
     });
   })();
+  /* v12b-3：第三章「巴拉卡公路」原創 Eurobeat〈巴拉卡・霧中〉（神祕霧中 → 終點爆發）
+     依玩家里程切三段（zones＝各段起點 m；在 4 小節樂句邊界、並先排一小節過門才切換）：
+       霧區 0～2950 m：C# 小調、空靈琶音＋pad＋霧聲、鼓輕（僅 L4 全開）
+       出霧 2950～8100 m：C# 小調、鼓組全上、逐步加速（tr＝最大加速比例）、B → B2 → D 推進
+       海景 8100 m 起：關係大調 E 大調（ko＝+3 半音）、全部樂器；最後 300 m（L4）再升 kc 半音
+     三關：C#→D→D# 小調、BPM 150／154／158 */
+  (function () {
+    var sec = {
+      'in': { bars: 4, ch: ['0m', '8', '10', '7'], stab: null, fill: 1, bl: 1, mist: 1, pd: .12, pf: 1700,
+        ap: [0, -1, 2, -1, 4, -1, 3, -1, 1, -1, 2, -1, 5, -1, 4, -1], ag: .13, ad: 1.5 },
+      A: { bars: 8, ch: ['0m', '8', '3', '10', '0m', '5m', '8', '7'], bl: 1, mist: 1, pd: .1, pf: 1900, lv: .55, lc: 2300,
+        ap: [0, -1, 2, -1, 4, -1, 3, -1, 1, -1, 2, -1, 5, -1, 4, -1], ag: .13, ad: 1.5,
+        mel: ['5 - - - - - 3 - 5 - - - ^1 - - -', '^1 - - - ^3 - - - 6 - - - - - 5 -',
+              '7 - - - 5 - - - 3 - 5 - 7 - - -', '^2 - - - - - 7 - ^2 - - - ^4 - ^3 -',
+              '^3 - - - ^1 - - - 5 - - - ^1 - ^2 -', '^3 - - - ^1 - - - 6 - - - 4 - 6 -',
+              '^1 - - ^3 - - ^5 - ^3 - - ^1 - - 6 -', '7+ - - - ^2 - - - 7+ - - - . . . .'] },
+      B: { bars: 8, ch: ['0m', '8', '10', '7', '0m', '8', '5m', '7'], stab: [0, 6, 10], crash: 1, pd: .07, lv: .9,
+        mel: ['^1 - . ^1 - ^3 - ^1 - 5 - . 3 - 5 -', '6 - . 6 - ^1 - 6 - ^3 - . ^1 - 6 -',
+              '7 - . 7 - ^2 - 7 - ^4 - . ^2 - 7 -', '7+ - - - ^2 - - - ^4 - ^3 - ^2 - 7+ -',
+              '^1 - . ^1 - ^3 - ^5 - ^3 - . ^1 - ^3 -', '^3 - . ^3 - ^1 - 6 - ^1 - . ^3 - 6 -',
+              '^4 - . ^4 - ^1 - 6 - 4 - . 6 - ^1 -', '7+ - - - ^2 - - - 7+ - - - ^2 - ^4 -'] },
+      B2: { bars: 8, ch: ['0m', '8', '3', '10', '0m', '8', '5m', '7'], stab: [0, 3, 6, 10, 12], crash: 1, fill: 1,
+        mel: ['^1 - ^1 ^3 - ^5 - ^3 - ^1 - ^3 - ^5 - -', '^6 - ^6 ^5 - ^3 - ^1 - 6 - ^1 - ^3 - -',
+              '^7 - ^7 ^5 - ^3 - ^5 - 7 - ^3 - ^5 - -', '^2 - ^2 ^4 - ^2 - 7 - ^2 - ^4 - ^5 - ^4',
+              '^5 - ^5 ^3 - ^1 - ^3 - 5 - ^1 - ^3 - -', '^6 - ^6 ^5 - ^3 - ^1 - ^3 - ^5 - ^6 - -',
+              '^4 - ^4 ^6 - ^4 - ^1 - 6 - ^1 - ^4 - -', '^2 - - - ^4 - ^3 - ^2 - 7+ - . . . .'] },
+      D: { bars: 8, ch: ['5m', '0m', '8', '7', '5m', '0m', '8', '7'], stab: [0, 6], mel: 'solo', fill: 1, crash: 1 },
+      C: { bars: 16, mode: 'maj', ko: 3, ch: ['0', '7', '9m', '5', '0', '7', '5', '7'], stab: [0, 3, 6, 10, 12], crash: 1,
+        mel: ['^3 - - ^3 - ^5 - ^3 - ^1 - ^3 - ^5 - -', '^7 - ^7 ^5 - ^2 - ^5 - ^7 - - ^5 - ^2 -',
+              '^6 - - ^5 - ^3 - ^5 - ^3 - ^1 - 6 - -', '^4 - - ^4 - ^6 - ^4 - ^1 - ^4 - ^6 - ^5',
+              '^5 - - ^3 - ^5 - ^7 - ^5 - ^3 - ^1 - -', '^2 - - ^2 - ^4 - ^2 - ^7 - ^5 - ^2 - -',
+              '^1 - - ^4 - ^6 - ^4 - ^1 - ^4 - ^6 - ^4', '^5 - - - ^7 - - - ^5 - - - . . ^5 ^7',
+              '^5 - ^5 ^3 - ^5 - ^7 - ^5 - ^3 - ^5 - -', '^7 - ^7 ^5 - ^7 - ^5 - ^2 - ^5 - ^7 - -',
+              '^6 - ^6 ^5 - ^3 - ^6 - ^5 - ^3 - ^1 - -', '^4 - ^4 ^6 - ^4 - ^1 - ^4 - ^6 - ^4 - -',
+              '^3 - ^3 ^5 - ^3 - ^1 - ^3 - ^5 - ^7 - -', '^2 - ^2 ^4 - ^2 - ^7 - ^2 - ^4 - ^5 - -',
+              '^6 - ^6 ^4 - ^1 - ^4 - ^6 - ^4 - ^1 - -', '^5 - ^7 - ^5 - ^2 - ^5 - ^7 - ^5 ^7 ^5 ^7'] },
+      F: { bars: 1, mode: 'maj', ko: 3, ch: ['7'], stab: [0, 3, 6] }
+    };
+    [[61, 150], [62, 154], [63, 158]].forEach(function (v, n) {
+      TRK[6 + n] = { name: '巴拉卡・霧中 第' + (n + 1) + '關', bpm: v[1], key: v[0], mode: 'min', kc: 2, fierce: 0, seed: 71, sec: sec,
+        zones: [0, 2950, 8100], zf: [['A'], ['B', 'B2', 'D'], ['C']], zl: [0, 1, 0], tr: .045, form: ['in'], loop: 0 };
+    });
+  })();
   var SCL = { maj: [0, 2, 4, 5, 7, 9, 11], min: [0, 2, 3, 5, 7, 8, 10] };
 
   function pTok(tok, mode) {
@@ -172,13 +215,15 @@ var SND = (function () {
   }
   function prep() {   // 解析所有旋律成平面陣列
     for (var id in TRK) { var tr = TRK[id];
-      for (var k in tr.sec) { var S = tr.sec[k]; S.chP = S.ch.map(pChord);
-        if (S.mel === 'solo') S.ml = genSolo(S.ch, tr.mode, tr.seed + k.charCodeAt(0), S.bars);
+      for (var k in tr.sec) { var S = tr.sec[k], md = S.mode || tr.mode; S.chP = S.ch.map(pChord);
+        if (S.ap && S.ap.length !== 16) throw new Error('arp pattern ' + id + '/' + k + ' has ' + S.ap.length + ' steps');
+        if (S.mel === 'solo') S.ml = genSolo(S.ch, md, tr.seed + k.charCodeAt(0), S.bars);
         else if (S.mel) { var fl = [];
           for (var b = 0; b < S.bars; b++) { var tk = S.mel[b % S.mel.length].split(/\s+/);
             if (tk.length !== 16) throw new Error('melody bar ' + id + '/' + k + '/' + b + ' has ' + tk.length + ' steps');
-            for (var i = 0; i < 16; i++) fl.push(pTok(tk[i], tr.mode)); }
+            for (var i = 0; i < 16; i++) fl.push(pTok(tk[i], md)); }
           S.ml = fl; }
+        if (S.ml && S.ml.length !== S.bars * 16) throw new Error('melody length ' + id + '/' + k + ' = ' + S.ml.length);
       } }
   }
 
@@ -275,6 +320,12 @@ var SND = (function () {
     f.frequency.setValueAtTime(300, t); f.frequency.exponentialRampToValueAtTime(7000, t + d);
     g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(v, t + d * .95); g.gain.linearRampToValueAtTime(0, t + d);
     s.connect(f); f.connect(g); g.connect(drumBus); var r = G(.6); g.connect(r); r.connect(rvbSend); }
+  function mist(t, d, v) {   // 霧聲：循環雜訊過帶通，緩緩漲落（只給霧區段）
+    var s = C.createBufferSource(), f = F('bandpass', 500, .9), g = C.createGain(), r = G(.8);
+    s.buffer = noiseBuf; s.loop = true; s.start(t, Math.random() * 1.2); s.stop(t + d + .05);
+    f.frequency.setValueAtTime(500, t); f.frequency.linearRampToValueAtTime(1400, t + d * .6); f.frequency.linearRampToValueAtTime(700, t + d);
+    g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(v, t + d * .55); g.gain.linearRampToValueAtTime(.0001, t + d);
+    s.connect(f); f.connect(g); g.connect(musBus); g.connect(r); r.connect(rvbSend); }
   function pumpAt(t, depth) { var p = pump.gain; p.setTargetAtTime(depth, t, .004); p.setTargetAtTime(1, t + .03, .065); }
 
   /* ---------- 常駐聲部的音符 ---------- */
@@ -293,18 +344,43 @@ var SND = (function () {
   }
 
   /* ---------- 編曲／排程 ---------- */
-  var TR = null, pos = null, pendL = 2;
+  var TR = null, pos = null, pendL = 2, prog = 0, ZLOOK = 60;   // prog＝玩家里程（m）；ZLOOK＝切段時往前看的距離
   var ARP = [0, 1, 2, 3, 4, 5, 4, 3, 2, 1, 2, 3, 4, 5, 4, 3];
   function parts(S, L) {
     var p = {};
     if (TR.title) { var s = S.p || ''; 'kcohbgprald'.split('').forEach(function (c) { p[c] = s.indexOf(c) >= 0; }); p.x = false; p.m = false; return p; }
+    if (TR.zones) {   // v12b-3：依里程分段的曲子（霧區／出霧／海景），各段的樂器組合
+      var Z = pos.z, hot = !!pos.hot || pos.sec === 'F', Lz = (Z === 2 || pos.sec === 'F') ? Math.max(L, 3) : L;
+      p.k = true; p.o = true; p.m = L <= 1; p.c = Z > 0 || hot; p.h = Z === 0 ? hot : Lz >= 2; p.g = Z === 0 ? hot : Lz >= 3;
+      p.b = Lz >= 2; p.p = true; p.r = Lz >= 2; p.a = Z === 0 ? true : Lz >= 2; p.l = Lz >= 3 && !!S.ml;
+      p.d = Z === 2 || hot; p.x = Z === 2 || hot;
+      return p;
+    }
     if (pos.sec === 'F') L = 4;
     p.k = true; p.c = true; p.o = true; p.h = L >= 3; p.b = L >= 2; p.g = L >= 3; p.p = true; p.m = L <= 1;
     p.r = L >= 2; p.a = L >= 3 || (pos.sec === 'D' && L >= 2); p.l = L >= 3 && !!S.ml; p.d = pos.l4 && pos.sec === 'C';
     p.x = !!(TR.fierce && pos.l4);   // 第三關最終衝刺：16 分音符 hi-hat
     return p;
   }
+  function zoneAt(m) { var z = TR.zones, k = 0; for (var i = 1; i < z.length; i++) if (m >= z[i]) k = i; return k; }
+  function enterZone(z) { pos.z = z; pos.fi = 0; pos.sec = TR.zf[z][0]; pos.bar = 0; }
+  function advanceZ(L) {   // 依里程選段落：只在小節邊界換段（pos.nz 由上一小節的樂句尾決定）
+    var S = TR.sec;
+    pos.hot = L >= 4;
+    if (pos.sec === null) { pos.l4 = false; pos.nz = null; if (prog < 80) { pos.z = 0; pos.sec = 'in'; pos.bar = 0; pos.fi = 0; } else enterZone(zoneAt(prog)); return; }
+    if (L <= 1 && pos.sec === 'in') { pos.bar = (pos.bar + 1) % S['in'].bars; return; }
+    if (pos.sec === 'F') { pos.sec = 'C'; pos.fi = 0; pos.bar = 0; pos.l4 = true; return; }   // 過門後升調進最後衝刺
+    if (L < 4) pos.l4 = false;
+    if (pos.nz !== null) { var z = pos.nz; pos.nz = null; enterZone(z); if (z !== 2) pos.l4 = false; }
+    else {
+      pos.bar++;
+      if (pos.sec === 'in') { if (pos.bar >= S['in'].bars) enterZone(zoneAt(prog)); }
+      else if (pos.bar >= S[pos.sec].bars) { var f = TR.zf[pos.z]; pos.fi++; if (pos.fi >= f.length) pos.fi = TR.zl[pos.z]; pos.sec = f[pos.fi]; pos.bar = 0; }
+    }
+    if (pos.z === 2 && L >= 4 && !pos.l4) { pos.sec = 'F'; pos.bar = 0; }   // 海景段遇 L4：先插一小節過門再升調
+  }
   function advance(L) {
+    if (TR.zones) return advanceZ(L);
     var S = TR.sec, fm = TR.form;
     if (pos.sec === null) { pos.sec = fm[0]; pos.fi = 0; pos.bar = 0; return; }
     if (!TR.title) {
@@ -323,14 +399,24 @@ var SND = (function () {
   function barStart(t) {
     var L = pendL; pos.L = L;
     advance(L);
+    if (TR.zones) {   // 出霧後逐步加速（速度比例跟里程走；每小節只動一點點）
+      var zr = clamp((prog - TR.zones[1]) / (TR.zones[2] - TR.zones[1]), 0, 1);
+      pos.sp = 60 / TR.bpm / 4 / (1 + TR.tr * zr); dly.delayTime.setTargetAtTime(pos.sp * 3, t, .3);
+    }
     var S = TR.sec[pos.sec], bd = pos.sp * 16;
     pos.tp = (pos.l4 || pos.sec === 'F') ? TR.kc : 0;
     pos.fill = pos.sec === 'F' || (!!S.fill && pos.bar === S.bars - 1 && !(pos.sec === 'in' && L <= 1 && !TR.title));
+    if (TR.zones) {
+      pos.lt = pos.z === 0 && !pos.hot;
+      if (pos.sec !== 'in' && pos.sec !== 'F' && pos.bar % 4 === 3) { var tz = zoneAt(prog + ZLOOK); if (tz !== pos.z) { pos.nz = tz; pos.fill = true; } }
+      V.lead.f.frequency.setTargetAtTime(S.lc || 5200, t, .12);
+      if (S.mist && pos.bar % 4 === 0) mist(t, bd * 4, .05);
+    }
     pos.p = parts(S, L);
-    var ch = S.chP[pos.bar % S.chP.length], key = TR.key + pos.tp; pos.ch = ch; pos.key = key;
+    var ch = S.chP[pos.bar % S.chP.length], key = TR.key + pos.tp + (S.ko || 0); pos.ch = ch; pos.key = key;
     var p = pos.p, pg = V.pad.g.gain, pf = V.pad.f.frequency;
     chordSet(V.pad, voice(ch, key, 55), t, .015);
-    if (p.p) { pg.setTargetAtTime(p.m ? .2 : (TR.title && pos.sec === 'D' ? .14 : .06), t, .05); pf.setTargetAtTime(p.m ? 420 : 2400, t, .08); }
+    if (p.p) { pg.setTargetAtTime(p.m ? .2 : (TR.title && pos.sec === 'D' ? .14 : (S.pd || .06)), t, .05); pf.setTargetAtTime(p.m ? 420 : (S.pf || 2400), t, .08); }
     else pg.setTargetAtTime(0, t, .05);
     if (!p.l) V.lead.g.gain.setTargetAtTime(0, t, .04);
     if (!p.d) V.lead2.g.gain.setTargetAtTime(0, t, .04);
@@ -345,19 +431,21 @@ var SND = (function () {
   function holdLen(ml, i) { var n = 1; while (i + n < ml.length && ml[i + n] === 'h') n++; return n; }
   function doStep() {
     var t = pos.t, s = pos.step, sp = pos.sp;
-    if (s === 0) barStart(t);
+    if (s === 0) { barStart(t); sp = pos.sp; }
     var S = TR.sec[pos.sec], p = pos.p, ch = pos.ch, key = pos.key, fz = pos.fill && s >= 8, i;
     /* 鼓 */
-    if (p.k && s % 4 === 0) { kick(t, .8); pumpAt(t, p.m ? .6 : .28); }
+    var lt = pos.lt;   // 霧區輕鼓：L3 以下只在每兩拍踩一下
+    if (p.k && (lt ? (pos.L >= 3 ? s % 4 === 0 : s % 8 === 0) : s % 4 === 0)) { kick(t, lt ? .55 : .8); pumpAt(t, p.m ? .6 : (lt ? .6 : .28)); }
     if (p.c && (s === 4 || s === 12) && !fz) clap(t, .6);
-    if (p.o && s % 4 === 2 && !fz) hat(t, .3, .1);
+    if (p.o && s % 4 === 2 && !fz) hat(t, lt ? .16 : .3, .1);
     if (p.h && !fz && (p.x ? s % 4 !== 2 : s % 2 === 1)) hat(t, .11, .03);
     if (fz) {   // 過門：tom 由高到低 → 小鼓滾奏漸強
       if (s < 12) tom(t, [230, 230, 170, 170][s - 8], .55); else clap(t, .3 + .1 * (s - 12));
     }
     /* 貝斯：八度跳躍、八分音符；L3 起加 16 分音符「馬蹄」 */
     if (p.b) { var lo = key + ch.r; while (lo < 36) lo += 12; while (lo >= 48) lo -= 12;
-      var m = s % 4;
+      var m = S.bl ? -1 : s % 4;   // bl＝長音低音（霧區）
+      if (S.bl && s % 8 === 0) vNote(V.bass, lo, t, sp * 7.5, .17, .02, .3, .85, .06);
       if (m === 0) vNote(V.bass, lo, t, sp * 1.6, .22, .003, .08, .55, .02);
       else if (m === 2) vNote(V.bass, lo + 12, t, sp * (p.g ? .85 : 1.6), .22, .003, .08, .55, .02);
       else if (m === 3 && p.g) vNote(V.bass, lo + 12, t, sp * .85, .2, .003, .06, .5, .02);
@@ -374,11 +462,11 @@ var SND = (function () {
     }
     /* 琶音 */
     if (p.a) { var tn = voice(ch, key, 64), ex = [tn[0], tn[1], tn[2], tn[0] + 12, tn[1] + 12, tn[2] + 12];
-      vNote(V.arp, ex[ARP[s]], t, sp * .7, .11, .002, .05, .5, .015); }
+      var ai = S.ap ? S.ap[s] : ARP[s]; if (ai >= 0) vNote(V.arp, ex[ai], t, sp * (S.ad || .7), S.ag || .11, .002, .05, .5, .015); }
     /* 主旋律（supersaw）與 L4 低八度加厚 */
     if (p.l && S.ml) { var ml = S.ml, idx = (pos.bar * 16 + s) % ml.length, tok = ml[idx];
       if (typeof tok === 'number') { var hl = holdLen(ml, idx), d = sp * hl - .012, n = key + tok;
-        vNote(V.lead, n, t, d, .17, .004, .25, .75, .04, .008);
+        vNote(V.lead, n, t, d, .17 * (S.lv || 1), .004, .25, .75, .04, .008);
         if (p.d) vNote(V.lead2, n - 12, t, d, .1, .006, .3, .7, .05, .01); }
     }
     pos.step = (s + 1) % 16; pos.t += sp;
@@ -387,13 +475,14 @@ var SND = (function () {
     [V.lead, V.lead2, V.arp, V.bass, V.pad, V.brass].forEach(function (v) { v.g.gain.cancelScheduledValues(t); v.g.gain.setTargetAtTime(0, t, .04); });
     pump.gain.cancelScheduledValues(t); pump.gain.setTargetAtTime(1, t, .05);
     musFilt.frequency.cancelScheduledValues(t); musFilt.frequency.setValueAtTime(20000, t);
+    V.lead.f.frequency.cancelScheduledValues(t); V.lead.f.frequency.setValueAtTime(5200, t);
   }
   function playTrack(id) {
     if (!C) { TR = null; return; }
     var t = now() + .03; silence(t);
     if (id === null || id === undefined || !TRK[id]) { TR = null; return; }
     TR = TRK[id]; TR.id = id;
-    pos = { sec: null, bar: 0, fi: 0, step: 0, t: t + .02, sp: 60 / TR.bpm / 4, l4: false, fill: false, tp: 0, L: pendL };
+    pos = { sec: null, bar: 0, fi: 0, step: 0, t: t + .02, sp: 60 / TR.bpm / 4, l4: false, fill: false, tp: 0, L: pendL, z: 0, nz: null, hot: false, lt: false };
     dly.delayTime.setValueAtTime(pos.sp * 3, t);
   }
   function schedule(until) {
@@ -487,9 +576,10 @@ var SND = (function () {
   // 規則：倒數＝1；最後 300 m 一律 4；和對手差距 <20 m 也觸發 4，但每場合計最多 20 秒（開賽前 15 秒不算，
   // 因為起跑兩車只差 8 m），離開條件後再撐 6 秒（同樣計入 20 秒）；其餘時速 >100 或甩尾＝3，否則 2。
   var l4Hold = 0, gapUsed = 0, GAP_CAP = 20, GAP_GRACE = 15;
-  function resetRace() { l4Hold = 0; gapUsed = 0; }
+  function resetRace() { l4Hold = 0; gapUsed = 0; prog = 0; }
   function calcIntensity(o) {
     var dt = o.dt || 0;
+    if (o.s != null) prog = o.s;   // 玩家里程（給依里程切段的曲子用）
     if (o.state === 'countdown') return 1;
     if (o.distLeft < 300) return 4;
     if (gapUsed < GAP_CAP) {
@@ -502,12 +592,12 @@ var SND = (function () {
 
   return {
     init: init, playTrack: playTrack, stop: function () { playTrack(null); }, schedule: schedule, start: start,
-    setIntensity: function (L) { pendL = clamp(L | 0, 1, 4); }, calcIntensity: calcIntensity, resetRace: resetRace,
+    setProgress: function (m) { prog = m; }, setIntensity: function (L) { pendL = clamp(L | 0, 1, 4); }, calcIntensity: calcIntensity, resetRace: resetRace,
     gapUsed: function () { return gapUsed; }, current: function () { return TR ? TR.id : null; }, ready: function () { return !!C; },
     update: update, rivalSkid: rivalSkid, boost: boost, jingle: jingle, setMusicVol: setMusicVol, setSfxVol: setSfxVol,
     setTime: function (t) { manualT = t; }, sfxIn: function () { return sfxBus; },
     barDur: function (id) { return 60 / TRK[id].bpm * 4; }, tracks: TRK,
-    info: function () { return pos ? { sec: pos.sec, bar: pos.bar, step: pos.step, t: pos.t, L: pos.L, l4: pos.l4, tp: pos.tp, timer: !!timer } : null; }
+    info: function () { return pos ? { sec: pos.sec, bar: pos.bar, step: pos.step, t: pos.t, L: pos.L, l4: pos.l4, tp: pos.tp, z: pos.z, hot: pos.hot, timer: !!timer } : null; }
   };
 })();
 if (typeof module !== 'undefined') module.exports = SND;
