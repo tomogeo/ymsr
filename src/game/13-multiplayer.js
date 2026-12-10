@@ -263,7 +263,7 @@ function mpBanUpdate(){var t='',bad=false;if(!MPA||state==='done'){return;}
   if(t!==MP.banT||bad!==MP.banB){MP.banT=t;MP.banB=bad;mpBanner(t,bad);}}
 function mpBanner(t,bad){var b=$('mpBan');if(!t){b.classList.add('hide');return;}b.textContent=t;b.classList.toggle('bad',!!bad);b.classList.remove('hide');}
 function mpRestorePause(){$('pRetry').classList.remove('hide');$('pMenu').textContent='回主選單';$('pz').textContent='暫停';$('pause').classList.remove('mpz');}
-function mpBegin(goPerf){mpHide();show('garage',false);garageHookSet=null;MP.pendingInitial='';MPA=true;MP.goPerf=goPerf;
+function mpBegin(goPerf){trailClear();mpHide();show('garage',false);garageHookSet=null;MP.pendingInitial='';MPA=true;MP.goPerf=goPerf;
   if(pCar)scene.remove(pCar);if(rCar)scene.remove(rCar);show('title',false);if(A.car)A.car.visible=false;if(A.rcar)A.rcar.visible=false;setFade(0);
   if(useTrack(MP.cfg.tr))attractReset(14);curCh=MP.cfg.tr==='yd'?1:0;
   var host=MP.role==='host',c=CARS[MP.car],rc=CARS[MP.rCar>=0?MP.rCar:(MP.car+1)%CARS.length];mpMus=MP.cfg.tr==='yd'?5:2;

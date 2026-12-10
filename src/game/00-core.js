@@ -14,7 +14,9 @@ if(!QN[save.steerSens])save.steerSens='mid';
 // v11a：甩尾輔助（關／弱／強，預設弱）、難度（0 一般／1 困難）、困難模式最佳紀錄；舊存檔沒有這些欄位就補預設
 if(!{off:1,weak:1,strong:1}[save.assist])save.assist='weak';save.diff=save.diff===1?1:0;if(!save.bestH||typeof save.bestH!=='object')save.bestH={};
 if(!{'0':1,lo:1,mid:1,hi:1}[save.musVol])save.musVol=(save.music===false)?'0':'mid';   // v7：舊存檔 music 開關 → 音樂音量
-if(!{lo:1,mid:1,hi:1}[save.sfxVol])save.sfxVol='mid';   // 舊存檔沒有轉向靈敏度 → 中
+if(!{lo:1,mid:1,hi:1}[save.sfxVol])save.sfxVol='mid';
+if(!{anim:1,real:1,off:1}[save.trail])save.trail='anim';   // v12a：夜晚甩尾尾燈殘影（動畫風／寫實風／關閉），舊存檔補預設動畫風
+   // 舊存檔沒有轉向靈敏度 → 中
 function persist(){try{localStorage.setItem('ymsRace',JSON.stringify(save));}catch(e){}}
 // v9：舊存檔（v8 以前只有三關）→ 打贏過第三關就直接解鎖第二章；進度不會掉
 if(!(save.ver>=9)){if(!save.best||typeof save.best!=='object')save.best={};if(save.best[2]||save.best['2'])save.unlocked=Math.max(save.unlocked|0,4);save.ver=9;try{if(localStorage.getItem('ymsRace'))persist();}catch(e){}}

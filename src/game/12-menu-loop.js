@@ -96,11 +96,12 @@ var SROWS={
   quality:{l:'畫質',h:'手機預設中、電腦預設高',o:[['high','高'],['mid','中'],['low','低']],get:function(){return save.quality;},set:function(v){setQ(v);}},
   fs:{l:'全螢幕',h:'iPhone 會改成最大化',o:[['fs','開啟']],get:function(){return (inFs()||maxed)?'fs':'';},set:function(){toggleFs();},
     t:function(o,v){return v==='fs'?(inFs()?'結束全螢幕':'結束最大化'):'開啟';}},
+  trail:{l:'尾燈殘影',h:'夜晚甩尾時尾燈拉出紅色光線',o:[['anim','動畫風'],['real','寫實風'],['off','關閉']],get:function(){return save.trail;},set:function(v){if({anim:1,real:1,off:1}[v]){save.trail=v;persist();labels();}}},
   assist:{l:'甩尾輔助',h:'靠近護欄時自動把車頭往路中間修一點',o:[['off','關'],['weak','弱'],['strong','強']],get:function(){return save.assist;},set:function(v){if(ASSIST_K.hasOwnProperty(v)){save.assist=v;persist();labels();}}},
   steer:{l:'轉向靈敏度',h:'覺得車子太鈍就調高',o:[['low','低'],['mid','中'],['high','高']],get:function(){return save.steerSens;},set:function(v){if(QN[v]){save.steerSens=v;persist();labels();}}},
   music:{l:'音樂',h:'原創 Eurobeat',o:[['0','關'],['lo','小'],['mid','中'],['hi','大']],get:function(){return save.musVol;},set:function(v){audioInit();setMusVol(v);}},
   sfx:{l:'音效',h:'引擎、甩尾、加速',o:[['lo','小'],['mid','中'],['hi','大']],get:function(){return save.sfxVol;},set:function(v){audioInit();setSfxVol(v);}}};
-var SGRP=[['遊戲','GAME',['night','auto']],['畫面','DISPLAY',['quality','fs']],['操控','CONTROL',['steer','assist']],['聲音','SOUND',['music','sfx']]];
+var SGRP=[['遊戲','GAME',['night','auto']],['畫面','DISPLAY',['quality','trail','fs']],['操控','CONTROL',['steer','assist']],['聲音','SOUND',['music','sfx']]];
 function segH(k){var R=SROWS[k],v=R.get(),h='<div class="seg" data-k="'+k+'">';
   R.o.forEach(function(o){h+='<button class="sg'+(o[0]===v?' on':'')+'" data-k="'+k+'" data-v="'+o[0]+'"><span>'+(R.t?R.t(o,v):o[1])+'</span></button>';});return h+'</div>';}
 function rowH(k){var R=SROWS[k];return '<div class="sRow"><div><div class="sL">'+R.l+'</div><div class="sH">'+R.h+'</div></div>'+segH(k)+'</div>';}
