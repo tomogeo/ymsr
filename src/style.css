@@ -24,39 +24,72 @@ h1 span{color:#ffd400}
 .go{flex:1.4;min-width:150px;background:#ffd400;color:#111;border:0;border-radius:8px;font-size:18px;font-weight:900;font-style:italic;padding:10px;font-family:inherit;cursor:pointer}
 .help{font-size:11px;opacity:.65;margin-top:8px;line-height:1.5}
 #hud{position:fixed;inset:0;pointer-events:none;z-index:10}
-#spd{position:absolute;right:calc(26px + var(--sar) + var(--rs));top:calc(10px + var(--sat));text-align:right;font-style:italic;font-weight:900;text-shadow:0 2px 6px #000}
-#spd b{font-size:44px;line-height:1}
-#spd i{font-size:13px;opacity:.8;margin-left:4px}
-#thb{display:flex;align-items:center;justify-content:flex-end;gap:5px;margin-top:3px;font-size:10px;font-style:normal;font-weight:700;opacity:.9}
-#thb>div{width:72px;height:7px;background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.5);border-radius:4px;overflow:hidden;transform:skewX(-12deg)}
-#thv{height:100%;width:0;background:#5fe07a}
-@media (max-height:520px),(max-width:520px){#thb>div{width:56px;height:6px}}
-#info{position:absolute;left:calc(12px + var(--sal));top:calc(10px + var(--sat));font-weight:800;text-shadow:0 2px 6px #000;font-size:14px;line-height:1.5}
-#pos{font-size:24px;font-style:italic;color:#ffd400}
-#prog{position:absolute;left:50%;top:12px;transform:translateX(-50%);width:min(38vw,380px);height:6px;background:rgba(255,255,255,.25);border-radius:3px;box-shadow:0 0 0 1px rgba(0,0,0,.35),0 1px 4px rgba(0,0,0,.35)}
-#prog .mk{position:absolute;top:10px;font-size:10px;transform:translateX(-50%);opacity:1;white-space:nowrap;font-weight:700;text-shadow:0 0 2px #000,0 0 4px #000,0 1px 3px #000,0 0 8px rgba(0,0,0,.6)}
-#prog .tick{position:absolute;top:-2px;width:2px;height:10px;background:rgba(255,255,255,.6)}
-#prog .pd{position:absolute;top:-4px;width:14px;height:14px;border-radius:50%;margin-left:-7px;border:2px solid #000}
-#dr{position:absolute;left:50%;bottom:calc(16px + var(--sab));transform:translateX(-50%);width:160px;height:10px;background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.5);border-radius:5px;overflow:hidden}
-#dr div{height:100%;width:0;background:#6fd3ff}
+/* ---- v13：HUD（左上名次／差距／計時、上方分段計時、雷達＋全程圖、圓錶；body.tch＝觸控版版面） ---- */
+#info{position:absolute;left:calc(16px + var(--sal));top:calc(14px + var(--sat));display:flex;align-items:flex-start;font-weight:900}
+#pos{position:relative;width:122px;height:50px;font-style:italic;color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.6)}
+#pos:before{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#d81e2c,#7a0d18);clip-path:polygon(10px 0,122px 0,110px 50px,0 50px)}
+#pos b{position:absolute;left:12px;top:-4px;font-size:46px;line-height:54px}
+#pos i{position:absolute;left:42px;top:5px;font-size:17px;line-height:20px}
+#pos s{position:absolute;left:46px;top:28px;font-size:14px;line-height:18px;text-decoration:none;opacity:.8;font-weight:800}
+#gp{margin-left:0;width:160px;height:52px;box-sizing:border-box;padding:3px 0 0 6px;border-radius:6px;border:1px solid rgba(255,255,255,.22);background:linear-gradient(180deg,rgba(12,16,28,.72),rgba(4,6,12,.6));text-shadow:0 1px 4px rgba(0,0,0,.75);white-space:nowrap;overflow:hidden}
+#gp .g1{font-size:16px;line-height:21px;height:21px}
+#gap{color:#ff6b5e}#gap.ld{color:#5fe07a}
+#gapt{font-size:13px;font-weight:800;margin-left:6px;color:rgba(255,160,150,.95)}#gapt.ld{color:rgba(160,240,170,.95)}
+#gp .g2{font-size:22px;line-height:26px;font-style:italic;font-weight:800;color:#fff}
+#gp .g2 small{font-size:11px;margin-left:5px;color:rgba(255,255,255,.6);font-style:italic}
+#split{position:absolute;left:50%;top:calc(14px + var(--sat));min-width:270px;height:34px;transform:translateX(-50%);box-sizing:border-box;display:flex;align-items:center;gap:8px;padding:0 10px 0 12px;border-radius:6px;border:1px solid rgba(255,255,255,.22);background:linear-gradient(180deg,rgba(12,16,28,.72),rgba(4,6,12,.6));font-weight:900;white-space:nowrap;text-shadow:0 1px 4px rgba(0,0,0,.75);opacity:0;transition:opacity .3s;overflow:hidden}
+#split.on{opacity:1}
+#split i{position:absolute;left:0;top:4px;bottom:4px;width:3px;background:#ffd400}
+#split b{font-size:14px;color:#ffd400}
+#split small{font-size:10px;font-weight:800;color:rgba(255,255,255,.55)}
+#split span{flex:1;min-width:64px;padding:0 4px;text-align:center;font-size:17px;font-style:italic;font-weight:800;color:#fff}
+#split em{font-size:15px;font-weight:900;color:#ff6b5e}#split em.ld{color:#5fe07a}
+#radar,#rmap,#gauge{position:absolute}
+#radar{left:calc(18px + var(--sal));bottom:calc(18px + var(--sab));width:150px;height:150px;border-radius:50%;box-shadow:0 2px 10px rgba(0,0,0,.5)}
+#rmap{left:calc(18px + var(--sal));bottom:calc(180px + var(--sab));width:180px;height:130px}
+#gauge{right:calc(12px + var(--sar));bottom:calc(8px + var(--sab))}
+body.hsimple #rmap{display:none}
+#pz,#fsb{position:fixed;right:calc(16px + var(--sar));z-index:12;width:32px;height:32px;padding:0;border-radius:50%;background:linear-gradient(180deg,rgba(12,16,28,.72),rgba(4,6,12,.6));color:#fff;border:1px solid rgba(255,255,255,.3);font-family:inherit;cursor:pointer;display:flex;align-items:center;justify-content:center;box-sizing:border-box}
+#fsb{top:calc(12px + var(--sat));font-size:17px;line-height:1}
+#pz{top:calc(50px + var(--sat));font-size:0;color:transparent}
+#pz:before,#pz:after{content:'';position:absolute;top:30%;height:40%;width:11%;background:#fff;border-radius:1px}
+#pz:before{left:34%}#pz:after{left:55%}
+body.tch #info{left:calc(10px + var(--sal));top:calc(8px + var(--sat))}
+body.tch #pos{width:92px;height:38px}
+body.tch #pos:before{clip-path:polygon(10px 0,92px 0,82px 38px,0 38px)}
+body.tch #pos b{font-size:34px;line-height:40px;top:-3px}
+body.tch #pos i{left:34px;top:4px;font-size:13px;line-height:15px}
+body.tch #pos s{left:36px;top:22px;font-size:11px;line-height:13px}
+body.tch #gp{width:118px;height:40px;padding:2px 0 0 5px}
+body.tch #gp .g1{font-size:13px;line-height:17px;height:17px}
+body.tch #gapt{font-size:11px;margin-left:4px}
+body.tch #gp .g2{font-size:17px;line-height:19px}
+body.tch #gp .g2 small{font-size:9px;margin-left:3px}
+body.tch #split{top:calc(8px + var(--sat));min-width:200px;height:26px;transform:translateX(calc(-50% - 45px));gap:5px;padding:0 7px 0 9px}
+body.tch #split b{font-size:11px}body.tch #split small{font-size:8px}body.tch #split span{font-size:13px;min-width:48px}body.tch #split em{font-size:12px}
+body.tch #radar{left:calc(10px + var(--sal));top:calc(52px + var(--sat));bottom:auto;width:96px;height:96px}
+body.tch #rmap{left:calc(114px + var(--sal));top:calc(52px + var(--sat));bottom:auto;width:100px;height:72px}
+body.tch #gauge{bottom:auto}
+body.tch #pz,body.tch #fsb{right:calc(12px + var(--sar));width:26px;height:26px}
+body.tch #fsb{top:calc(8px + var(--sat));font-size:14px}
+body.tch #pz{top:calc(40px + var(--sat))}
+body.tch #mpNet{left:calc(114px + var(--sal));top:calc(130px + var(--sat))}
+body.tch.hsimple #mpNet{left:calc(114px + var(--sal));top:calc(52px + var(--sat))}
 #toast{position:absolute;left:50%;top:26%;transform:translateX(-50%) skewX(-6deg);font-size:clamp(22px,6vw,44px);font-weight:900;font-style:italic;text-shadow:0 3px 10px #000;opacity:0;transition:opacity .3s;white-space:nowrap}
 #cd{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);font-size:110px;font-weight:900;font-style:italic;color:#ffd400;text-shadow:0 4px 14px #000}
-#radar{position:absolute;right:calc(14px + var(--sar));top:calc(10px + var(--sat));width:var(--rs);height:var(--rs);border-radius:50%;box-shadow:0 2px 10px rgba(0,0,0,.5)}
-#pz,#fsb{position:fixed;right:calc(14px + var(--sar) + var(--rs)/2);transform:translateX(50%);z-index:12;background:rgba(0,0,0,.45);color:#fff;border:1px solid rgba(255,255,255,.5);border-radius:6px;font-size:13px;padding:5px 10px;font-family:inherit;white-space:nowrap;cursor:pointer}
-#pz{top:calc(10px + var(--sat) + var(--rs) + 8px);min-width:64px}
-#fsb{top:calc(10px + var(--sat) + var(--rs) + 44px);font-size:12px;padding:4px 10px}
 #fsmsg{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:60;max-width:min(560px,88vw);text-align:center;background:rgba(0,0,0,.78);border:1px solid rgba(255,255,255,.5);border-radius:10px;padding:12px 16px;font-size:15px;font-weight:700;line-height:1.6;pointer-events:none}
 #touch{position:fixed;inset:0;z-index:11;pointer-events:none}
 .tb{position:absolute;pointer-events:auto;border-radius:50%;background:rgba(255,255,255,.14);border:2px solid rgba(255,255,255,.55);color:#fff;font-weight:900;font-size:15px;display:flex;align-items:center;justify-content:center;font-family:inherit;touch-action:none}
 .tb.dn{background:rgba(255,212,0,.5)}
 #bL{left:calc(14px + var(--sal));bottom:calc(18px + var(--sab));width:84px;height:84px;font-size:30px}
 #bR{left:calc(112px + var(--sal));bottom:calc(18px + var(--sab));width:84px;height:84px;font-size:30px}
-#bD{right:calc(14px + var(--sar));bottom:calc(18px + var(--sab));width:96px;height:96px;font-size:18px}
-#bB{right:calc(122px + var(--sar));bottom:calc(18px + var(--sab));width:72px;height:72px}
-#bG{right:calc(30px + var(--sar));bottom:calc(124px + var(--sab));width:72px;height:72px}
-/* 手動油門：油門在下（大）、甩尾在上 */
-#touch.man #bG{right:calc(14px + var(--sar));bottom:calc(18px + var(--sab));width:96px;height:96px;font-size:18px}
-#touch.man #bD{right:calc(26px + var(--sar));bottom:calc(126px + var(--sab));width:80px;height:80px;font-size:16px}
+/* v13 按鍵排法 2：甩尾 84 在右下角；煞車、油門 60 沿甩尾圓心半徑 82 的弧排（煞車 180°、油門 128°） */
+#bD{right:calc(14px + var(--sar));bottom:calc(18px + var(--sab));width:84px;height:84px;font-size:16px}
+#bB{right:calc(108px + var(--sar));bottom:calc(30px + var(--sab));width:60px;height:60px;font-size:14px}
+#bG{right:calc(76px + var(--sar));bottom:calc(95px + var(--sab));width:60px;height:60px;font-size:14px}
+/* 手動油門：油門 84 放角落、甩尾 60 放 128° */
+#touch.man #bG{right:calc(14px + var(--sar));bottom:calc(18px + var(--sab));width:84px;height:84px;font-size:16px}
+#touch.man #bD{right:calc(76px + var(--sar));bottom:calc(95px + var(--sab));width:60px;height:60px;font-size:14px}
 .res h2{font-size:clamp(30px,8vw,60px);font-style:italic;margin:0;transform:skewX(-6deg)}
 .res p{font-size:15px;line-height:1.7;margin:8px 0 14px}
 .btns{display:flex;gap:8px;flex-wrap:wrap}
@@ -328,11 +361,7 @@ body.touch #mKeys{display:none}
  .pHead{top:calc(6px + var(--sat))}
  #posters,#pSettings .setGrid,#tutCards{top:calc(40px + var(--sat));bottom:calc(52px + var(--sab))}
  .pFoot{bottom:calc(4px + var(--sab))}
- #fsb{top:calc(10px + var(--sat) + var(--rs) + 8px);right:calc(24px + var(--sar) + var(--rs));transform:none}
- /* v11a：雷達放大後，暫停／全螢幕改放在雷達左邊、速度表下面，不壓到右下的甩尾／煞車鈕 */
- #pz{top:calc(78px + var(--sat));right:calc(26px + var(--sar) + var(--rs));transform:none;padding:3px 10px;min-width:56px}
- #fsb{top:calc(78px + var(--sat));right:calc(92px + var(--sar) + var(--rs));transform:none;padding:3px 8px}
- #hud #turn{top:calc(36px + var(--sat))}#hud #turn .tw{font-size:30px;height:34px}#hud #turn .tl{font-size:10px}
+ #hud #turn{top:calc(54px + var(--sat))}body.tch #hud #turn{top:calc(38px + var(--sat))}#hud #turn .tw{font-size:30px;height:34px}#hud #turn .tl{font-size:10px}
  #menu #mDiff{left:calc(max(20px,var(--sal)) + 12px);bottom:calc(8px + var(--sab));top:auto;transform:skewX(-12deg)}#menu #mDiff .sg{height:30px;min-height:30px;font-size:12px;padding:0 12px}#menu #mDiff .dl{font-size:11px;padding:0 6px 0 10px}
  #menu .pDiff .sg{height:26px;min-height:26px;font-size:11px;padding:0 8px}
 }
@@ -348,7 +377,8 @@ body.touch #mKeys{display:none}
 body.hard #mProg{box-shadow:0 0 18px rgba(255,90,40,.35);border-color:rgba(255,138,0,.6)}
 .pst .pHard{position:absolute;right:calc(16*var(--u));top:calc(50% + 34*var(--u));border:2px solid #ff8a00;color:#ffb36b;padding:1px calc(10*var(--u));font-size:calc(15*var(--u));font-weight:900;background:rgba(5,7,12,.5);transform:rotate(-12deg);text-shadow:0 0 8px rgba(255,120,40,.7);white-space:nowrap}
 /* ---- v11a：急彎提示箭頭 ---- */
-#turn{position:absolute;left:50%;top:calc(46px + var(--sat));transform:translateX(-50%) skewX(-10deg);text-align:center;transition:opacity .18s;pointer-events:none}
+#turn{position:absolute;left:50%;top:calc(58px + var(--sat));transform:translateX(-50%) skewX(-10deg);text-align:center;transition:opacity .18s;pointer-events:none}
+body.tch #turn{top:calc(40px + var(--sat))}
 #turn .tw{font-size:44px;line-height:1;height:48px;font-weight:900;letter-spacing:-.08em;white-space:nowrap}
 #turn .tl{font-size:12px;font-weight:800;letter-spacing:.25em;margin-top:2px;text-shadow:0 1px 4px #000}
 #turn.l1{color:#ffd400}#turn.l2{color:#ff9524}#turn.l3{color:#ff3b30}

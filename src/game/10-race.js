@@ -24,7 +24,7 @@ function applySky(){var n=night,K=n?SKYC.n:SKYC.d;
   carGlow(pCar);carGlow(rCar);if(A&&A.car){carGlow(A.car);carGlow(A.rcar);}updEnv();}
 function toast(t){var e=$('toast');e.textContent=t;e.style.opacity=1;toastT=2.2;}
 function show(id,on){$(id).classList.toggle('hide',!on);}
-function toMenu(){state='menu';show('title',false);show('pause',false);show('result',false);show('hud',false);show('pz',false);show('fsb',false);show('radar',false);show('touch',false);show('cd',false);
+function toMenu(){state='menu';show('title',false);show('pause',false);show('result',false);show('hud',false);show('pz',false);show('fsb',false);hudCv(false);show('touch',false);show('cd',false);
   if(pCar)pCar.visible=false;if(rCar)rCar.visible=false;sndQuiet();musFor();
   if(A.mode!=='shots'){A.mode='shots';$('title').classList.add('hide');startShot('A');A.noFade=true;}else A.cut=true;
   for(var ri in raced)rerollRival(+ri);raced={};curCh=STAGES[selRiv].ch;
@@ -36,17 +36,15 @@ function startRace(){if(pCar)scene.remove(pCar);if(rCar)scene.remove(rCar);show(
   rv={s:22,d:-2.2,v:0,c:r,fin:false,dv:0,dist:0,sus:newSus()};snapPrev();accT=0;camInit=false;
   raceT=0;cdT=3.2;cdN=4;endT=0;won=false;zoneShown=-1;camYaw=TH[0];shake=0;state='countdown';
   SND.resetRace();SND.setIntensity(1);sndL=1;sndLog=[{t:0,s:pl.s,L:1}];curTrk=null;sndQuiet();musFor();
-  var pg=$('prog');Array.prototype.slice.call(pg.querySelectorAll('.mk,.tick')).forEach(function(n){n.remove();});
-  marks.forEach(function(m){if(m.np)return;var x=m.s/FIN*100;pg.insertAdjacentHTML('afterbegin','<div class="tick" style="left:'+x+'%"></div><div class="mk" style="left:'+x+'%">'+m.name+'</div>');});
-  $('pdR').style.background='#'+('00000'+r.color.toString(16)).slice(-6);
-  show('menu',false);show('pause',false);show('result',false);show('hud',true);show('pz',true);show('fsb',true);show('radar',true);show('touch',isTouch);show('cd',true);labels();}
+  hudReset();
+  show('menu',false);show('pause',false);show('result',false);show('hud',true);show('pz',true);show('fsb',true);hudCv(true);show('touch',isTouch);show('cd',true);labels();}
 function togglePause(){if(MPA){mpPause();return;}if(state==='race'){state='paused';labels();show('pause',true);sndQuiet();}else if(state==='paused'){state='race';show('pause',false);}}
 document.addEventListener('visibilitychange',function(){if(document.hidden&&state==='race')togglePause();});
 
 /* ---------- 全螢幕 ---------- */
 var fsEl=document.documentElement,fsReq=fsEl.requestFullscreen||fsEl.webkitRequestFullscreen||fsEl.msRequestFullscreen,fsAvail=!!(fsReq&&(document.fullscreenEnabled||document.webkitFullscreenEnabled)),maxed=false,fsMsgTm=0;
 function inFs(){return !!(document.fullscreenElement||document.webkitFullscreenElement);}
-function fsLabel(){$('fsb').textContent=inFs()?'結束全螢幕':(maxed?'結束最大化':'⛶ 全螢幕');refreshSeg();}
+function fsLabel(){var b=$('fsb'),t=inFs()?'結束全螢幕':(maxed?'結束最大化':'全螢幕');b.setAttribute('aria-label',t);b.title=t;refreshSeg();}   // v13：圖示鈕，文字放 aria-label
 function fsMsg(t){var e=$('fsmsg');e.textContent=t;e.classList.remove('hide');clearTimeout(fsMsgTm);fsMsgTm=setTimeout(function(){e.classList.add('hide');},2500);}
 function setMax(on){maxed=on;document.body.classList.toggle('max',on);if(on){try{window.scrollTo(0,1);}catch(e){}}resize();fsLabel();}
 function fsFail(){setMax(true);fsMsg('這個瀏覽器不能全螢幕，可改用 Chrome／Safari 開新分頁再試；iPhone 只能最大化');}
@@ -60,7 +58,6 @@ $('fsb').onclick=toggleFs;
 ['fullscreenchange','webkitfullscreenchange'].forEach(function(ev){document.addEventListener(ev,function(){fsLabel();resize();});});
 
 /* ---------- 局部雷達（車頭朝上，半徑約 250 公尺） ---------- */
-var rad=$('radar'),rg=rad.getContext('2d'),RS=120;
 // v11a：急彎提示（用雷達橘色那個 HARD 判斷）：約 2.6 秒前在畫面中上方出現方向箭頭，1～3 個箭頭＝急的程度
 function mkTSeg(){var H=HARD,out=[],st=-1,i,j;for(i=0;i<N;i++){if(H[i]&&st<0)st=i;if((!H[i]||i===N-1)&&st>=0){if(i-st>=5){var mx=0,sum=0;for(j=st;j<i;j++){if(Math.abs(T[j])>Math.abs(mx))mx=T[j];sum+=T[j]*DS;}
   var a=Math.abs(mx)*1000,b=Math.abs(sum);out.push({s0:st*DS,s1:i*DS,dir:sum>0?1:-1,lv:(a>=30||b>=2)?3:((a>=18||b>=.9)?2:1)});}st=-1;}}return out;}
@@ -70,24 +67,7 @@ var turnK='';function updTurn(s,v){var el=$('turn');if(!curScn||!HARD){return;}v
   if(!k){el.classList.add('hide');return;}
   var ch=hit.dir>0?'›':'‹',str='';for(var n=0;n<hit.lv;n++)str+=ch;   // dir>0＝右彎
   el.className='l'+hit.lv;el.firstChild.textContent=str;el.lastChild.textContent=(hit.dir>0?'右':'左')+['','彎','急彎','髮夾彎'][hit.lv];}
-function sizeRadar(){RS=(window.innerHeight<=520||window.innerWidth<=520)?125:156;   // v11a：雷達放大 1.3 倍
- var d=Math.min(window.devicePixelRatio||1,2);rad.width=rad.height=Math.round(RS*d);rg.setTransform(d,0,0,d,0,0);}
-function drawRadar(px,pz,th,pi,rx,rz,pa){
-  var g=rg,R=RS/2,sc=(R-3)/250,co=Math.cos(th),si=Math.sin(th),i,x,y,dx,dz,i0=Math.max(0,pi-125),i1=Math.min(N-1,pi+125);
-  g.clearRect(0,0,RS,RS);g.fillStyle='rgba(8,12,22,.62)';g.beginPath();g.arc(R,R,R-1,0,6.2832);g.fill();
-  g.save();g.beginPath();g.arc(R,R,R-2,0,6.2832);g.clip();
-  g.lineJoin='round';g.lineCap='round';g.lineWidth=RS<140?3.4:4;
-  g.strokeStyle='rgba(225,232,240,.82)';g.beginPath();
-  for(i=i0;i<=i1;i++){dx=PX[i]-px;dz=PZ[i]-pz;x=R+(-dx*si+dz*co)*sc;y=R-(dx*co+dz*si)*sc;if(i===i0)g.moveTo(x,y);else g.lineTo(x,y);}
-  g.stroke();
-  g.strokeStyle='#ff9524';g.beginPath();var pen=false;
-  for(i=Math.max(i0,pi);i<=i1;i++){if(HARD[i]){dx=PX[i]-px;dz=PZ[i]-pz;x=R+(-dx*si+dz*co)*sc;y=R-(dx*co+dz*si)*sc;if(pen)g.lineTo(x,y);else{g.moveTo(x,y);pen=true;}}else pen=false;}
-  g.stroke();
-  dx=rx-px;dz=rz-pz;x=(-dx*si+dz*co)*sc;y=-(dx*co+dz*si)*sc;var dd=Math.sqrt(x*x+y*y);
-  if(dd<R-7){g.fillStyle='#ff3b30';g.beginPath();g.arc(R+x,R+y,3.4,0,6.2832);g.fill();g.strokeStyle='rgba(0,0,0,.6)';g.lineWidth=1;g.stroke();}
-  else{var ux=x/dd,uy=y/dd;g.save();g.translate(R+ux*(R-8),R+uy*(R-8));g.rotate(Math.atan2(uy,ux)+Math.PI/2);g.fillStyle='#ff3b30';g.beginPath();g.moveTo(0,-6);g.lineTo(4.5,4);g.lineTo(-4.5,4);g.closePath();g.fill();g.restore();}
-  g.save();g.translate(R,R);g.rotate(pa);g.fillStyle='#ffe14a';g.strokeStyle='rgba(0,0,0,.7)';g.lineWidth=1.2;g.beginPath();g.moveTo(0,-7);g.lineTo(5,5);g.lineTo(0,2.5);g.lineTo(-5,5);g.closePath();g.fill();g.stroke();g.restore();
-  g.restore();g.strokeStyle='rgba(255,255,255,.6)';g.lineWidth=1.5;g.beginPath();g.arc(R,R,R-1,0,6.2832);g.stroke();}
+// v13：雷達 sizeRadar／drawRadar 移到 10b-hud.js
 
 /* ---------- 更新 ---------- */
 var o1={},o2={};
@@ -177,7 +157,7 @@ function collide(dt){var dsv=rv.s-pl.s,dd=rv.d-pl.d;bumpCd-=dt;
   if(Math.abs(dsv)<4.1&&Math.abs(dd)<1.85){var ov=1.85-Math.abs(dd),sg=dd>=0?1:-1;rv.d=clamp(rv.d+sg*ov*.5,-WALL,WALL);pl.d=clamp(pl.d-sg*ov*.5,-WALL,WALL);
     if(Math.abs(dsv)>2.4){if(dsv>0)pl.v=Math.min(pl.v,rv.v*.97);else rv.v=Math.min(rv.v,pl.v*.97);}
     if(bumpCd<=0){crash(.25);bumpCd=.4;shake=Math.max(shake,.12);}}}
-function finish(){show('pz',false);show('fsb',false);show('radar',false);show('touch',false);
+function finish(){show('pz',false);show('fsb',false);hudCv(false);show('touch',false);
   var r=rivalObj(selRiv),last=selRiv===NST-1,chEnd=selRiv%3===2&&!last;
   if(won){var bt=save.best[selRiv];if(!bt||raceT<bt)save.best[selRiv]=raceT;if(save.diff===1){var bh=save.bestH[selRiv];if(!bh||raceT<bh)save.bestH[selRiv]=raceT;}save.unlocked=Math.max(save.unlocked,Math.min(NST,selRiv+2));persist();
     $('rTitle').textContent=save.diff?'勝利！（困難）':'勝利！';$('rTitle').style.color='#ffd400';
@@ -236,11 +216,8 @@ function render(dt,time){
     sparkT-=dt;if(pl.scrape>0&&pl.v>4&&sparkT<=0&&state==='race'){sparkT=.03;var ws=pl.d>0?1:-1,fx=o1.x+hx*(.6+Math.random()*1.2)-hz*ws*.95,fz=o1.z+hz*(.6+Math.random()*1.2)+hx*ws*.95;
       spark(fx,o1.y+.35+Math.random()*.3,fz,Math.random()<.5?0xffb030:0xffe060,-hx*pl.v*.35,-hz*pl.v*.35);}
     // HUD
-    $('kmh').textContent=Math.round(pl.v*3.6);var gap=pl.s-rv.s;$('pos').textContent=gap>=0?'1st':'2nd';$('gap').textContent=MPA?mpGapTxt(gap):(gap>=0?'領先 ':'落後 ')+Math.abs(Math.round(gap))+' m';$('time').textContent=fmt(raceT);
+    hudFrame(dt);
     pcx=o1.x;pcz=o1.z;pth=o1.th;rvx=o2.x;rvz=o2.z;updTurn(pl.s,pl.v);
-    $('pdP').style.left=clamp(pl.s/FIN*100,0,100)+'%';$('pdR').style.left=clamp(rv.s/FIN*100,0,100)+'%';
-    var tv=$('thv'),th=pl.brk>0?pl.brk:pl.thr;tv.style.width=(clamp(th,0,1)*100).toFixed(1)+'%';tv.style.background=pl.brk>0?'#ff5a4a':(pl.thr>.97?'#5fe07a':'#ffb020');
-    var bar=$('dr').firstElementChild;bar.style.width=(pl.drift?clamp(pl.charge/2,0,1)*100:(pl.boost>0?pl.boost/1.7*100:0))+'%';bar.style.background=pl.boost>0?'#ffd400':(pl.charge>.45?'#6fd3ff':'#9aa');
     if(AC&&state==='race'){var G=[13,23,33,43,70],g=0;while(pl.v>G[g])g++;var lo=g?G[g-1]:0,fr=(pl.v-lo)/(G[g]-lo),f=62+g*9+fr*95;
       eng1.frequency.setTargetAtTime(f,AC.currentTime,.05);eng2.frequency.setTargetAtTime(f*.5,AC.currentTime,.05);engF.frequency.setTargetAtTime(500+fr*1400,AC.currentTime,.05);engG.gain.setTargetAtTime(.1,AC.currentTime,.1);
       SND.update(dt,{v:pl.v,drift:pl.drift,da:pl.da,dir:pl.dir,cornering:Math.abs(pl.a)>.25&&pl.v>15,scrape:pl.scrape>0});}
@@ -254,4 +231,5 @@ function render(dt,time){
     if(U.life<=0)m.visible=false;}}
   stars.position.set(cam.position.x,0,cam.position.z);sky.position.copy(cam.position);skyD.position.copy(cam.position);moon.position.copy(cam.position).addScaledVector(MOONV,3000);if(curScn.frame)curScn.frame();
   if(racing&&pCar&&state!=='done')drawRadar(pcx,pcz,pth,Math.round(pl.s/DS),rvx,rvz,pl.a);
+  if(racing&&pCar&&state!=='done')hudDraw(dt);
   csmFrame();drawFrame(dt);}

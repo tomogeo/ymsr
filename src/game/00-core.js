@@ -15,6 +15,7 @@ if(!QN[save.steerSens])save.steerSens='mid';
 if(!{off:1,weak:1,strong:1}[save.assist])save.assist='weak';save.diff=save.diff===1?1:0;if(!save.bestH||typeof save.bestH!=='object')save.bestH={};
 if(!{'0':1,lo:1,mid:1,hi:1}[save.musVol])save.musVol=(save.music===false)?'0':'mid';   // v7：舊存檔 music 開關 → 音樂音量
 if(!{lo:1,mid:1,hi:1}[save.sfxVol])save.sfxVol='mid';
+if(save.hud!=='simple')save.hud='full';   // v13：顯示（一般／簡易）
 delete save.trail;   // v12：尾燈光痕已移除，清掉舊存檔欄位
    // 舊存檔沒有轉向靈敏度 → 中
 function persist(){try{localStorage.setItem('ymsRace',JSON.stringify(save));}catch(e){}}

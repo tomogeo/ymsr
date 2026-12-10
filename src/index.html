@@ -12,19 +12,19 @@
 <canvas id="gl"></canvas>
 
 <div id="hud" class="hide">
-  <div id="info"><div id="pos">—</div><div id="gap"></div><div id="time">0:00.0</div></div>
-  <div id="prog"><div class="pd" id="pdR" style="background:#f55"></div><div class="pd" id="pdP" style="background:#fff"></div></div>
+  <div id="info"><div id="pos"><b id="posB">2</b><i id="posI">ND</i><s>/ 2</s></div><div id="gp"><div class="g1"><span id="gap"></span><span id="gapt"></span></div><div class="g2"><span id="time">0:00.00</span><small>TIME</small></div></div></div>
+  <div id="split" aria-hidden="true"><i></i><b id="spN"></b><small id="spK"></small><span id="spT"></span><em id="spD"></em></div>
   <canvas id="radar" class="hide"></canvas>
+  <canvas id="rmap" class="hide"></canvas>
+  <canvas id="gauge" class="hide"></canvas>
   <div id="turn" class="hide" aria-hidden="true"><div class="tw"></div><div class="tl"></div></div>
-  <div id="spd"><b id="kmh">0</b><i>km/h</i><div id="thb"><span>油門</span><div><div id="thv"></div></div></div></div>
-  <div id="dr"><div></div></div>
   <div id="toast"></div>
   <div id="mpNet" class="hide"><i></i><span>—</span></div>
   <div id="mpBan" class="hide"></div>
   <div id="cd" class="hide"></div>
 </div>
-<button id="pz" class="hide">暫停</button>
-<button id="fsb" class="hide">⛶ 全螢幕</button>
+<button id="fsb" class="hide" aria-label="全螢幕" title="全螢幕">⛶</button>
+<button id="pz" class="hide" aria-label="暫停" title="暫停">暫停</button>
 <div id="fsmsg" class="hide"></div>
 <div id="touch" class="hide">
   <div class="tb" id="bL">◀</div><div class="tb" id="bR">▶</div>
@@ -238,6 +238,7 @@
 <!--@include src/game/08-music.js-->
 <!--@include src/game/09-sound-input.js-->
 <!--@include src/game/10-race.js-->
+<!--@include src/game/10b-hud.js-->
 <!--@include src/game/11-attract-title.js-->
 <!--@include src/game/12-menu-loop.js-->
 <!--@include src/game/13-multiplayer.js-->

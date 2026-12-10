@@ -273,11 +273,10 @@ function mpBegin(goPerf){mpHide();show('garage',false);garageHookSet=null;MP.pen
   MP.rdy=false;MP.rRdy=false;MP.rS=null;MP.snapped=false;MP.rq=-1;MP.seq=0;MP.myT=null;MP.rT=null;MP.rFin=false;MP.finAt=-1;MP.resT=-1;MP.res=null;MP.rBrk=0;MP.sendAcc=0;MP.bump=0;MP.ghost=false;MP.dim=0;MP.banT='';MP.banB=false;
   raceT=0;cdT=Math.max(.5,(goPerf-mpNow())/1000);cdN=99;endT=0;won=false;zoneShown=-1;camYaw=TH[0];shake=0;state='countdown';
   SND.resetRace();SND.setIntensity(1);sndL=1;sndLog=[{t:0,s:pl.s,L:1}];curTrk=null;sndQuiet();musFor();
-  var pg=$('prog');Array.prototype.slice.call(pg.querySelectorAll('.mk,.tick')).forEach(function(n){n.remove();});
-  marks.forEach(function(m){if(m.np)return;var x=m.s/FIN*100;pg.insertAdjacentHTML('afterbegin','<div class="tick" style="left:'+x+'%"></div><div class="mk" style="left:'+x+'%">'+m.name+'</div>');});
-  $('pdR').style.background='#'+('00000'+rc.color.toString(16)).slice(-6);$('cd').textContent='';
+  hudReset();
+  $('cd').textContent='';
   $('pRetry').classList.add('hide');$('pMenu').textContent='離開對戰';$('pz').textContent='選單';$('pause').classList.add('mpz');
-  show('menu',false);show('pause',false);show('result',false);show('hud',true);show('pz',true);show('fsb',true);show('radar',true);show('touch',isTouch);show('cd',true);show('mpNet',true);mpBanner('');labels();}
+  show('menu',false);show('pause',false);show('result',false);show('hud',true);show('pz',true);show('fsb',true);hudCv(true);show('touch',isTouch);show('cd',true);show('mpNet',true);mpBanner('');labels();}
 // ---- 每步更新（取代 update 的連線版）----
 function mpUpdate(dt){
   if(state==='countdown'){cdT-=dt;var n=Math.ceil(cdT);if(n!==cdN){cdN=n;if(n>0&&n<=3){$('cd').textContent=n;beep(440);}else if(n<=0){$('cd').textContent='GO!';beep(880,.4);state='race';setTimeout(function(){show('cd',false);},700);}}}
@@ -336,7 +335,7 @@ function mpFillResult(){var me=CARS[MP.car],op=CARS[MP.rCar>=0?MP.rCar:0],T0=$('
   else if(win){T0.textContent='勝利！';T0.style.color='#ffd400';$('mpResD').textContent='比對手快 '+Math.abs(MP.rT-MP.myT).toFixed(2)+' 秒';}
   else{T0.textContent='落敗…';T0.style.color='#ff6a5a';$('mpResD').textContent='比對手慢 '+Math.abs(MP.myT-MP.rT).toFixed(2)+' 秒';}
   $('mpResAgain').classList.toggle('dis',!MP.connected&&MP.role==='guest');$('mpResLog').textContent=mpLogText();}
-function mpToLobby(){MPA=false;state='menu';MP.rdy=false;MP.resT=-1;show('pz',false);show('fsb',false);show('radar',false);show('touch',false);show('cd',false);show('hud',false);show('pause',false);show('mpNet',false);$('mpBan').classList.add('hide');mpRestorePause();
+function mpToLobby(){MPA=false;state='menu';MP.rdy=false;MP.resT=-1;show('pz',false);show('fsb',false);hudCv(false);show('touch',false);show('cd',false);show('hud',false);show('pause',false);show('mpNet',false);$('mpBan').classList.add('hide');mpRestorePause();
   if(pCar)pCar.visible=false;if(rCar)rCar.visible=false;sndQuiet();musFor();
   if(A.mode!=='shots'){A.mode='shots';$('title').classList.add('hide');startShot('A');A.noFade=true;}else A.cut=true;
   if(useTrack(MP.cfg.tr)){attractReset(14);if(A.mode==='shots')startShot('A');}}
