@@ -488,16 +488,16 @@ function carGlow(g){if(!g)return;var u=g.userData;u.hg.forEach(function(s){s.vis
   if(u.head)u.head.color.setRGB(night?4.4:3.2,night?4.15:3,night?3.3:2.4);u.tk=night?2.4:1.25;if(u.tail)u.tail.color.setRGB(u.tk,u.tk*.02,u.tk*.018);}
 /* ---------- v12a：夜晚甩尾尾燈殘影（面向鏡頭的條帶；兩層加法混合；只在夜晚且設定開啟時才建立／更新） ---------- */
 var TRL={list:[],t:0,idx:null,mats:null,v:new THREE.Vector3()};
-var TRS={anim:{life:1.4,core:.03,glow:.12,cc:[1,.55,.5],gc:[.9,.03,.02]},real:{life:.5,core:.05,glow:.22,cc:[.9,.25,.2],gc:[.5,.02,.01]}};
+var TRS={on:{life:.25,core:.045,cc:[.75,.02,.015]}};   // v12：老師選 BeamNG 頭文字D 尾燈模組風（純紅、無白芯、短短跟著車燈、線性淡出）
 // 每台車左右兩顆尾燈：從車燈建模的光暈點（bin 座標）裡，挑每一側最外側的那顆
 function trailAnchors(tg){var o=[null,null];[-1,1].forEach(function(sd,k){var b=null;tg.forEach(function(s){if(s.position.z*sd>-1e-4&&(!b||Math.abs(s.position.z)>Math.abs(b.position.z)))b=s;});o[k]=b||tg[0]||null;});return o;}
-function trailMode(){return(night&&(save.trail==='anim'||save.trail==='real'))?save.trail:'';}
+function trailMode(){return(night&&save.trail==='on')?'on':'';}
 function trailMake(g,low){
   if(!TRL.mats){var mk=function(){return new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,fog:false});};TRL.mats={core:mk(),glow:mk()};
     var ix=new Uint16Array(239*6);for(var i=0;i<239;i++){ix.set([2*i,2*i+1,2*i+2,2*i+1,2*i+3,2*i+2],i*6);}TRL.idx=ix;}
   var mx=low?120:240,T={low:low,mx:mx,s:[]};
   for(var k=0;k<2;k++){var tr={pts:[],sx:0,sy:1,sz:0};
-    ['glow','core'].forEach(function(nm){if(low&&nm==='glow')return;
+    ['glow','core'].forEach(function(nm){if(nm==='glow')return;
       var ge=new THREE.BufferGeometry(),pa=new THREE.BufferAttribute(new Float32Array(mx*6),3),ca=new THREE.BufferAttribute(new Float32Array(mx*6),3);
       pa.setUsage(THREE.DynamicDrawUsage);ca.setUsage(THREE.DynamicDrawUsage);ge.setAttribute('position',pa);ge.setAttribute('color',ca);ge.setIndex(new THREE.BufferAttribute(TRL.idx,1));ge.setDrawRange(0,0);
       var m=new THREE.Mesh(ge,TRL.mats[nm]);m.frustumCulled=false;m.renderOrder=4;m.visible=false;scene.add(m);tr[nm]=m;});
@@ -510,7 +510,7 @@ function trailFill(tr,S,mode,now){var pts=tr.pts,n=pts.length,cp=cam.position,mc
   var pc=mc.geometry.attributes.position,cc=mc.geometry.attributes.color,pg=mg?mg.geometry.attributes.position:null,cg=mg?mg.geometry.attributes.color:null,i,p,q,r;
   for(i=0;i<n;i++){p=pts[i];q=pts[i>0?i-1:0];r=pts[i<n-1?i+1:n-1];
     var a=Math.min(1,(now-p.t)/S.life),inten,wk;
-    if(mode==='anim'){var f=a<.75?0:(a-.75)/.25;inten=p.s*(1-f);wk=1-.4*f;}else{inten=p.s*(1-a)*(1-a);wk=1;}
+    inten=p.s*(1-a);wk=1;
     var dx=q.x-r.x,dy=q.y-r.y,dz=q.z-r.z,vx=p.x-cp.x,vy=p.y-cp.y,vz=p.z-cp.z,
       sx=dy*vz-dz*vy,sy=dz*vx-dx*vz,sz=dx*vy-dy*vx,l=Math.sqrt(sx*sx+sy*sy+sz*sz);
     if(l>1e-7){tr.sx=sx/l;tr.sy=sy/l;tr.sz=sz/l;}
@@ -540,8 +540,8 @@ function trailFrame(dt,P,Q){
   TRL.t+=Math.min(dt,.05);var go=state==='race',u=rCar.userData,k=1-Math.exp(-dt*14),rb;
   if(MPA)rb=MP.ghost?0:MP.rBrk;else{rb=(u.pv!==undefined&&dt>0&&(u.pv-Q.v)/dt>3)||Math.abs(Q.slip)>.1?1:0;u.pv=Q.v;}
   u.bl+=((rb?1:0)-u.bl)*k;
-  trailCar(pCar,P.db,.55+.45*pCar.userData.bl,go);
-  trailCar(rCar,Math.abs(Q.slip)>.1?clamp(Math.abs(Q.slip)/.3,0,1):0,.55+.45*u.bl,go);}
+  trailCar(pCar,Math.max(P.db,pCar.userData.bl||0),.55+.45*pCar.userData.bl,go);   // 煞車或甩尾都拉光痕
+  trailCar(rCar,Math.max(Math.abs(Q.slip)>.1?clamp(Math.abs(Q.slip)/.3,0,1):0,u.bl),.55+.45*u.bl,go);}
 var pCar=null,rCar=null;
 function place(mesh,o,yaw,slope,roll){mesh.position.set(o.x,o.y,o.z);mesh.rotation.y=-yaw;mesh.rotation.z=slope;mesh.rotation.x=roll||0;}
 // 視覺懸吊（只影響畫面）：車身俯仰／側傾／下沉，輪子滾動距離與前輪轉向角
