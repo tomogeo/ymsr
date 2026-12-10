@@ -491,7 +491,7 @@ var TRL={list:[],t:0,idx:null,mats:null,v:new THREE.Vector3()};
 var TRS={on:{life:.25,core:.045,cc:[.75,.02,.015]}};   // v12：老師選 BeamNG 頭文字D 尾燈模組風（純紅、無白芯、短短跟著車燈、線性淡出）
 // 每台車左右兩顆尾燈：從車燈建模的光暈點（bin 座標）裡，挑每一側最外側的那顆
 function trailAnchors(tg){var o=[null,null];[-1,1].forEach(function(sd,k){var b=null;tg.forEach(function(s){if(s.position.z*sd>-1e-4&&(!b||Math.abs(s.position.z)>Math.abs(b.position.z)))b=s;});o[k]=b||tg[0]||null;});return o;}
-function trailMode(){return(night&&save.trail==='on')?'on':'';}
+function trailMode(){return '';}   // v12：老師試 5 版後決定拿掉尾燈光痕（程式保留、永遠關閉）
 function trailMake(g,low){
   if(!TRL.mats){var mk=function(){return new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,fog:false});};TRL.mats={core:mk(),glow:mk()};
     var ix=new Uint16Array(239*6);for(var i=0;i<239;i++){ix.set([2*i,2*i+1,2*i+2,2*i+1,2*i+3,2*i+2],i*6);}TRL.idx=ix;}

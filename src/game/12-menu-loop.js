@@ -101,7 +101,7 @@ var SROWS={
   steer:{l:'轉向靈敏度',h:'覺得車子太鈍就調高',o:[['low','低'],['mid','中'],['high','高']],get:function(){return save.steerSens;},set:function(v){if(QN[v]){save.steerSens=v;persist();labels();}}},
   music:{l:'音樂',h:'原創 Eurobeat',o:[['0','關'],['lo','小'],['mid','中'],['hi','大']],get:function(){return save.musVol;},set:function(v){audioInit();setMusVol(v);}},
   sfx:{l:'音效',h:'引擎、甩尾、加速',o:[['lo','小'],['mid','中'],['hi','大']],get:function(){return save.sfxVol;},set:function(v){audioInit();setSfxVol(v);}}};
-var SGRP=[['遊戲','GAME',['night','auto']],['畫面','DISPLAY',['quality','trail','fs']],['操控','CONTROL',['steer','assist']],['聲音','SOUND',['music','sfx']]];
+var SGRP=[['遊戲','GAME',['night','auto']],['畫面','DISPLAY',['quality','fs']],['操控','CONTROL',['steer','assist']],['聲音','SOUND',['music','sfx']]];
 function segH(k){var R=SROWS[k],v=R.get(),h='<div class="seg" data-k="'+k+'">';
   R.o.forEach(function(o){h+='<button class="sg'+(o[0]===v?' on':'')+'" data-k="'+k+'" data-v="'+o[0]+'"><span>'+(R.t?R.t(o,v):o[1])+'</span></button>';});return h+'</div>';}
 function rowH(k){var R=SROWS[k];return '<div class="sRow"><div><div class="sL">'+R.l+'</div><div class="sH">'+R.h+'</div></div>'+segH(k)+'</div>';}
