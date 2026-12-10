@@ -597,6 +597,7 @@ function useTrack(id){var t=getTrack(id);if(CT===t&&curScn&&SCN[id])return false
   if(!SCN[id]){var G=new THREE.Group();G.name='track_'+id;scene.add(G);var tb0=performance.now(),S=(id==='bl'?sceneryBL(G):id==='yd'?sceneryYD(G):sceneryYJ(G));S.G=G;BUILDMS[id]=Math.round(performance.now()-tb0);
     var H=new Uint8Array(N);for(var hi=0;hi<N;hi++){var hj=Math.min(N-1,hi+6);H[hi]=(hj>hi&&Math.abs(TH[hj]-TH[hi])/((hj-hi)*DS)>0.0095)?1:0;}S.HARD=H;SCN[id]=S;if(S.quality)S.quality(save.quality);}
   for(var k in SCN)SCN[k].G.visible=(k===id);
+  if(curScn&&curScn!==SCN[id]&&curScn.leave)curScn.leave();   // v12b-2：離開第三章時還原星空／月亮透明度等
   curScn=SCN[id];steam=curScn.steam;cx=curScn.cx;cz=curScn.cz;minY=curScn.minY;ENDX=curScn.ENDX;ENDZ=curScn.ENDZ;HARD=curScn.HARD;
   if(skyReady)applySky();return true;}
 useTrack('yj');
