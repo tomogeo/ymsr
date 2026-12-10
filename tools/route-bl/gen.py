@@ -48,3 +48,20 @@ def integrate(K,th0,DS=2.0):
         P.append((x,y));TH.append(th)
         x+=math.cos(th)*DS;y+=math.sin(th)*DS;th+=k*DS
     return np.array(P),np.array(TH)
+
+def tail_K(K,th_at,tail,smooth=8.0):
+    """K：原曲率（DS=2）；th_at：tail['i0'] 處的航向（數學角，rad）。回傳 (新K, 尾段起點航向)"""
+    th=th_at;el=[]
+    for e in tail['elems']:
+        if e[0]=='S': el.append((e[1],0.0))
+        else:
+            _,R,d,brg=e
+            tgt=math.radians(90-brg)            # 目標航向（數學角）
+            dl=(tgt-th)%(2*math.pi)             # 逆時針（左轉）量
+            if d=='R': dl=dl-2*math.pi          # 右轉＝負
+            el.append((abs(dl)*R,math.copysign(1.0/R,dl)));th=th+dl
+    kf=kappa_fine(el,0.25)
+    hw=int(smooth/0.25);w=np.concatenate([np.arange(1,hw+1),[hw+1],np.arange(hw,0,-1)]).astype(float);w/=w.sum()
+    kp=np.concatenate([np.zeros(hw),kf,np.zeros(hw)]);ks=np.convolve(kp,w,'valid')
+    n=len(ks)//8;Kt=ks[:n*8].reshape(n,8).mean(1)
+    return np.concatenate([K[:tail['i0']],Kt])

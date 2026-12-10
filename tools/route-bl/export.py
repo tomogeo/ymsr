@@ -4,9 +4,14 @@
 from elev import *
 import base64,struct,json,os
 exec(open('par.py').read())
+par['tail']=tail;par['keepM']=keepM
 V,R,K,P,TH,th0,bad=make(par)
 assert not bad
+if 'tail' in par:
+    K=tail_K(K,TH[par['tail']['i0']],par['tail']);P,TH=integrate(K,th0,2.0)
 Ls=len(K)*2;m=lm_s(P)
+if 'keepM' in par:
+    m={k:(v,0) for k,v in par['keepM'].items()};m['finish']=(Ls-52,0)
 hs=[('start',800),('saddle',830),('erzi',800),('datun',790),('arch',700),('h1end',420),('h2end',140),('finish',112)]
 sk=[m[k][0] for k,_ in hs]+[Ls];hk=[h for _,h in hs]+[110]
 s,e=elevation(Ls,sk,hk)

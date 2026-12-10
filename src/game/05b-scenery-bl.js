@@ -100,6 +100,8 @@ function sceneryBL(G){
   var OCC={};function occK(x,z){return Math.floor(x/6)+','+Math.floor(z/6);}
   function occSet(x,z,w,d,rot){var c=Math.cos(rot),sn=Math.sin(rot);for(var a=-w/2;a<=w/2;a+=3)for(var b=-d/2;b<=d/2;b+=3)OCC[occK(x+a*c-b*sn,z+a*sn+b*c)]=1;}
   function occ(x,z){return !!OCC[occK(x,z)];}
+  var OCCV={};function occSetV(x,z,w,d,rot){var c=Math.cos(rot),sn=Math.sin(rot);for(var a=-w/2;a<=w/2;a+=3)for(var b=-d/2;b<=d/2;b+=3)OCCV[occK(x+a*c-b*sn,z+a*sn+b*c)]=1;}   // v12b-4：只禁植物（不把地面塗成鋪面色）
+  function occV(x,z){var k=occK(x,z);return !!(OCC[k]||OCCV[k]);}
   function at(s,lat,ry){var i=Math.round(clamp(s,0,L)/DS);P(i,lat,0,q4);return {x:q4.x,z:q4.z,rot:TH[i]+(ry||0),i:i};}
   // 觀景台方向：朝台北盆地的那一側
   function basinSide(i){var bx=F.basin[0]-PX[i],bz=F.basin[1]-PZ[i];return (-Math.sin(TH[i])*bx+Math.cos(TH[i])*bz)>0?1:-1;}
@@ -123,7 +125,7 @@ function sceneryBL(G){
       [[.68,1.25],[.88,1.1],[1,.95]].forEach(function(f){var q=pt(f[0]),cc=[q[0],q[1],q[2],f[1]];G2.push({g:v10ico(f[1],cc,0),blob:true,c:cc,col:lf});});});
     return v10merge(G2);}
   // ================= v12b-2 規劃：二子坪遊客服務站＋停車場、于右任牌坊、大屯自然公園湖＋涼亭、北新莊農舍 =================
-  var VC=null,ARCHP=null,LAKE=null,PAV=null,FARMS=[];
+  var VC=null,ARCHP=null,LAKE=null,PAV=null,FARMS=[],LAKESEL=null;
   function dsite(s,sd,lat){var i0=Math.round(s/DS);P(i0,sd*lat,0,q3);return {i:i0,x:q3.x,z:q3.z,lat:lat,sd:sd};}
   function siteOK(p,ext){var d=distRoad(p.x,p.z,p.lat+60);return d>=p.lat-2.5&&d>=ext;}
   function downSd(i){return SIDE[i]?-SIDE[i]:1;}
@@ -136,10 +138,25 @@ function sceneryBL(G){
     // 于右任牌坊：路邊小廣場（鋪面），牌坊面向公路、不擋路
     var a0=M.arch+6,ia=Math.round(a0/DS),sa=downSd(ia),ap=dsite(a0,sa,18);
     if(siteOK(ap,11)){var lva=padLv(ia,sa,18);FLAT.push({x:ap.x,z:ap.z,r:9,bl:5,lv:lva,paved:1});ARCHP={x:ap.x,z:ap.z,lv:lva,rot:TH[ia],sd:sa,i:ia};occSet(ap.x,ap.z,24,14,TH[ia]);}
-    // 大屯自然公園：湖在下坡側，涼亭在湖與公路之間
-    var l0=M.datun+40,il=Math.round(l0/DS),sl=downSd(il),lk=dsite(l0,sl,62);
-    if(siteOK(lk,42)){var hl=own0(il,sl*62),lvl=hl-2.4;FLAT.push({x:lk.x,z:lk.z,r:20,bl:14,lv:lvl,lawn:1});LAKE={x:lk.x,z:lk.z,wy:lvl+1.7,i:il,sd:sl,rot:TH[il]};occSet(lk.x,lk.z,66,66,0);
-      var pv=dsite(l0-4,sl,31);if(siteOK(pv,8)){var lvp=own0(il,sl*31);FLAT.push({x:pv.x,z:pv.z,r:4.2,bl:4,lv:lvp,lawn:1});PAV={x:pv.x,z:pv.z,lv:lvp,rot:TH[il],sd:sl};occSet(pv.x,pv.z,12,12,0);}}
+    // 大屯自然公園（v12b-4）：湖搬到路旁較平緩處（湖岸離中心線 ≥12 m、水面比路面低約 1.5 m，追車鏡頭看得到）；涼亭在公路與湖之間、靠岸邊
+    (function(){var best=null,sdc,lat0,s1,k2,ang,rr,cl,hh;
+      for(s1=M.datun+60;s1<=M.datun+440;s1+=10){var ic=Math.round(s1/DS);
+        for(sdc=-1;sdc<=1;sdc+=2)for(lat0=45;lat0<=53;lat0+=2){var lkc=dsite(s1,sdc,lat0);if(!siteOK(lkc,40))continue;
+          var hc=H(lkc.x,lkc.z),wyc=Math.min(hc-.7,PY[ic]-1.0),mn=1e9,mx=-1e9;
+          for(rr=0;rr<=33;rr+=11)for(k2=0;k2<(rr?12:1);k2++){ang=k2/12*6.2832;hh=H(lkc.x+Math.cos(ang)*rr,lkc.z+Math.sin(ang)*rr);if(hh<mn)mn=hh;if(hh>mx)mx=hh;}
+          if(mn<wyc-1.1||mx>wyc+7)continue;   // 外圈不能比水面低太多（不然水面浮空）、也不能是陡坡
+          var rd=0;for(cl=8;cl<=14;cl+=3){P(ic,sdc*cl,0,q3);rd=Math.max(rd,Math.abs(H(q3.x,q3.z)-PY[ic]));}
+          if(rd>2.6)continue;   // 路與湖之間的草坡要平緩
+          var sc=(mx-mn)+Math.abs(hc-(PY[ic]-.8))*1.2+rd*.8+Math.abs(s1-(M.datun+200))*.004+(lat0-45)*.12;
+          if(!best||sc<best.sc)best={sc:sc,s:s1,sd:sdc,lat:lat0,hc:hc,i:ic};}}
+      if(!best)return;
+      var il=best.i,sl=best.sd,lk=dsite(best.s,sl,best.lat),hl=best.hc,lvl=Math.min(hl-2.4,PY[il]-2.7);FLAT.push({x:lk.x,z:lk.z,r:20,bl:14,lv:lvl,lawn:1});
+      LAKE={x:lk.x,z:lk.z,wy:lvl+1.7,i:il,sd:sl,rot:TH[il]};occSetV(lk.x,lk.z,68,68,0);
+      // 公路到湖之間的草坡不種樹（鏡頭才看得到湖）
+      var cc=dsite(best.s-50,sl,(6.5+best.lat-33)/2+3);occSetV(cc.x,cc.z,200,Math.max(8,best.lat-33-6.5),TH[il]);
+      var pv=dsite(best.s-24,sl,Math.max(12.5,best.lat-33-5));if(siteOK(pv,8)){var lvp=own0(pv.i,sl*pv.lat);FLAT.push({x:pv.x,z:pv.z,r:4.2,bl:4,lv:lvp,lawn:1});PAV={x:pv.x,z:pv.z,lv:lvp,rot:TH[pv.i],sd:sl};occSetV(pv.x,pv.z,12,12,0);}
+      LAKESEL=best;
+    })();
     // 北新莊農舍
     [[8770,1,27],[8850,-1,31],[8945,1,25],[9010,-1,35],[9075,1,31],[9140,-1,28],[9190,1,42],[8715,-1,46]].forEach(function(c,n){var p=dsite(c[0],c[1],c[2]);if(!siteOK(p,10))return;var lv=own0(p.i,c[1]*c[2]);if(Math.abs(lv-PY[p.i])>10)return;
       FLAT.push({x:p.x,z:p.z,r:8.5,bl:5,lv:lv,lawn:1});FARMS.push({x:p.x,z:p.z,lv:lv,rot:TH[p.i]+(n%3===2?Math.PI/2:0),sd:c[1],i:p.i,n:n});occSet(p.x,p.z,20,16,TH[p.i]);});
@@ -274,19 +291,19 @@ function sceneryBL(G){
     for(s=r0*DS+3;s<r1*DS;s+=1.1){i=Math.round(s/DS);var cu=curv(i);
       var zA=s<M.arch?0:s<M.h1end?1:s<M.h2end?2:3,pT=[.40,.50,.36,.08][zA],pG=[.22,.12,.10,.06][zA],pS=[.22,.28,.22,.08][zA],pC=[.5,.45,.4,.15][zA];
       for(var side=0;side<2;side++){var sd=side?1:-1,ty=sideType(i,sd),up=ty==='g',inside=(Math.abs(cu)>.004)&&((cu>0)===(sd>0)),lat,x,z,y,ol=outLat(i,sd);
-        if(rnd()<pG){lat=up?7.2+Math.pow(rnd(),1.6)*20:7.2+Math.pow(rnd(),1.4)*14;if(lat>ol-.5&&lat<17.5)continue;P(i,sd*lat,0,q3);x=q3.x;z=q3.z;if(occ(x,z))continue;y=gY(i,sd,lat,x,z);var sc=.75+rnd()*.6;
+        if(rnd()<pG){lat=up?7.2+Math.pow(rnd(),1.6)*20:7.2+Math.pow(rnd(),1.4)*14;if(lat>ol-.5&&lat<17.5)continue;P(i,sd*lat,0,q3);x=q3.x;z=q3.z;if(occV(x,z))continue;y=gY(i,sd,lat,x,z);var sc=.75+rnd()*.6;
           put(TG,x,y-.05,z,sc,sc*(.85+rnd()*.4),rnd()*6.28,.9+rnd()*.15,.9+rnd()*.1,.85);}
-        if(rnd()<pS){lat=(up?7.5:7.8)+rnd()*14;if(ty==='s')lat+=2;if(inside&&lat<13)lat+=6;P(i,sd*lat,0,q3);x=q3.x;z=q3.z;if(occ(x,z))continue;y=gY(i,sd,lat,x,z);var sc2=.8+rnd()*.8;put(TS,x,y-.15,z,sc2,sc2*(.8+rnd()*.4),rnd()*6.28,.8+rnd()*.3,.85+rnd()*.25,.8+rnd()*.2);}
-        if(rnd()<pT){lat=(up?13:16)+Math.pow(rnd(),1.3)*(up?40:30);if(inside&&lat<20)lat+=8;if(lat>ol&&lat<17.5)lat=17.6;P(i,sd*lat,0,q3);x=q3.x;z=q3.z;if(occ(x,z))continue;y=gY(i,sd,lat,x,z);
+        if(rnd()<pS){lat=(up?7.5:7.8)+rnd()*14;if(ty==='s')lat+=2;if(inside&&lat<13)lat+=6;P(i,sd*lat,0,q3);x=q3.x;z=q3.z;if(occV(x,z))continue;y=gY(i,sd,lat,x,z);var sc2=.8+rnd()*.8;put(TS,x,y-.15,z,sc2,sc2*(.8+rnd()*.4),rnd()*6.28,.8+rnd()*.3,.85+rnd()*.25,.8+rnd()*.2);}
+        if(rnd()<pT){lat=(up?13:16)+Math.pow(rnd(),1.3)*(up?40:30);if(inside&&lat<20)lat+=8;if(lat>ol&&lat<17.5)lat=17.6;P(i,sd*lat,0,q3);x=q3.x;z=q3.z;if(occV(x,z))continue;y=gY(i,sd,lat,x,z);
           if(up&&lat<17)continue;if(nearRoad(x,z,i,9)||inViewCone(x,z))continue;
           var tc=rnd()<(up?.55:.4)*pC/.45?TC:TB,h=tc===TC?1.25+rnd()*.85:1.05+rnd()*.85,v=.78+rnd()*.35;put(tc,x,y-.3,z,h*(.85+rnd()*.3),h,rnd()*6.28,v*(tc===TC?.95:1),v*(1+rnd()*.15),v*.95);}
         // v12b-2：綠色隧道（牌坊～十八彎古道口）：高大闊葉樹樹冠往路中心傾斜（冠底離路面 7.5 m 以上）＋竹林
         if(s>M.arch-40&&s<M.h1end+40){var tz1=smoothstep(M.arch-40,M.arch+120,s)*(1-smoothstep(M.h1end-100,M.h1end+40,s));
           if(rnd()<.15*tz1){lat=9.8+rnd()*2.6;if(inside)lat+=.6;P(i,sd*lat,0,q3);x=q3.x;z=q3.z;
-            if(!occ(x,z)&&!nearRoad(x,z,i,9.4)){y=gY(i,sd,lat,x,z);var dlt=y-PY[i],sy2=Math.max(1,(7.9-dlt)/TUNB);
+            if(!occV(x,z)&&!nearRoad(x,z,i,9.4)){y=gY(i,sd,lat,x,z);var dlt=y-PY[i],sy2=Math.max(1,(7.9-dlt)/TUNB);
               if(sy2<=2.1){var ryT=Math.atan2(sd*Math.cos(TH[i]),sd*Math.sin(TH[i]))+(rnd()-.5)*.5,vT=.8+rnd()*.4;put(rnd()<.6?TT:TTx,x,y-.4,z,1,sy2,ryT,vT*.9,vT,vT*.85);}}}
           var bp=vnoise(s/150,sd*2.7,63)>.36&&s>M.arch+200&&s<M.h1end-40?.13:.012;
-          if(rnd()<bp){lat=11.6+rnd()*5;P(i,sd*lat,0,q3);x=q3.x;z=q3.z;if(!occ(x,z)&&!nearRoad(x,z,i,10.4)){y=gY(i,sd,lat,x,z);var ryB=Math.atan2(sd*Math.cos(TH[i]),sd*Math.sin(TH[i]))+(rnd()-.5)*1.2,sB=.85+rnd()*.4,vB=.85+rnd()*.3;put(rnd()<.6?TBm:TBx,x,y-.2,z,sB,sB*(.9+rnd()*.3),ryB,vB,vB*(.95+rnd()*.1),vB*.9);}}}
+          if(rnd()<bp){lat=11.6+rnd()*5;P(i,sd*lat,0,q3);x=q3.x;z=q3.z;if(!occV(x,z)&&!nearRoad(x,z,i,10.4)){y=gY(i,sd,lat,x,z);var ryB=Math.atan2(sd*Math.cos(TH[i]),sd*Math.sin(TH[i]))+(rnd()-.5)*1.2,sB=.85+rnd()*.4,vB=.85+rnd()*.3;put(rnd()<.6?TBm:TBx,x,y-.2,z,sB,sB*(.9+rnd()*.3),ryB,vB,vB*(.95+rnd()*.1),vB*.9);}}}
         // 山路旁零星楓香／山櫻都不屬於巴拉卡，已移除
       }}
     // ---- 建築（本區的民宅合併成一個網格） ----
@@ -348,7 +365,7 @@ function sceneryBL(G){
   [HE].forEach(function(M){fin(M,LM);});
   var lg=LK.geo();if(lg){var lmM=new THREE.Mesh(lg,bldM);lmM.castShadow=true;lmM.receiveShadow=true;LM.add(lmM);}
   // 招牌（大門架＋路邊綠牌，同 v9）
-  var nC0=G.children.length;sign('巴拉卡',34,'#1b6b3a',0,true,G);sign('終點',FIN,'#b3261e',0,true,G);
+  var nC0=G.children.length;sign('巴拉卡',34,'#1b6b3a',0,true,G,2.8);sign('終點',FIN,'#b3261e',0,true,G,2.8);   // v12b-4：大門架抬高（牌面中心約路面 +10.5 m），追車鏡頭不再被擋
   function sign2(text,s0,side){var tex=cvs(256,96,function(g){g.fillStyle='#1b6b3a';g.fillRect(0,0,256,96);g.strokeStyle='#fff';g.lineWidth=5;g.strokeRect(5,5,246,86);g.fillStyle='#fff';g.font='bold 52px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(text,128,50);});
     var i0=Math.round(s0/DS),lat=side*8.6;P(i0,lat,0,q3);var gy=Math.max(PY[i0],gY(i0,side,Math.abs(lat),q3.x,q3.z)),cy=Math.max(PY[i0]+3.4,gy+2.4),m=new THREE.Mesh(new THREE.PlaneGeometry(5.6,2.1),new THREE.MeshBasicMaterial({map:tex,side:THREE.DoubleSide}));   // 牌面底緣 ≥ 路面+2.35 m、≥ 地面+1.35 m，高於護欄頂
     m.position.set(q3.x,cy,q3.z);m.rotation.y=-TH[i0]-Math.PI/2;G.add(m);var h2=cy-1.05-gy+.3,pm=new THREE.Mesh(new THREE.BoxGeometry(.2,h2,.2),new THREE.MeshLambertMaterial({color:C(0x888888)}));pm.position.set(q3.x,gy-.3+h2/2,q3.z);G.add(pm);}
@@ -390,7 +407,9 @@ function sceneryBL(G){
     [-1,1].forEach(function(sg){B(sg*8.6,0,y+.3,3.2,.9,.4,st2,0);});
   })();}
   if(PAV){(function(){var o={x:PAV.x,z:PAV.z,rot:PAV.rot},y=PAV.lv;
-    LK.box(o.x,y-.1,o.z,5.2,.4,5.2,o.rot,lc('#b9b2a2'),0,null,5,y,true);
+    // v12b-4：柱子與台基落地——台基底與四根柱腳都往下延伸到實際地表（取四角與中心的最低點）
+    var gm=surfY(o.x,o.z);[[-2,-2],[2,-2],[2,2],[-2,2]].forEach(function(c){var p=loc2(o,c[0]*1.15,c[1]*1.15);gm=Math.min(gm,surfY(p[0],p[1]));});gm=Math.min(gm,y-.1)-.35;
+    LK.box(o.x,gm,o.z,5.2,y+.3-gm,5.2,o.rot,lc('#b9b2a2'),0,null,5,gm,true);
     [[-2,-2],[2,-2],[2,2],[-2,2]].forEach(function(c){var p=loc2(o,c[0],c[1]);LK.box(p[0],y+.3,p[1],.3,2.6,.3,o.rot,lc('#8a3a2a'),0,null,5,y);});
     LK.hip(o.x,y+2.85,o.z,6.0,6.0,1.7,o.rot,lc('#2f5a45'),7,.3);
     var b1=loc2(o,0,1.7);LK.box(b1[0],y+.3,b1[1],3.2,.12,.5,o.rot,lc('#8a6a4a'),0,null,5,y);
@@ -439,8 +458,8 @@ function sceneryBL(G){
   function lightsPts(arr,col,px,real){var g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(arr.p,3));g.setAttribute('color',new THREE.Float32BufferAttribute(arr.c,3));
     var m=new THREE.PointsMaterial({map:glowTex,size:px,sizeAttenuation:false,vertexColors:true,transparent:!!real,blending:THREE.AdditiveBlending,depthWrite:false,depthTest:!!real,fog:false}),p=new THREE.Points(g,m);p.frustumCulled=false;return p;}
   function lcol(r){return r<.55?[1,.62,.28]:(r<.8?[1,.85,.55]:(r<.92?[.8,.9,1]:[1,.4,.25]));}
-  var farL={p:[],c:[]};(function(){for(var k=0;k<380;k++){var cl=v10hash(k*1.9+.3),u=cl<.62?.02+Math.pow(v10hash(k*3.7+1.1),1.5)*.34:.3+v10hash(k*5.1+.7)*.68,az=GYAZ[0]+(GYAZ[1]-GYAZ[0])*u,hy=gyH(u),y=20+v10hash(k*7.7+2.2)*Math.min(hy*.55,170),p=azPos(GYC,az,GYR-20,y),cc=lcol(v10hash(k*2.3));farL.p.push(p[0],p[1],p[2]);farL.c.push(cc[0]*.9,cc[1]*.9,cc[2]*.9);}})();
-  var farPts=lightsPts(farL,0,3,false);farPts.renderOrder=-9.45;CITY.add(farPts);
+  var farL={p:[],c:[]};(function(){for(var k=0;k<2600;k++){var cl=v10hash(k*1.9+.3),u=cl<.62?.02+Math.pow(v10hash(k*3.7+1.1),1.5)*.34:.3+v10hash(k*5.1+.7)*.68,az=GYAZ[0]+(GYAZ[1]-GYAZ[0])*u,hy=gyH(u),y=12+Math.pow(v10hash(k*7.7+2.2),1.25)*Math.min(hy*.85,300),p=azPos(GYC,az,GYR-20,y),cc=lcol(v10hash(k*2.3));farL.p.push(p[0],p[1],p[2]);farL.c.push(cc[0]*1.15,cc[1]*1.15,cc[2]*1.15);}})();
+  var farPts=lightsPts(farL,0,4.6,false);farPts.renderOrder=-9.45;CITY.add(farPts);
   var nearL={p:[],c:[]};(function(){var segs=[[2,3],[3,4],[4,5],[5,6]],n=0;for(var k=0;k<340;k++){var sg=segs[Math.floor(v10hash(k*1.3+.2)*segs.length)],a=COAST[sg[0]],b=COAST[sg[1]],u=v10hash(k*2.9+.5),cl=Math.floor(u*9)/9+.05,uu=v10hash(k*4.3+.9)<.6?cl+(v10hash(k*6.1)-.5)*.08:u;
       var px=a[0]+(b[0]-a[0])*uu,pz=a[1]+(b[1]-a[1])*uu,dx=b[0]-a[0],dz=b[1]-a[1],L2=Math.hypot(dx,dz),nx=-dz/L2,nz=dx/L2,off=90+v10hash(k*8.1+.4)*(v10hash(k*3.3)<.5?160:520);   // 內陸＝右手邊（z 向下）
       var X=px+(-dz/L2)*off,Z=pz+(dx/L2)*off;
@@ -449,18 +468,18 @@ function sceneryBL(G){
   // ---- 水面（海／湖）：自己的 shader（有霧、天空倒影、夜晚燈火倒影） ----
   var WATERS=[],WU={t:{value:0}};
   var WATER_VS='varying vec3 vW;\n#include <fog_pars_vertex>\nvoid main(){vec4 wp=modelMatrix*vec4(position,1.0);vW=wp.xyz;vec4 mvPosition=viewMatrix*wp;gl_Position=projectionMatrix*mvPosition;\n#include <fog_vertex>\n}';
-  var WATER_FS='uniform vec3 uDeep;uniform vec3 uShal;uniform vec3 uSky;uniform float uT;uniform float uNight;uniform float uGl;uniform vec4 uL[5];uniform vec3 uLc;varying vec3 vW;\n#include <fog_pars_fragment>\n'+
+  var WATER_FS='uniform vec3 uDeep;uniform vec3 uShal;uniform vec3 uSky;uniform float uT;uniform float uNight;uniform float uGl;uniform float uRf;uniform vec4 uL[5];uniform vec3 uLc;varying vec3 vW;\n#include <fog_pars_fragment>\n'+
     'float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}\n'+
     'float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(h21(i),h21(i+vec2(1.0,0.0)),f.x),mix(h21(i+vec2(0.0,1.0)),h21(i+vec2(1.0,1.0)),f.x),f.y);}\n'+
     'void main(){vec3 V=vW-cameraPosition;float dist=length(V);vec3 vd=V/dist;float fr=pow(1.0-clamp(-vd.y,0.0,1.0),4.0);vec2 p=vW.xz;\n'+
     'float n1=vn(p*.035+vec2(uT*.04,uT*.025)),n2=vn(p*.16+vec2(-uT*.09,uT*.06)),n3=vn(p*.9+vec2(uT*.3,-uT*.2));float wv=n1*.5+n2*.35+n3*.15;\n'+
-    'vec3 col=mix(uDeep,uShal,wv*.7+.15);col=mix(col,uSky,clamp(fr*.9+.06,0.0,1.0));\n'+
+    'vec3 col=mix(uDeep,uShal,wv*.7+.15);col=mix(col,uSky,clamp(fr*uRf+.06,0.0,1.0));\n'+
     'float az=atan(vd.x,-vd.z),gs=0.0;for(int k=0;k<5;k++){float d=az-uL[k].x;d=atan(sin(d),cos(d));float g=exp(-pow(d/max(uL[k].y,.001),2.0));float fk=1.0+float(k)*.3;'+
     'float br=vn(vec2(d*140.0*fk,dist*.012+uT*.35))*.7+vn(vec2(d*500.0,dist*.04-uT*.5))*.5;gs+=g*uL[k].z*br*smoothstep(0.0,1.0,br*1.6);}\n'+
     'col+=uLc*gs*uGl*(.35+.65*fr)*exp(-dist/9000.0);\n'+
     'float sp=pow(vn(p*1.8+uT*.7),14.0)*(1.0-smoothstep(150.0,900.0,dist));col+=vec3(.9,.95,1.0)*sp*(1.0-uNight)*.5*(.4+fr);\n'+
     'gl_FragColor=vec4(col,1.0);\n#include <tonemapping_fragment>\n#include <encodings_fragment>\n#include <fog_fragment>\n}';
-  function mkWater(geo,lake){var u=THREE.UniformsUtils.merge([THREE.UniformsLib.fog,{uDeep:{value:new THREE.Color()},uShal:{value:new THREE.Color()},uSky:{value:new THREE.Color()},uT:WU.t,uNight:{value:0},uGl:{value:0},uL:{value:[0,1,2,3,4].map(function(){return new THREE.Vector4(0,.1,0,0);})},uLc:{value:new THREE.Color(1,.62,.3)}}]);
+  function mkWater(geo,lake){var u=THREE.UniformsUtils.merge([THREE.UniformsLib.fog,{uRf:{value:lake?.55:.9},uDeep:{value:new THREE.Color()},uShal:{value:new THREE.Color()},uSky:{value:new THREE.Color()},uT:WU.t,uNight:{value:0},uGl:{value:0},uL:{value:[0,1,2,3,4].map(function(){return new THREE.Vector4(0,.1,0,0);})},uLc:{value:new THREE.Color(1,.62,.3)}}]);
     var m=new THREE.ShaderMaterial({uniforms:u,vertexShader:WATER_VS,fragmentShader:WATER_FS,fog:true,transparent:false}),mesh=new THREE.Mesh(geo,m);mesh.userData.lake=lake;mesh.receiveShadow=false;WATERS.push(mesh);return mesh;}
   // 海：海岸線以西北的區域（真實座標，海平面 y=SEAY）；地形在海岸外自然降到水面下
   var SEA=(function(){var sh=new THREE.Shape(),pts=COAST.map(function(p){return [p[0],-p[1]];}).concat([[12000,5000],[12000,40000],[-40000,40000],[-40000,-3200]]);sh.moveTo(pts[0][0],pts[0][1]);for(var k=1;k<pts.length;k++)sh.lineTo(pts[k][0],pts[k][1]);sh.closePath();
@@ -529,10 +548,11 @@ function sceneryBL(G){
   var CONEG=(function(){var pos=[0,0,0],col=[1,1,1],idx=[],n=20,k;for(k=0;k<n;k++){var a=k/n*Math.PI*2;pos.push(Math.cos(a),Math.sin(a),1);col.push(0,0,0);}
     for(k=0;k<n;k++)idx.push(0,1+k,1+(k+1)%n);var g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setIndex(idx);return g;})();
   var CONES=[];for(var kc=0;kc<8;kc++){var cs=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xffe9c0,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending,fog:false}));cs.userData.u=(kc+1)/8;cs.visible=false;cs.renderOrder=3;G.add(cs);CONES.push(cs);}   // 車燈光柱：沿光束排一串柔邊光暈（霧中才明顯）
-  var TL=[[TWR.x,TWR.y+72.5,TWR.z,46],[TWR.x,TWR.y+36,TWR.z,26],[TWR.x+14,TWR.y+13,TWR.z-6,22]].map(function(p){var s2=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xff2a18,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending,fog:false}));s2.position.set(p[0],p[1],p[2]);s2.scale.set(p[3],p[3],1);s2.visible=false;G.add(s2);return s2;});
+  var TL=[[TWR.x,TWR.y+72.5,TWR.z,120],[TWR.x,TWR.y+36,TWR.z,64],[TWR.x+14,TWR.y+13,TWR.z-6,46]].map(function(p){var s2=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xff1808,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending,fog:false}));s2.position.set(p[0],p[1],p[2]);s2.scale.set(p[3],p[3],1);s2.visible=false;s2.material.toneMapped=false;G.add(s2);return s2;});
+  var TLC=TL.map(function(o2){var c2=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xff2010,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending,fog:false,toneMapped:false}));c2.position.copy(o2.position);c2.scale.set(o2.scale.x*.34,o2.scale.y*.34,1);c2.visible=false;G.add(c2);return c2;});   // 紅色小亮點（核心），平時微亮、閃的時候最亮
   var FOGC_D=new THREE.Color(),FOGC_N=new THREE.Color();setC(FOGC_D,0xc9cdd0);setC(FOGC_N,0x0b1525);
   var LGR=[[azPos(GYC,GYAZ[0]+(GYAZ[1]-GYAZ[0])*.12,GYR,0),.07,.95],[azPos(GYC,GYAZ[0]+(GYAZ[1]-GYAZ[0])*.4,GYR,0),.13,.5],[[-4400,0,-5250],.1,.7],[[-6350,0,-3200],.09,.55]];
-  var wNow=0;
+  var wNow=0,_fwd=new THREE.Vector3(),_tw=new THREE.Vector3();
   function blFrame(){var tm=performance.now()/1000,n=night,K=n?SKYC.n:SKYC.d;v10U.time.value=tm;WU.t.value=tm;cull();cityFrame();
     var who=(state==='menu'||state==='title')?(A.pl||pl):pl,sp=who&&who.s!==undefined?who.s:0;
     var w=smoothstep(380,820,sp)*(1-smoothstep(2250,2950,sp));w*=.94+.06*Math.sin(sp/260);if(w<.004)w=0;wNow=w;
@@ -544,7 +564,10 @@ function sceneryBL(G){
     var rc=(state!=='menu'&&state!=='title')&&n,ci=rc?.05+.5*w:0;
     CONES.forEach(function(c){c.visible=ci>.01;if(!c.visible)return;var u=c.userData.u,L=6+u*40;c.position.set(spot.position.x+(spotT.position.x-spot.position.x)*L/30,spot.position.y+(spotT.position.y-spot.position.y)*L/30-.2,spot.position.z+(spotT.position.z-spot.position.z)*L/30);var sz=6+u*12;c.scale.set(sz,sz*.8,1);c.material.opacity=Math.min(.3,ci*.3*(1-u*.6));});
     // 大屯山塔燈：每 1.7 秒閃一下
-    var ph=(tm%1.7)/1.7,bl=n?(ph<.2?Math.sin(ph/.2*Math.PI):0)*.95+.1:0;TL.forEach(function(s2,k){s2.visible=n&&o<.9;s2.material.opacity=Math.min(1,bl*(k?(.7+.3*Math.sin(tm*3)):1))*(1-o);});
+    //   v12b-4：fog:false 的紅色光暈，平時微亮、閃的時候很亮；霧區內只有「正前方」才微微透出（其他方向被霧蓋住）
+    var ph=(tm%1.7)/1.7,bl=n?(ph<.2?Math.sin(ph/.2*Math.PI):0)*.85+.3:0;cam.getWorldDirection(_fwd);_tw.set(TWR.x-cam.position.x,TWR.y+70-cam.position.y,TWR.z-cam.position.z).normalize();var thru=1-o+o*.4*smoothstep(.55,.85,_fwd.dot(_tw));
+    var fl=n?(ph<.2?Math.sin(ph/.2*Math.PI):0):0;TL.forEach(function(s2,k){var kk=k?(.7+.3*Math.sin(tm*3)):1;s2.visible=n&&thru>.02;s2.material.opacity=Math.min(1,(.1+.9*fl)*kk)*thru;var c2=TLC[k];c2.visible=s2.visible;c2.material.opacity=Math.min(1,(.5+.5*fl)*kk)*thru;});
+
     // 海／湖
     var cp=cam.position;WATERS.forEach(function(wm){var U=wm.material.uniforms;U.uSky.value.copy(scene.fog.color);U.uNight.value=n?1:0;U.uGl.value=(n&&!wm.userData.lake)?(1-o)*1.8:0;
       if(!wm.userData.lake)for(var k=0;k<5;k++){var g=LGR[k],v=U.uL.value[k];if(g){v.set(Math.atan2(g[0][0]-cp.x,-(g[0][2]-cp.z)),g[1],g[2],0);}else v.set(0,.1,0,0);}});
@@ -563,6 +586,6 @@ function sceneryBL(G){
       lampLens.color.copy(n?new THREE.Color(4,2.9,1.5):new THREE.Color(.6,.6,.58));poleM.color.setScalar(n?.42:1);   // 夜晚電線桿／路燈桿被車燈照到會過亮，Bloom 會暈出淡方形光塊（v12b-2 修）
       var hor=n?SKYC.n.hor:SKYC.d.hor;setC(flM.color,hor);setC(CBOT,hor);setC(CTOP,n?0x070c18:0x93a9be);paint(RDG,CTOP,CBOT,.8);setC(CTOP,n?0x03060d:0x7e96b0);paint(GUAN,CTOP,CBOT,.55);
       farPts.visible=n;nearPts.visible=n;
-      WATERS.forEach(function(wm){var U=wm.material.uniforms,lk=wm.userData.lake;setC(U.uDeep.value,n?(lk?0x04090c:0x050a14):(lk?0x2a4f48:0x2d5a72));setC(U.uShal.value,n?(lk?0x08141a:0x0a1524):(lk?0x4f7a68:0x4f8a9a));U.uSky.value.copy(scene.fog.color);});
+      WATERS.forEach(function(wm){var U=wm.material.uniforms,lk=wm.userData.lake;setC(U.uDeep.value,n?(lk?0x04090c:0x050a14):(lk?0x1d5a58:0x2d5a72));setC(U.uShal.value,n?(lk?0x08141a:0x0a1524):(lk?0x3d8a78:0x4f8a9a));U.uSky.value.copy(scene.fog.color);});
       cull();}};
 }
