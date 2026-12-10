@@ -505,12 +505,13 @@ function trailMake(g,low){
   g.userData.trl=T;TRL.list.push(g);return T;}
 function trailKill(g){var T=g.userData.trl;if(!T)return;T.s.forEach(function(tr){['glow','core'].forEach(function(nm){var m=tr[nm];if(m){scene.remove(m);m.geometry.dispose();}});});g.userData.trl=null;var i=TRL.list.indexOf(g);if(i>=0)TRL.list.splice(i,1);}
 function trailClear(){while(TRL.list.length)trailKill(TRL.list[0]);}
-function trailFill(tr,S,mode,now){var pts=tr.pts,n=pts.length,cp=cam.position,mc=tr.core,mg=tr.glow;
+function trailFill(tr,S,mode,now,lv,L){var pts=tr.pts,n=pts.length,cp=cam.position,mc=tr.core,mg=tr.glow,dacc=0;
   if(n<2){if(mc)mc.visible=false;if(mg)mg.visible=false;return;}
   var pc=mc.geometry.attributes.position,cc=mc.geometry.attributes.color,pg=mg?mg.geometry.attributes.position:null,cg=mg?mg.geometry.attributes.color:null,i,p,q,r;
   for(i=0;i<n;i++){p=pts[i];q=pts[i>0?i-1:0];r=pts[i<n-1?i+1:n-1];
-    var a=Math.min(1,(now-p.t)/S.life),inten,wk;
-    inten=p.s*(1-a);wk=1;
+    if(i>0){var ddx=p.x-pts[i-1].x,ddy=p.y-pts[i-1].y,ddz=p.z-pts[i-1].z;dacc+=Math.sqrt(ddx*ddx+ddy*ddy+ddz*ddz);}
+    var a=Math.min(1,dacc/Math.max(.05,L)),inten,wk;
+    inten=lv*(1-a)*(1-a);wk=1;   // v12：亮度依離尾燈的距離淡出，整體亮度跟著 lv 慢慢升降
     var dx=q.x-r.x,dy=q.y-r.y,dz=q.z-r.z,vx=p.x-cp.x,vy=p.y-cp.y,vz=p.z-cp.z,
       sx=dy*vz-dz*vy,sy=dz*vx-dx*vz,sz=dx*vy-dy*vx,l=Math.sqrt(sx*sx+sy*sy+sz*sz);
     if(l>1e-7){tr.sx=sx/l;tr.sy=sy/l;tr.sz=sz/l;}
@@ -523,17 +524,22 @@ function trailFill(tr,S,mode,now){var pts=tr.pts,n=pts.length,cp=cam.position,mc
   if(pg){mg.geometry.setDrawRange(0,(n-1)*6);pg.needsUpdate=true;cg.needsUpdate=true;mg.visible=true;}}
 // amt＝甩尾量 0～1、tl＝尾燈亮度 0～1、go＝允許產生新點
 function trailCar(g,amt,tl,go){var mode=trailMode();if(!mode){if(g.userData.trl)trailKill(g);return;}
-  var low=save.quality==='low',T=g.userData.trl;
+  var low=save.quality==='low',T=g.userData.trl,u=g.userData,now=TRL.t,dt=Math.min(.05,Math.max(0,now-(u.tlt===undefined?now:u.tlt)));u.tlt=now;
   if(T&&T.low!==low){trailKill(g);T=null;}
-  var on=go&&amt>.05&&g.visible;
-  if(!T){if(!on)return;T=trailMake(g,low);}
-  var S=TRS[mode],now=TRL.t,v=TRL.v;
-  for(var k=0;k<2;k++){var tr=T.s[k],pts=tr.pts,an=g.userData.trP[k];
-    if(on&&an){an.getWorldPosition(v);var h=pts[0];
+  // v12：光痕強度 lv 慢慢長出（約 0.3 s）、慢慢收掉（約 0.5 s）；長度最長 1.5 m，跟著 lv 伸縮
+  var want=(go&&g.visible&&amt>.05)?Math.min(1,amt*1.3)*tl:0;u.tlv=u.tlv||0;u.tlv+=(want-u.tlv)*(1-Math.exp(-dt*(want>u.tlv?7:4.5)));if(u.tlv<.01&&want===0)u.tlv=0;
+  var lv=u.tlv,L=1.5*lv,emit=go&&g.visible&&lv>.01;
+  if(!T){if(!emit)return;T=trailMake(g,low);}
+  var S=TRS[mode],v=TRL.v;
+  for(var k=0;k<2;k++){var tr=T.s[k],pts=tr.pts,an=u.trP[k];
+    if(emit&&an){an.getWorldPosition(v);var h=pts[0];
       if(h){var ex=v.x-h.x,ey=v.y-h.y,ez=v.z-h.z,d2=ex*ex+ey*ey+ez*ez;if(d2>25){pts.length=0;h=null;}else if(d2<.0016)h=true;}
-      if(!h||h!==true)pts.unshift({x:v.x,y:v.y,z:v.z,t:now,s:Math.min(1,amt*1.3)*tl});}
-    while(pts.length&&(now-pts[pts.length-1].t>S.life||pts.length>T.mx))pts.pop();
-    trailFill(tr,S,mode,now);}}
+      if(!h||h!==true)pts.unshift({x:v.x,y:v.y,z:v.z,t:now,s:1});}
+    // 超過長度 L 的點丟掉（保留一點讓尾端平滑淡出）
+    var dd=0;for(var j=1;j<pts.length;j++){var q1=pts[j],q0=pts[j-1],ax=q1.x-q0.x,ay=q1.y-q0.y,az=q1.z-q0.z;dd+=Math.sqrt(ax*ax+ay*ay+az*az);if(dd>L){pts.length=j+1;break;}}
+    if(pts.length>T.mx)pts.length=T.mx;
+    if(lv<=.01)pts.length=0;
+    trailFill(tr,S,mode,now,lv,L);}}
 // 每幀（只在比賽畫面）：玩家、對手（含連線對手）。P／Q＝內插後的玩家／對手狀態
 function trailFrame(dt,P,Q){
   if(!trailMode()){if(TRL.list.length)trailClear();return;}
