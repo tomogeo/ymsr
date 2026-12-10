@@ -18,7 +18,7 @@ if(!{lo:1,mid:1,hi:1}[save.sfxVol])save.sfxVol='mid';   // 舊存檔沒有轉向
 function persist(){try{localStorage.setItem('ymsRace',JSON.stringify(save));}catch(e){}}
 // v9：舊存檔（v8 以前只有三關）→ 打贏過第三關就直接解鎖第二章；進度不會掉
 if(!(save.ver>=9)){if(!save.best||typeof save.best!=='object')save.best={};if(save.best[2]||save.best['2'])save.unlocked=Math.max(save.unlocked|0,4);save.ver=9;try{if(localStorage.getItem('ymsRace'))persist();}catch(e){}}
-save.unlocked=Math.max(1,Math.min(6,save.unlocked|0||1));
+save.unlocked=Math.max(1,Math.min(9,save.unlocked|0||1));   // v12b：第三章 巴拉卡公路（關卡 6–8）；舊存檔 unlocked≤6 不用改，打贏仰德第三關後自動解鎖第 7 關
 
 /* ---------- 資料 ---------- */
 // v9：車庫 6 台（後三台＝原本的對手車型，開放給玩家開）
@@ -31,23 +31,26 @@ var CARS=[
  {name:'LN45',sub:'豪華跨界休旅',desc:'馬力大、各項平均，高速最穩',stat:'極速★★★ 加速★★★ 過彎★★☆',type:5,color:0x16181c,trim:0xd4a017,vmax:50,acc:11.2,grip:14.6}
 ];
 // v9：關卡（對手強度只看關卡；對手的車每關從 6 台隨機抽，不會跟玩家同一台）
-// 0～2＝第一章 陽金公路（數值同 v8）；3～5＝第二章 仰德大道
+// 0～2＝第一章 陽金公路（數值同 v8）；3～5＝第二章 仰德大道；6～8＝第三章 巴拉卡公路（v12b）
 var STAGES=[
  {tr:'yj',ch:0,name:'第一關　小油坑新手',desc:'彎道很保守',vmax:40,acc:8,grip:9.5},
  {tr:'yj',ch:0,name:'第二關　馬槽橋常客',desc:'直線很兇',vmax:46,acc:10,grip:11.5},
  {tr:'yj',ch:0,name:'第三關　陽金下坡王',desc:'幾乎不失誤',vmax:49,acc:11,grip:12.4},
  {tr:'yd',ch:1,name:'第一關　華岡學長',desc:'每天開這條上學',vmax:46.5,acc:10.1,grip:11.2},
  {tr:'yd',ch:1,name:'第二關　嶺頭夜貓',desc:'彎道很敢衝',vmax:48,acc:10.5,grip:11.7},
- {tr:'yd',ch:1,name:'第三關　仰德之王',desc:'整條路閉著眼都會開',vmax:49.5,acc:10.8,grip:12.2}
+ {tr:'yd',ch:1,name:'第三關　仰德之王',desc:'整條路閉著眼都會開',vmax:49.5,acc:10.8,grip:12.2},
+ {tr:'bl',ch:2,name:'第一關　鞍部霧中人',desc:'白霧裡也敢全油門',vmax:46.5,acc:10.3,grip:11.3},
+ {tr:'bl',ch:2,name:'第二關　十八彎夜鷹',desc:'髮夾彎一個接一個',vmax:49,acc:10.7,grip:11.9},
+ {tr:'bl',ch:2,name:'第三關　巴拉卡之神',desc:'下山路每個彎都背得出來',vmax:51,acc:11,grip:12.45}
 ];
 var RIVALS=STAGES,NST=STAGES.length;
-var TRACKN={yj:'陽金公路',yd:'仰德大道'},ROUTE={yj:'小油坑 → 金山',yd:'陽明山 → 士林'};
+var TRACKN={yj:'陽金公路',yd:'仰德大道',bl:'巴拉卡公路'},ROUTE={yj:'小油坑 → 金山',yd:'陽明山 → 士林',bl:'陽金路口 → 北新莊'},CHN=['第一章','第二章','第三章'],CHT=['yj','yd','bl'];
 var rivPick=[];
 function randCar(not1,not2){var a=[];for(var k=0;k<CARS.length;k++)if(k!==not1&&k!==not2)a.push(k);return a[Math.floor(Math.random()*a.length)];}
 function rivCar(i){var r=rivPick[i];if(r===undefined||r===selCar){r=randCar(selCar,r);rivPick[i]=r;}return r;}
 function rerollRival(i){rivPick[i]=randCar(selCar,rivPick[i]);}
 // v11a：對手強度＝關卡數值×難度倍率（grip＝彎道速度上限、vmax＝極速、acc＝加速）；一般模式也比 v10c.1 快一點
-var RIVK={0:{g:[1.06,1.05,1.035,1.05,1.04,1.03],v:[1,1,1,1,1,1],a:[1,1,1,1,1,1]},1:{g:[1.12,1.10,1.085,1.12,1.11,1.10],v:[1.02,1.02,1.02,1.03,1.03,1.03],a:[1.04,1.04,1.04,1.04,1.04,1.04]}};
+var RIVK={0:{g:[1.06,1.05,1.035,1.05,1.04,1.03,1.035,1.03,1.03],v:[1,1,1,1,1,1,1,1,1],a:[1,1,1,1,1,1,1,1,1]},1:{g:[1.12,1.10,1.085,1.12,1.11,1.10,1.105,1.10,1.095],v:[1.02,1.02,1.02,1.03,1.03,1.03,1.03,1.03,1.03],a:[1.04,1.04,1.04,1.04,1.04,1.04,1.04,1.04,1.04]}};
 // v11a：對手甩尾（每關：甩尾機率、最大車尾角度 rad）
 var RUBB=[[2000,.07],[1800,.09]];
 var RDRIFT={p:[.4,.7,.95],ang:[.26,.38,.5]};

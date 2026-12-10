@@ -10,6 +10,7 @@ function audioInit(){if(AC){if(AC.state==='suspended')AC.resume();return;}
   musFor();}
 // v7：依遊戲狀態選曲（片頭／選單＝片頭曲；倒數／比賽／暫停＝該關曲目；結束＝短曲後安靜）
 function musFor(){if(!AC)return;var id=(state==='countdown'||state==='race'||state==='paused')?(MPA?mpMus:selRiv):(state==='done'?null:'title');
+  if(typeof id==='number'&&id>=6)id-=3;   // v12b：巴拉卡公路暫時沿用仰德大道的曲子（關卡 6–8 → 3–5）
   if(save.musVol==='0')id=null;if(id!==curTrk||SND.current()!==id){curTrk=id;SND.playTrack(id);}}
 function sndQuiet(){if(engG)engG.gain.value=0;if(AC){SND.update(0,{v:0});SND.rivalSkid(0,0,.9);}}
 function tone(f,t,dur,type,vol,dest,slide){if(!AC)return;var o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(slide,t+dur);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g);g.connect(dest);o.start(t);o.stop(t+dur+.02);}
