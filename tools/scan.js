@@ -1,4 +1,4 @@
-// 路面淨空掃描：node tools/scan.js [--track yj|yd|both] [--step 2] [--lat -4.8,-2.5,0,2.5,4.8] [--min 0.15]
+// 路面淨空掃描：node tools/scan.js [--track yj|yd|bl|both] [--step 2] [--lat -4.8,-2.5,0,2.5,4.8] [--min 0.15]
 // 橫向 ±4.8：路面到 ±5，±5 會打到仰德人行道路緣（0.16 m）。兩條約 4 分鐘（要開 timeout 600000）。--min：高出路面多少才算（標線 0.04、路緣 0 會被濾掉；當初草地 0.2–0.8 m）。
 // 從路面上方 6 m 往下射線；第一個打到的不是「路面那個材質的 Mesh」且高於路面 -0.5 m → 列出。
 // 例：截圖確認 node tools/shot.js --track yj --s 1470 --d -3 --w 890 --h 268
@@ -7,7 +7,7 @@ const { open, args } = require('./lib');
 (async () => {
   const a = args({ track: 'both', step: 2, lat: '-4.8,-2.5,0,2.5,4.8', min: 0.15 });
   const { browser, page, errors } = await open({ quality: 'high', file: a.file });  // 高畫質＝所有景物都在
-  const tracks = a.track === 'both' ? ['yj', 'yd'] : [a.track];
+  const tracks = a.track === 'both' ? ['yj', 'yd', 'bl'] : [a.track];
   for (const tr of tracks) {
     const r = await page.evaluate(o => {
       __game.useTrack(o.tr); const T = __game.trk(), G = __game.scn().G, DS = __game.DS;

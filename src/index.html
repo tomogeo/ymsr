@@ -53,7 +53,7 @@
       <div class="pgSep"></div>
       <div class="pgT" id="mBest"></div>
     </div>
-    <div id="mCh" class="seg" role="tablist" aria-label="章節"><button class="sg" data-ch="0"><span>第一章　陽金公路</span></button><button class="sg" data-ch="1"><span>第二章　仰德大道</span></button></div>
+    <div id="mCh" class="seg" role="tablist" aria-label="章節"><button class="sg" data-ch="0"><span>第一章　陽金公路</span></button><button class="sg" data-ch="1"><span>第二章　仰德大道</span></button><button class="sg" data-ch="2"><span>第三章　巴拉卡公路</span></button></div>
     <div id="mDiff" class="seg dseg" role="tablist" aria-label="難度"><span class="dl">難度</span><button class="sg" data-diff="0"><span>一般</span></button><button class="sg hd" data-diff="1"><span>困難</span></button></div>
     <nav id="mNav" aria-label="主選單">
       <button class="mi big" data-i="0"><span class="mn">01</span><span class="mt"><span class="ml">開始挑戰</span><span class="ms" id="mNext"></span></span><span class="mA">▶</span><span class="sw"></span></button>
@@ -73,7 +73,7 @@
   </div>
 
   <div id="pStages" class="pg sub hide">
-    <div class="pHead"><div class="pBar"></div><div class="pT">關卡</div><div class="pE">STAGE SELECT</div><div class="pTabs" id="trackTabs"><span class="on" data-ch="0">第一章　陽金公路</span><span data-ch="1">第二章　仰德大道</span></div><div class="pDiff seg dseg" role="tablist" aria-label="難度"><button class="sg" data-diff="0"><span>一般</span></button><button class="sg hd" data-diff="1"><span>困難</span></button></div></div>
+    <div class="pHead"><div class="pBar"></div><div class="pT">關卡</div><div class="pE">STAGE SELECT</div><div class="pTabs" id="trackTabs"><span class="on" data-ch="0">第一章　陽金公路</span><span data-ch="1">第二章　仰德大道</span><span data-ch="2">第三章　巴拉卡公路</span></div><div class="pDiff seg dseg" role="tablist" aria-label="難度"><button class="sg" data-diff="0"><span>一般</span></button><button class="sg hd" data-diff="1"><span>困難</span></button></div></div>
     <div id="posters"></div>
     <div class="pFoot"><button class="bBack" data-back><span>‹ 返回</span></button><div class="pNote" id="stNote"></div><button class="bGo" id="stGo"><span>出發 ▶</span></button></div>
   </div>
@@ -196,7 +196,7 @@
     <div class="mpHd"><h2>連線對戰</h2><div class="mpRoom">房號 <em id="mpCodeBig">----</em></div><button class="mpb sm" id="mpCopyInv">複製邀請連結</button><div class="mpNetP" id="mpNetL"><i></i><span>未連線</span></div></div>
     <div class="mpBody">
       <div>
-        <div class="mpGrp"><span>賽道</span><div class="mpSeg" id="mpTrSeg"><button class="mpb" data-tr="yj">陽金公路</button><button class="mpb" data-tr="yd">仰德大道</button></div></div>
+        <div class="mpGrp"><span>賽道</span><div class="mpSeg" id="mpTrSeg"><button class="mpb" data-tr="yj">陽金公路</button><button class="mpb" data-tr="yd">仰德大道</button><button class="mpb" data-tr="bl">巴拉卡公路</button></div></div>
         <div class="mpGrp"><span>時段</span><div class="mpSeg" id="mpNSeg"><button class="mpb" data-n="0">白天</button><button class="mpb" data-n="1">夜晚</button></div></div>
       </div>
       <div>
@@ -232,6 +232,7 @@
 <!--@include src/game/03-scenery-common.js-->
 <!--@include src/game/04-scenery-yj.js-->
 <!--@include src/game/05-scenery-yd.js-->
+<!--@include src/game/05b-scenery-bl.js-->
 <!--@include src/game/06-cars.js-->
 <!--@include src/game/07-garage.js-->
 <!--@include src/game/08-music.js-->

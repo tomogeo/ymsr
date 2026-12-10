@@ -178,11 +178,11 @@ function collide(dt){var dsv=rv.s-pl.s,dd=rv.d-pl.d;bumpCd-=dt;
     if(Math.abs(dsv)>2.4){if(dsv>0)pl.v=Math.min(pl.v,rv.v*.97);else rv.v=Math.min(rv.v,pl.v*.97);}
     if(bumpCd<=0){crash(.25);bumpCd=.4;shake=Math.max(shake,.12);}}}
 function finish(){show('pz',false);show('fsb',false);show('radar',false);show('touch',false);
-  var r=rivalObj(selRiv),last=selRiv===NST-1,chEnd=selRiv===2;
+  var r=rivalObj(selRiv),last=selRiv===NST-1,chEnd=selRiv%3===2&&!last;
   if(won){var bt=save.best[selRiv];if(!bt||raceT<bt)save.best[selRiv]=raceT;if(save.diff===1){var bh=save.bestH[selRiv];if(!bh||raceT<bh)save.bestH[selRiv]=raceT;}save.unlocked=Math.max(save.unlocked,Math.min(NST,selRiv+2));persist();
     $('rTitle').textContent=save.diff?'勝利！（困難）':'勝利！';$('rTitle').style.color='#ffd400';
-    $('rText').innerHTML='時間 '+fmt(raceT)+'　最佳 '+fmt(save.best[selRiv])+'<br>'+(last?'仰德大道三位對手全部擊敗，你是台北最快的人！':chEnd?'陽金公路三位對手全部擊敗！<br>第二章「仰德大道」已解鎖。':'下一位對手已解鎖：'+(STAGES[selRiv+1].ch?'仰德大道 ':'')+STAGES[selRiv+1].name);
-    $('rNext').textContent=last?'回主選單':chEnd?'前往第二章 ▶':'挑戰下一關 ▶';}
+    $('rText').innerHTML='時間 '+fmt(raceT)+'　最佳 '+fmt(save.best[selRiv])+'<br>'+(last?'巴拉卡公路三位對手全部擊敗，你是陽明山最快的人！':chEnd?TRACKN[STAGES[selRiv].tr]+'三位對手全部擊敗！<br>'+CHN[STAGES[selRiv].ch+1]+'「'+TRACKN[CHT[STAGES[selRiv].ch+1]]+'」已解鎖。':'下一位對手已解鎖：'+(STAGES[selRiv+1].ch?TRACKN[STAGES[selRiv+1].tr]+' ':'')+STAGES[selRiv+1].name);
+    $('rNext').textContent=last?'回主選單':chEnd?'前往'+CHN[STAGES[selRiv].ch+1]+' ▶':'挑戰下一關 ▶';}
   else{$('rTitle').textContent='落敗…';$('rTitle').style.color='#ff6a5a';$('rText').innerHTML='被「'+r.name.split('　')[1]+'」（'+r.car+'）先衝過終點，差 '+Math.max(1,Math.round(rv.s-pl.s))+' 公尺。<br>髮夾彎前先煞車、彎中甩尾集氣，出彎就能追回來。';$('rNext').textContent='再挑戰 ▶';}
   show('result',true);state='done';sndQuiet();if(AC)SND.jingle(won?'win':'lose');}
 /* ---------- 視覺懸吊（彈簧，約 2.5Hz、阻尼 0.5；只影響畫面） ---------- */

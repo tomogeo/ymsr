@@ -5,14 +5,14 @@ var CN=['第一關','第二關','第三關'];
 function setDiff(d,snd){d=d?1:0;if(snd&&d!==save.diff)uiTick();save.diff=d;persist();A.vpi=-1;diffUI();if(state==='menu')buildMenu();}
 function diffUI(){var L2=document.querySelectorAll('[data-diff]');for(var i=0;i<L2.length;i++)L2[i].classList.toggle('on',+L2[i].dataset.diff===save.diff);document.body.classList.toggle('hard',save.diff===1);}
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-diff]');if(b)setDiff(+b.dataset.diff,true);});
-function chUnlocked(ch){return ch===0||save.unlocked>=4;}
+function chUnlocked(ch){return ch===0||save.unlocked>=ch*3+1;}
 function nextStage(ch){if(ch===undefined)ch=curCh;var b=ch*3;return clamp(Math.min(save.unlocked,b+3)-1,b,b+2);}
 function rivName(i){var a=STAGES[i].name.split('　');return a[1]||a[0];}
 function rivDesc(i){return STAGES[i].desc+'　座車 '+CARS[rivCar(i)].name;}
 // 章節：主選單與關卡頁共用
 function syncTrack(){if(useTrack(STAGES[selRiv].tr)){attractReset(14);if(A.mode==='shots')startShot('A');}}
 function chTabs(){var L2=document.querySelectorAll('[data-ch]');for(var i=0;i<L2.length;i++){var c=+L2[i].dataset.ch;L2[i].classList.toggle('on',c===curCh);L2[i].classList.toggle('lk',!chUnlocked(c));}}
-function setCh(ch,snd){ch=clamp(ch|0,0,1);if(!chUnlocked(ch)){fsMsg('打贏陽金公路三關，就會解鎖第二章「仰德大道」');return;}
+function setCh(ch,snd){ch=clamp(ch|0,0,2);if(!chUnlocked(ch)){fsMsg('打贏'+TRACKN[CHT[ch-1]]+'三關，就會解鎖'+CHN[ch]+'「'+TRACKN[CHT[ch]]+'」');return;}
   if(ch!==curCh&&snd)uiTick();curCh=ch;save.ch=ch;persist();selRiv=nextStage(ch);syncTrack();buildMenu();}
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-ch]');if(b)setCh(+b.dataset.ch,true);});
 function hex(c){return '#'+('00000'+c.toString(16)).slice(-6);}
@@ -22,10 +22,10 @@ function uiOk(){if(!AC||AC.state!=='running')return;var t=AC.currentTime;tone(66
 function buildMenu(){var b0=curCh*3,n=nextStage(),cnt=0,h='',i;
   for(i=0;i<3;i++)if(cleared(b0+i))cnt++;
   $('mCnt').textContent=cnt;var bars=$('mBars').children;for(i=0;i<3;i++)bars[i].classList.toggle('on',cleared(b0+i));
-  $('mPgL').textContent=(curCh?'第二章':'第一章')+'　挑戰進度';$('mPgPh').textContent=(curCh?'第二章 已破':'第一章 已破');
+  $('mPgL').textContent=CHN[curCh]+'　挑戰進度';$('mPgPh').textContent=CHN[curCh]+' 已破';
   for(i=0;i<3;i++){var b=save.best[b0+i];h+='<div><small>'+CN[i]+'</small><b class="'+(b?'':'no')+'">'+(b?fmt(b):'— —')+'</b></div>';}
   $('mBest').innerHTML=h;
-  $('mNext').textContent=(curCh?'仰德大道　':'')+'下一關：'+CN[n%3]+'　'+rivName(n)+(save.diff?'（困難）':'');chTabs();diffUI();
+  $('mNext').textContent=(curCh?TRACKN[CHT[curCh]]+'　':'')+'下一關：'+CN[n%3]+'　'+rivName(n)+(save.diff?'（困難）':'');chTabs();diffUI();
   var c=CARS[selCar],mp=function(v,a,b){return Math.round(35+(v-a)/(b-a)*65);};
   $('cCode').textContent=c.name;$('cSub').textContent=c.sub;
   [mp(c.vmax,45,53),mp(c.acc,9.5,11.5),mp(c.grip,13.5,16.5)].forEach(function(v,k){$('cB'+k).style.width=v+'%';});
@@ -83,7 +83,7 @@ function buildStages(){var h='',b0=curCh*3;
       (lock?'':(b?'<div class="pStamp num">CLEAR</div>':'<div class="pTag">尚未擊敗</div>'))+(!lock&&save.bestH[i]?'<div class="pHard">困難 ✓ '+fmt(save.bestH[i])+'</div>':'')+
       '<div class="pInfo"><div class="pCl"></div><div class="pNm">'+rivName(i)+'</div><div class="pDs">'+rivDesc(i)+'</div>'+
       '<div class="pRt"><span>'+ROUTE[STAGES[i].tr]+'</span><span>最佳 <b class="'+(b?'':'no')+'">'+(b?fmt(b):'— —')+'</b></span></div></div>'+
-      '<div class="pLock"><div class="lk"></div><div>'+(i===3&&lock?'打贏陽金公路三關解鎖':'打贏前一關解鎖')+'</div></div></button>';}
+      '<div class="pLock"><div class="lk"></div><div>'+(i%3===0&&i>0&&lock?'打贏'+TRACKN[CHT[i/3-1]]+'三關解鎖':'打贏前一關解鎖')+'</div></div></button>';}
   $('posters').innerHTML=h;var ok=selRiv<save.unlocked;
   $('stNote').textContent=ok?'已選：'+TRACKN[STAGES[selRiv].tr]+' '+CN[selRiv%3]+'　'+rivName(selRiv)+(save.diff?'　困難':'')+'　（點海報換關卡）':'點海報選關，再按「出發」';
   $('stGo').classList.toggle('dis',!ok);}

@@ -96,8 +96,67 @@ function mkYD(){
     var px=PX[i]-Math.sin(TH[i])*lat,pz=PZ[i]+Math.cos(TH[i])*lat,h=sampleH(px,pz);
     if(al<13){var w=(al-6.5)/6.5;return (PY[i]-.15)*(1-w)+(h-.35)*w;}return h-.2;};
   return t;}
+// 巴拉卡公路：路線離線設計（tools/route-bl 產生；地標位置照經緯度換算、彎道形狀為示意），格式同 YD；總長約 9.2 km、高度 820→110 m
+//@include assets/route-bl.js
+function mkBL(){
+  var K=b64i16(BL.K),E=b64i16(BL.E10),N=K.length,i,j;
+  var T=new Float32Array(N),TH=new Float32Array(N),PX=new Float32Array(N),PZ=new Float32Array(N),PY=new Float32Array(N),SL=new Float32Array(N);
+  for(i=0;i<N;i++)T[i]=K[i]/1e5;
+  var x=0,z=0,th=BL.TH0;
+  for(i=0;i<N;i++){TH[i]=th;PX[i]=x;PZ[i]=z;var f=i*DS/10;j=Math.min(E.length-2,f|0);f=Math.min(1,f-j);PY[i]=(E[j]*(1-f)+E[j+1]*f)/10;
+    x+=Math.cos(th)*DS;z+=Math.sin(th)*DS;th+=T[i]*DS;}
+  for(i=0;i<N;i++){var a=Math.max(0,i-3),b=Math.min(N-1,i+3);SL[i]=(PY[a]-PY[b])/((b-a)*DS);}
+  var L=(N-1)*DS,M=BL.M,HP=BL.HP;
+  function slopeAt(s){var f=clamp(s/DS,0,N-1.001),k=f|0;f-=k;return SL[k]*(1-f)+SL[k+1]*f;}
+  var marks=[{s:0,name:'陽金公路口',np:1},{s:M.saddle,name:'百拉卡鞍部'},{s:M.erzi,name:'二子坪',np:1},{s:M.datun,name:'大屯自然公園'},{s:M.arch,name:'于右任牌坊',np:1},
+    {s:HP[0][0]-60,name:'第一組髮夾彎',np:1},{s:M.h1end,name:'十八彎古道口'},{s:HP[4][0]-60,name:'第二組髮夾彎',np:1},{s:M.h2end+80,name:'北新莊'}];
+  var t={id:'bl',name:'巴拉卡公路',L:L,N:N,T:T,TH:TH,PX:PX,PZ:PZ,PY:PY,marks:marks,slope:slopeAt,BR0:-1,BR1:-1,FIN:L-60,SEA_S:L+1e4};
+  t.zoneOf=function(s){return s<M.arch?0:s<M.h1end?1:s<M.h2end?2:3;};
+  t.onBridge=function(){return false;};
+  t.far={};
+  // ---- 區域地形高度場（30 m 格點）：以路面高度為錨的趨勢＋雜訊，並限制「離路越近越不能高過／低過路面」 ----
+  var x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(i=0;i<N;i++){x0=Math.min(x0,PX[i]);x1=Math.max(x1,PX[i]);z0=Math.min(z0,PZ[i]);z1=Math.max(z1,PZ[i]);}
+  x0-=1800;x1+=1800;z0-=1800;z1+=1800;var G=30,nx=Math.ceil((x1-x0)/G)+1,nz=Math.ceil((z1-z0)/G)+1,H=new Float32Array(nx*nz),Dm=new Float32Array(nx*nz);
+  // 趨勢平面（最小平方法：y = a + b x + c z）
+  var S0=0,Sx=0,Sz=0,Sxx=0,Sxz=0,Szz=0,Sy=0,Sxy=0,Szy=0;
+  for(i=0;i<N;i+=5){var X=PX[i],Z=PZ[i],Y=PY[i];S0++;Sx+=X;Sz+=Z;Sxx+=X*X;Sxz+=X*Z;Szz+=Z*Z;Sy+=Y;Sxy+=X*Y;Szy+=Z*Y;}
+  var Mx=[[S0,Sx,Sz],[Sx,Sxx,Sxz],[Sz,Sxz,Szz]],V=[Sy,Sxy,Szy];
+  function det3(m){return m[0][0]*(m[1][1]*m[2][2]-m[1][2]*m[2][1])-m[0][1]*(m[1][0]*m[2][2]-m[1][2]*m[2][0])+m[0][2]*(m[1][0]*m[2][1]-m[1][1]*m[2][0]);}
+  var dM=det3(Mx),cf=[0,1,2].map(function(c){var m2=Mx.map(function(r,ri){return r.map(function(v,ci){return ci===c?V[ri]:v;});});return det3(m2)/dM;});
+  // 趨勢：附近路面高度（加上平面坡度外推）的距離反比加權平均；離路很遠時回到整體平面
+  var CA=200,hsa={};for(i=0;i<N;i+=16){var ka=Math.floor(PX[i]/CA)+','+Math.floor(PZ[i]/CA);(hsa[ka]||(hsa[ka]=[])).push(i);}
+  var W0=1/Math.pow(900*900+3600,2);
+  function trendAt(gx,gz){var num=0,den=0,c0=Math.floor(gx/CA),c1=Math.floor(gz/CA);
+    for(var a2=-4;a2<=4;a2++)for(var b2=-4;b2<=4;b2++){var arr=hsa[(c0+a2)+','+(c1+b2)];if(!arr)continue;
+      for(var q=0;q<arr.length;q++){var k3=arr[q],dx=gx-PX[k3],dz=gz-PZ[k3],d2=dx*dx+dz*dz;if(d2>640000)continue;var w=1/((d2+3600)*(d2+3600));num+=w*(PY[k3]+cf[1]*dx+cf[2]*dz);den+=w;}}
+    var pl=cf[0]+cf[1]*gx+cf[2]*gz;return (num+W0*pl)/(den+W0);}
+  var CS=100,hsh={};for(i=0;i<N;i+=4){var kk=Math.floor(PX[i]/CS)+','+Math.floor(PZ[i]/CS);(hsh[kk]||(hsh[kk]=[])).push(i);}
+  for(var r=0;r<nz;r++)for(var c=0;c<nx;c++){var gx=x0+c*G,gz=z0+r*G;
+    var tr=trendAt(gx,gz);
+    var nz2=vnoise(gx/620,gz/620,5)*70+vnoise(gx/240,gz/240,6)*30+vnoise(gx/90,gz/90,7)*9-55;
+    var U=1e9,Lo=-1e9,dmin=1e9,cxi=Math.floor(gx/CS),czi=Math.floor(gz/CS);
+    for(var a3=-4;a3<=4;a3++)for(var b3=-4;b3<=4;b3++){var arr2=hsh[(cxi+a3)+','+(czi+b3)];if(!arr2)continue;
+      for(var q2=0;q2<arr2.length;q2++){var k4=arr2[q2],dx2=gx-PX[k4],dz2=gz-PZ[k4],d=Math.sqrt(dx2*dx2+dz2*dz2);if(d>380)continue;
+        if(d<dmin)dmin=d;var e=Math.max(0,d-10);U=Math.min(U,PY[k4]-1.6+.5*e);Lo=Math.max(Lo,PY[k4]-2.5-.65*e);}}
+    var h=tr+nz2*smoothstep(30,260,dmin)*smoothstep(5,80,tr);
+    if(h<4)h=4;h=Math.max(h,Lo);h=Math.min(h,U);
+    H[r*nx+c]=h;Dm[r*nx+c]=dmin;}
+  // 路面底下的地形網格點一律壓低（三角形內插不會穿出路面／護欄）
+  for(i=0;i<N;i++)for(var lt=-8;lt<=8.01;lt+=1.6){var qx=PX[i]-Math.sin(TH[i])*lt,qz=PZ[i]+Math.cos(TH[i])*lt,fx2=clamp((qx-x0)/G,0,nx-1.001),fz2=clamp((qz-z0)/G,0,nz-1.001),c2=fx2|0,r2=fz2|0,lim=PY[i]-.6;
+    fx2-=c2;fz2-=r2;var vv=fx2>=fz2?[r2*nx+c2,r2*nx+c2+1,(r2+1)*nx+c2+1]:[r2*nx+c2,(r2+1)*nx+c2,(r2+1)*nx+c2+1];
+    for(var q3=0;q3<3;q3++)if(H[vv[q3]]>lim)H[vv[q3]]=lim;}
+  t.hf={x0:x0,z0:z0,G:G,nx:nx,nz:nz,H:H,D:Dm};
+  function sampleH(px,pz){var fx=clamp((px-x0)/G,0,nx-1.001),fz=clamp((pz-z0)/G,0,nz-1.001),c=fx|0,r=fz|0;fx-=c;fz-=r;
+    var a=H[r*nx+c],b=H[r*nx+c+1],cc=H[(r+1)*nx+c],d=H[(r+1)*nx+c+1];
+    if(fx>=fz)return a+(b-a)*fx+(d-b)*fz;return a+(cc-a)*fz+(d-cc)*fx;}
+  t.sampleH=sampleH;
+  t.groundY=function(i,lat){var al=Math.abs(lat);if(al<=HALF)return PY[i];
+    if(al<=6.5)return PY[i]-.15*(al-HALF)/1.5;
+    var px=PX[i]-Math.sin(TH[i])*lat,pz=PZ[i]+Math.cos(TH[i])*lat,h=sampleH(px,pz);
+    if(al<13){var w=(al-6.5)/6.5;return (PY[i]-.15)*(1-w)+(h-.35)*w;}return h-.2;};
+  return t;}
 var TRS={},CT=null,L=0,N=0,T=null,TH=null,PX=null,PZ=null,PY=null,marks=[],BR0=0,BR1=0,FIN=0,SEA_S=0;
-function getTrack(id){return TRS[id]||(TRS[id]=(id==='yd'?mkYD():mkYJ()));}
+function getTrack(id){return TRS[id]||(TRS[id]=(id==='bl'?mkBL():id==='yd'?mkYD():mkYJ()));}
 function setTrackData(t){CT=t;L=t.L;N=t.N;T=t.T;TH=t.TH;PX=t.PX;PZ=t.PZ;PY=t.PY;marks=t.marks;BR0=t.BR0;BR1=t.BR1;FIN=t.FIN;SEA_S=t.SEA_S;}
 function slopeAt(s){return CT.slope(s);}
 function wpos(s,d,out){var th=samp(TH,s);out.x=samp(PX,s)-Math.sin(th)*d;out.z=samp(PZ,s)+Math.cos(th)*d;out.y=samp(PY,s);out.th=th;return out;}

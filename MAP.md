@@ -19,13 +19,15 @@
 | `src/vendor/three-examples.js` | three r128 範例（EffectComposer、Bloom、FXAA、Sky、CSM），**不要改** |
 | `assets/textures.js` | `V10TEX`＝路面／岩壁等 WebP 貼圖 base64（一行 40 萬字），**不要讀** |
 | `assets/route-yd.js` | `YD`＝仰德大道路線資料（一行 1.1 萬字），由 01-track.js 引入 |
+| `assets/route-bl.js` | `BL`＝巴拉卡公路路線資料（K 曲率、E10 高度、M 地標里程、HP 髮夾彎區間），由 `tools/route-bl/export.py` 產生（參數在 `par.py`，俯視圖 `plan.py`），01-track.js 引入 |
 | `assets/skid-pcm.js` | `SKID_B64`＝甩尾真實錄音 PCM（一行 17 萬字），在 08-music.js 的 SND 裡引入 |
 | `src/game/00-core.js` | IIFE 開頭、存檔 `save`／`persist`、`CARS`、`STAGES`、對手抽車 `rivCar`、對手強度 `RIVK`、`rivalObj`、常數 `DS=2 HALF=5 WALL=4.05` |
-| `01-track.js` | 賽道：`samp`、`mkYJ`（陽金）、`mkYD`（仰德）、`getTrack`、`setTrackData`、`wpos`、`groundY`、`profile`（對手速度曲線）、`lapTime` |
+| `01-track.js` | 賽道：`samp`、`mkYJ`（陽金）、`mkYD`（仰德）、`mkBL`（巴拉卡）、`getTrack`、`setTrackData`、`wpos`、`groundY`、`profile`（對手速度曲線）、`lapTime` |
 | `02-render.js` | Three 場景、霧、畫質 `QS`／`buildFx`／自動解析度 `AR`、CSM 陰影、`resize`、`drawFrame`、天空、共用小工具 `grid`／`P`／`points`／`sign` |
 | `03-scenery-common.js` | v10 寫實化共用：材質 `v10mats()`（`roadMatP` 路面）、植物幾何、風吹 shader、路面淨空移除 |
 | `04-scenery-yj.js` | `sceneryYJ`（陽金全線景物、馬槽橋、金山房子）＋胎煙 `smoke`／`spark` |
 | `05-scenery-yd.js` | `sceneryYD`（仰德全線、建築外牆、地標）＋**切換賽道 `useTrack`**（最後 10 行） |
+| `05b-scenery-bl.js` | `sceneryBL`（v12b 第三章巴拉卡公路暫用景物：由 sceneryYD 精簡，保留路面／護欄／地形／樹林／路燈／導標，拿掉房屋與地標；完整景觀之後再做） |
 | `06-cars.js` | 車子程序模型 `TYPES`、`buildCarGeo`、輪子、`makeCar`、車燈 `carGlow`、`carPose` |
 | `07-garage.js` | 3D 車庫選車 |
 | `08-music.js` | `SND` 模組：Eurobeat 即時合成、動態 4 層、甩尾聲（旋律每小節剛好 16 格！） |
@@ -44,6 +46,9 @@
 - `node tools/scan.js [--track yj|yd|both]`：路面淨空掃描（約 4 分鐘，Bash timeout 開 600000）
 - `node tools/shot.js --track yj --s 1349,1470 [--d -3] [--yaw 0.3] [--night] [--w 890 --h 268]`：截圖，印出 JPG 路徑
 - 所有工具都可加 `--file 其他.html` 測舊版本
+
+### 關卡編號（v12b）
+0–2＝第一章陽金（yj）、3–5＝第二章仰德（yd）、6–8＝第三章巴拉卡公路（bl，路線約 9.2 km、801→111 m、髮夾彎 4＋3 個、最小半徑約 16 m）。第三章解鎖＝打贏關卡 5（`chUnlocked(ch)` 用 `unlocked>=ch*3+1`）；音樂暫時沿用仰德（musFor 把 6–8 對到 3–5）。
 
 ### 基準（v11b.2，2026-12-10 量）
 - race.js（auto、Z33S、一般）：關卡0 +8.88、1 +1.24、2 −0.95、3 +1.71、4 −0.04、5 −0.66 s。這個機器人不會甩尾，第三關輸是正常的；**沒改手感／對手時，數字要跟這組一模一樣**

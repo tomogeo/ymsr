@@ -164,10 +164,10 @@ function mpRecv(m,via){if(!m||typeof m!=='object'||typeof m.t!=='string'||m.t.le
    case 'ping':if(mpFin(m.ts,0,1e12)){var o={t:'pong',ts:m.ts,q:++MP.q};mpSendPath(via,o);}break;
    case 'pong':if(mpFin(m.ts,0,1e12)){var r=now-m.ts;if(r>=0&&r<8000){if(via==='d'){MP.rttD=MP.rttD?MP.rttD*.6+r*.4:r;MP.stat.dR.s+=r;MP.stat.dR.n++;}else{MP.rttM=MP.rttM?MP.rttM*.6+r*.4:r;MP.stat.mR.s+=r;MP.stat.mR.n++;}}}break;
    case 'car':if(mpFin(m.car,0,CARS.length-1)){MP.rCar=m.car|0;mpLobbyRefresh();}break;
-   case 'cfg':if(MP.role==='guest'&&!MPA&&(m.tr==='yj'||m.tr==='yd')){mpApplyCfg(m.tr,!!m.n,false);mpLobbyRefresh();}break;
+   case 'cfg':if(MP.role==='guest'&&!MPA&&(m.tr==='yj'||m.tr==='yd'||m.tr==='bl')){mpApplyCfg(m.tr,!!m.n,false);mpLobbyRefresh();}break;
    case 'rdy':MP.rRdy=!!m.on;mpLobbyRefresh();mpMaybeStart();break;
    case 'fin':if(MPA&&mpFin(m.ft,0,3600)&&!MP.rFin){MP.rFin=true;MP.rT=m.ft;}break;
-   case 'go':if(MP.role==='guest'&&MP.connected&&!MPA&&typeof m.g==='string'&&m.g.length<=16&&m.g!==MP.lastGo){MP.lastGo=m.g;if(m.tr==='yj'||m.tr==='yd')mpApplyCfg(m.tr,!!m.n,false);var gi=mpFin(m.in,0,1e9)?clamp(m.in,1000,6000):4000;mpBegin(now+gi-(via==='d'?MP.rttD:(MP.rttM||MP.rttD))/2);}break;
+   case 'go':if(MP.role==='guest'&&MP.connected&&!MPA&&typeof m.g==='string'&&m.g.length<=16&&m.g!==MP.lastGo){MP.lastGo=m.g;if(m.tr==='yj'||m.tr==='yd'||m.tr==='bl')mpApplyCfg(m.tr,!!m.n,false);var gi=mpFin(m.in,0,1e9)?clamp(m.in,1000,6000):4000;mpBegin(now+gi-(via==='d'?MP.rttD:(MP.rttM||MP.rttD))/2);}break;
    case 'full':if(!MP.connected&&MP.role==='guest'&&m.to===MP.sid){mpCleanNet();mpGoJoin('');mpSetNote('房間已滿，請換一個房號');}break;
    case 'bye':if(MP.connected)mpLost('bye');break;}}
 function mpOnHi(m,via,now){if(typeof m.sid!=='string'||m.sid.length>32||!mpFin(m.car,0,CARS.length-1))return;
@@ -178,10 +178,10 @@ function mpOnHi(m,via,now){if(typeof m.sid!=='string'||m.sid.length>32||!mpFin(m
   if(first){MP.connected=true;MP.lost=false;MP.reconn=false;MP.rS=null;
     mpSend(mpHiObj());mpSend({t:'ping',ts:now});mpSendPath(via==='d'?'m':'d',{t:'ping',ts:now,q:++MP.q});}
   MP.rCar=m.car|0;
-  if(!MPA){MP.rRdy=!!m.rdy;if(MP.role==='guest'&&(m.tr==='yj'||m.tr==='yd')&&(m.tr!==MP.cfg.tr||!!m.n!==MP.cfg.n))mpApplyCfg(m.tr,!!m.n,false);}
+  if(!MPA){MP.rRdy=!!m.rdy;if(MP.role==='guest'&&(m.tr==='yj'||m.tr==='yd'||m.tr==='bl')&&(m.tr!==MP.cfg.tr||!!m.n!==MP.cfg.n))mpApplyCfg(m.tr,!!m.n,false);}
   if(MP.role==='guest'&&first){mpLobbyShow('');}else if(first){mpLobbyRefresh('對手已加入');}else mpLobbyRefresh();
   if(!MPA)mpMaybeStart();}
-function mpApplyCfg(tr,n,silent){if(tr!=='yj'&&tr!=='yd')tr='yj';n=!!n;MP.cfg={tr:tr,n:n};if(night!==n){night=n;applySky();}
+function mpApplyCfg(tr,n,silent){if(tr!=='yj'&&tr!=='yd'&&tr!=='bl')tr='yj';n=!!n;MP.cfg={tr:tr,n:n};if(night!==n){night=n;applySky();}
   if(useTrack(tr)){attractReset(14);if(A.mode==='shots')startShot('A');}}
 // ---- 週期工作：ping、看門狗、重連、公告、提示（用 setInterval，分頁在背景也會跑）----
 function mpStartTick(){clearInterval(MP.tmTick);MP.tickN=0;MP.tmTick=setInterval(mpTick,500);}
@@ -265,8 +265,8 @@ function mpBanner(t,bad){var b=$('mpBan');if(!t){b.classList.add('hide');return;
 function mpRestorePause(){$('pRetry').classList.remove('hide');$('pMenu').textContent='回主選單';$('pz').textContent='暫停';$('pause').classList.remove('mpz');}
 function mpBegin(goPerf){trailClear();mpHide();show('garage',false);garageHookSet=null;MP.pendingInitial='';MPA=true;MP.goPerf=goPerf;
   if(pCar)scene.remove(pCar);if(rCar)scene.remove(rCar);show('title',false);if(A.car)A.car.visible=false;if(A.rcar)A.rcar.visible=false;setFade(0);
-  if(useTrack(MP.cfg.tr))attractReset(14);curCh=MP.cfg.tr==='yd'?1:0;
-  var host=MP.role==='host',c=CARS[MP.car],rc=CARS[MP.rCar>=0?MP.rCar:(MP.car+1)%CARS.length];mpMus=MP.cfg.tr==='yd'?5:2;
+  if(useTrack(MP.cfg.tr))attractReset(14);curCh=Math.max(0,CHT.indexOf(MP.cfg.tr));
+  var host=MP.role==='host',c=CARS[MP.car],rc=CARS[MP.rCar>=0?MP.rCar:(MP.car+1)%CARS.length];mpMus=MP.cfg.tr==='yd'||MP.cfg.tr==='bl'?5:2;
   pCar=makeCar(c);rCar=makeCar(rc);
   pl={s:14,d:host?-1.7:1.7,v:0,a:0,steer:0,drift:false,dir:0,charge:0,thr:0,bt:0,brk:0,da:DA0,dbs:0,vrec:0,boost:0,slip:0,c:c,fin:false,db:0,dist:0,scrape:0,wa:0,ax:0,ay:0,sus:newSus()};
   rv={s:14,d:host?1.7:-1.7,v:0,a:0,wa:0,c:rc,fin:false,dv:0,dist:0,slip:0,sus:newSus()};snapPrev();accT=0;camInit=false;
