@@ -12,7 +12,7 @@ function audioInit(){if(AC){if(AC.state==='suspended')AC.resume();return;}
 function musFor(){if(!AC)return;var id=(state==='countdown'||state==='race'||state==='paused')?(MPA?mpMus:selRiv):(state==='done'?null:'title');
   // v12b-3：關卡 6–8（巴拉卡公路）用自己的曲子〈巴拉卡・霧中〉（TRK[6..8]）
   if(save.musVol==='0')id=null;if(id!==curTrk||SND.current()!==id){curTrk=id;SND.playTrack(id);}}
-function sndQuiet(){if(engG)engG.gain.value=0;if(AC){SND.update(0,{v:0});SND.rivalSkid(0,0,.9);}}
+function sndQuiet(){if(engG)engG.gain.value=0;ENG.stop();if(AC){SND.update(0,{v:0});SND.rivalSkid(0,0,.9);}}
 function tone(f,t,dur,type,vol,dest,slide){if(!AC)return;var o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(slide,t+dur);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g);g.connect(dest);o.start(t);o.stop(t+dur+.02);}
 function noise(t,dur,vol,hp,dest){if(!AC)return;var s=AC.createBufferSource();s.buffer=noiseBuf;var f=AC.createBiquadFilter();f.type='highpass';f.frequency.value=hp;var g=AC.createGain();g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);s.connect(f);f.connect(g);g.connect(dest);s.start(t,Math.random()*.5,dur+.02);}
 function mf(n){return 440*Math.pow(2,(n-69)/12);}

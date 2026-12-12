@@ -31,6 +31,7 @@
 | `06-cars.js` | 車子程序模型 `TYPES`、`buildCarGeo`、輪子、`makeCar`、車燈 `carGlow`、`carPose` |
 | `07-garage.js` | 3D 車庫選車 |
 | `08-music.js` | `SND` 模組：Eurobeat 即時合成、動態 4 層、甩尾聲（旋律每小節剛好 16 格！） |
+| `08b-engine.js` | v14 引擎聲：包成 `ENG`（EngineDSP＋AudioWorklet／ScriptProcessor(2048)／Oscillator 備援、EV 錄音顆粒、10 台車聲音 `SC`、Driver 換檔）。掛勾：`startRace`／`mpGo`→`ENG.start`、`render`→`ENG.frame`、`sndQuiet`→`ENG.stop`、`jetStep` 後→`ENG.jet`；設定 `save.engVol`；錄音在 `assets/ev-pcm.js` |
 | `09-sound-input.js` | `audioInit`、`musFor`、音量、按鍵 `key`／`KM`、觸控判斷 |
 | `10-race.js` | 遊戲狀態、`startRace`、全螢幕、**物理 `updPlayer`／`updRival`／`rivDrift`／`collide`**、`finish`、懸吊、`update`、`render`。v13.3：甩尾循彎（`DR_*` 常數：放開＝沿彎、往內收緊、反打放寬、超過極限刮速、靠近彎內護欄收緊漸消）；車身四角碰護欄 `slipFit`（`RAIL=5.38`，外側角穿過就把甩尾角 slip 推小，`p.rub` 輕微掉速 `RUB_DRAG`＋車尾火花；對手／連線對方車在 render 套同一函式） |
 | `10b-hud.js` | v13 HUD（只讀不改物理）：`hudMode`（body.tch 觸控版／body.hsimple 簡易）、名次差距計時 `hudFrame`、分段計時 `splitStep`、轉速檔位 `gearStep`（只顯示）、雷達 `drawRadar`（內圈＝整條路線以車為中心、車頭朝上、依車速 200→400 m；**只用直線距離篩點，不可用里程前後一段**；外環＝自己的全程進度；點一下／M 鍵切全程圖 `save.rmode`）、圓錶 `drawGauge`（外圈＝甩尾量表） |

@@ -40,7 +40,7 @@ function startRace(){var tr0=STAGES[selRiv].tr;if(LD.busy)return;if(!SCN[tr0]){e
   pl={s:14,d:2.2,v:0,a:0,steer:0,drift:false,dir:0,charge:0,thr:0,bt:0,brk:0,da:DA0,dbs:0,vrec:0,boost:0,slip:0,c:c,fin:false,db:0,dist:0,scrape:0,wa:0,ax:0,ay:0,sus:newSus()};
   rv={s:22,d:-2.2,v:0,c:r,fin:false,dv:0,dist:0,sus:newSus()};snapPrev();accT=0;camInit=false;
   raceT=0;cdT=3.2;cdN=4;endT=0;won=false;zoneShown=-1;camYaw=TH[0];shake=0;state='countdown';
-  SND.resetRace();SND.setIntensity(1);sndL=1;sndLog=[{t:0,s:pl.s,L:1}];curTrk=null;sndQuiet();musFor();
+  SND.resetRace();SND.setIntensity(1);sndL=1;sndLog=[{t:0,s:pl.s,L:1}];curTrk=null;sndQuiet();ENG.start(c);musFor();
   hudReset();
   show('menu',false);show('pause',false);show('result',false);show('hud',true);show('pz',true);show('fsb',true);hudCv(true);show('touch',isTouch);show('cd',true);labels();}
 function togglePause(){if(MPA){mpPause();return;}if(state==='race'){state='paused';labels();show('pause',true);sndQuiet();}else if(state==='paused'){state='race';show('pause',false);}}
@@ -229,7 +229,7 @@ function render(dt,time){
   if(racing&&pCar){
     interp(alphaT);var P=IP,Q=IR;
     wpos(P.s,P.d,o1);var sl=-Math.atan(slopeAt(P.s)),yaw=o1.th+P.a+P.slip;
-    place(pCar,o1,yaw,sl,0);carPose(pCar,P,P.dist,P.wa);pCar.visible=true;if(pCar.userData.noz)jetStep(pCar,P,P.wa,state==='race'&&pl.thr>.9,dt,yaw);var pu=pCar.userData,brk=(key.b||pl.fin||pl.brk>0);pu.bl+=((brk?1:0)-pu.bl)*(1-Math.exp(-dt*14));var bl=pu.bl;pu.tail.color.setRGB(pu.tk+(7-pu.tk)*bl,pu.tk*.02+(.6-pu.tk*.02)*bl,pu.tk*.018+(.45-pu.tk*.018)*bl);pu.tg.forEach(function(t){t.scale.setScalar(.34+.46*bl);});
+    place(pCar,o1,yaw,sl,0);carPose(pCar,P,P.dist,P.wa);pCar.visible=true;if(pCar.userData.noz){jetStep(pCar,P,P.wa,state==='race'&&pl.thr>.9,dt,yaw);ENG.jet(pCar.userData);}var pu=pCar.userData,brk=(key.b||pl.fin||pl.brk>0);pu.bl+=((brk?1:0)-pu.bl)*(1-Math.exp(-dt*14));var bl=pu.bl;pu.tail.color.setRGB(pu.tk+(7-pu.tk)*bl,pu.tk*.02+(.6-pu.tk*.02)*bl,pu.tk*.018+(.45-pu.tk*.018)*bl);pu.tg.forEach(function(t){t.scale.setScalar(.34+.46*bl);});
     wpos(Q.s,Q.d,o2);var ra=MPA?Q.a:clamp(Q.dv*.03,-.3,.3);place(rCar,o2,o2.th+ra+slipFit(Q.d,ra,Q.slip,rv.c&&rv.c.type),-Math.atan(slopeAt(Q.s)),0);carPose(rCar,Q,Q.dist,MPA?Q.wa:rivWA(Q));rCar.visible=true;if(rCar.userData.noz)jetStep(rCar,Q,MPA?Q.wa:rivWA(Q),state==='race'?null:false,dt,o2.th);if(MPA)mpRenderFx();
     // 相機：彈簧臂（相對車子的位移做指數平滑，跟幀率無關）
     var kf=function(k){return 1-Math.exp(-k*dt);};
@@ -250,7 +250,7 @@ function render(dt,time){
     hudFrame(dt);
     pcx=o1.x;pcz=o1.z;pth=o1.th;rvx=o2.x;rvz=o2.z;updTurn(pl.s,pl.v);
     if(AC&&state==='race'){var G=[13,23,33,43,70],g=0;while(pl.v>G[g])g++;var lo=g?G[g-1]:0,fr=(pl.v-lo)/(G[g]-lo),f=62+g*9+fr*95;
-      eng1.frequency.setTargetAtTime(f,AC.currentTime,.05);eng2.frequency.setTargetAtTime(f*.5,AC.currentTime,.05);engF.frequency.setTargetAtTime(500+fr*1400,AC.currentTime,.05);engG.gain.setTargetAtTime(.1,AC.currentTime,.1);
+      eng1.frequency.setTargetAtTime(f,AC.currentTime,.05);eng2.frequency.setTargetAtTime(f*.5,AC.currentTime,.05);engF.frequency.setTargetAtTime(500+fr*1400,AC.currentTime,.05);engG.gain.setTargetAtTime(ENG.live()||save.engVol==='0'?0:.1,AC.currentTime,.1);ENG.frame(dt);
       SND.update(dt,{v:pl.v,drift:pl.drift,da:pl.da,dir:pl.dir,cornering:Math.abs(pl.a)>.25&&pl.v>15,scrape:pl.scrape>0||!!pl.rub});}
     else if(AC&&state==='done'){engG.gain.setTargetAtTime(0,AC.currentTime,.3);SND.update(dt,{v:0});}
     followSun(o1.x+Math.cos(o1.th)*25,o1.y,o1.z+Math.sin(o1.th)*25);setFade(0);if(cam.view&&cam.view.enabled){cam.clearViewOffset();aOff=0;}
