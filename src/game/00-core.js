@@ -31,9 +31,23 @@ var CARS=[
  {name:'XR60',sub:'油電四驅休旅',desc:'底盤穩、撞牆掉速最少，最好開',stat:'極速★★☆ 加速★★★ 過彎★★☆',type:2,color:0x1f5fd0,trim:0xe8e8e8,vmax:49,acc:11,grip:15},
  {name:'K12X',sub:'小型跨界休旅',desc:'車身短、抓地穩，加速比較溫和',stat:'極速★☆☆ 加速★★☆ 過彎★★★',type:3,color:0xf2c200,trim:0x222222,vmax:47,acc:10,grip:16},
  {name:'TR8S',sub:'稜角中型休旅',desc:'直線很兇，重心高，過彎要提早收',stat:'極速★★★ 加速★★☆ 過彎★☆☆',type:4,color:0x7a3fc4,trim:0x111111,vmax:51.5,acc:10.6,grip:14},
- {name:'LN45',sub:'豪華跨界休旅',desc:'馬力大、各項平均，高速最穩',stat:'極速★★★ 加速★★★ 過彎★★☆',type:5,color:0x16181c,trim:0xd4a017,vmax:50,acc:11.2,grip:14.6}
+ {name:'LN45',sub:'豪華跨界休旅',desc:'馬力大、各項平均，高速最穩',stat:'極速★★★ 加速★★★ 過彎★★☆',type:5,color:0x16181c,trim:0xd4a017,vmax:50,acc:11.2,grip:14.6},
+ // v14：四台高級車（破關解鎖；數值暫定，之後調手感）
+ {name:'P92',sub:'後置後驅跑車',desc:'流線斜背的經典跑車，後驅最好甩，出彎要收油',stat:'極速★★★★ 加速★★★★ 過彎★★★★',type:6,color:0xb9bec4,trim:0x1a1a1a,vmax:55.5,acc:12.2,grip:17.2,lock:'破第一章（陽金公路）解鎖'},
+ {name:'R36',sub:'四驅性能車',desc:'方正肌肉的四驅怪獸，高速抓地力驚人',stat:'極速★★★★ 加速★★★★ 過彎★★★★',type:7,color:0x5b6169,trim:0x121212,vmax:58,acc:13,grip:17,lock:'破第二章（仰德大道）解鎖'},
+ {name:'V12S',sub:'中置四驅超跑',desc:'極低楔形車身，加速猛、抓地牢',stat:'極速★★★★★ 加速★★★★★ 過彎★★★★',type:8,color:0x7bc043,trim:0x141414,vmax:60,acc:13.6,grip:17.6,lock:'破第三章（巴拉卡公路）解鎖'},
+ {name:'RD28',sub:'電動超跑',desc:'三馬達電動四驅，主動尾翼；起步與出彎噴出白氣',stat:'極速★★★★★ 加速★★★★★ 過彎★★★★★',type:9,color:0xeef0f2,trim:0x101214,vmax:62.5,acc:15,grip:18.2,lock:'困難模式 9 關全破解鎖'}
 ];
-// v9：關卡（對手強度只看關卡；對手的車每關從 6 台隨機抽，不會跟玩家同一台）
+// v14：新車解鎖條件（破第一／二／三章＝贏了關卡 2／5／8；RD28＝困難模式 9 關全破）。UNLOCK_ALL 是測試開關
+var UNLOCK_ALL=false;
+function carUnlocked(i){var b=save.best||{},h=save.bestH||{};
+  if(UNLOCK_ALL||i<6)return true;
+  if(i===6)return !!b[2];if(i===7)return !!b[5];if(i===8)return !!b[8];
+  if(i===9){for(var k=0;k<9;k++)if(!h[k])return false;return true;}
+  return true;}
+// 車庫／選單的性能條（0～100）：極速 45～62.5、加速 9.5～15、過彎 13.5～18.2
+function statPct(c){var mp=function(v,a,b){return Math.max(8,Math.min(100,Math.round(25+(v-a)/(b-a)*75)));};return [mp(c.vmax,45,62.5),mp(c.acc,9.5,15),mp(c.grip,13.5,18.2)];}
+// v9：關卡（對手強度只看關卡；對手的車每關從已解鎖的車隨機抽，不會跟玩家同一台）
 // 0～2＝第一章 陽金公路（數值同 v8）；3～5＝第二章 仰德大道；6～8＝第三章 巴拉卡公路（v12b）
 var STAGES=[
  {tr:'yj',ch:0,name:'第一關　小油坑新手',desc:'彎道很保守',vmax:40,acc:8,grip:9.5},
@@ -49,9 +63,9 @@ var STAGES=[
 var RIVALS=STAGES,NST=STAGES.length;
 var TRACKN={yj:'陽金公路',yd:'仰德大道',bl:'巴拉卡公路'},ROUTE={yj:'小油坑 → 金山',yd:'陽明山 → 士林',bl:'陽金路口 → 北新莊'},CHN=['第一章','第二章','第三章'],CHT=['yj','yd','bl'];
 var rivPick=[];
-function randCar(not1,not2){var a=[];for(var k=0;k<CARS.length;k++)if(k!==not1&&k!==not2)a.push(k);return a[Math.floor(Math.random()*a.length)];}
+function randCar(not1,not2){var a=[];for(var k=0;k<CARS.length;k++)if(k!==not1&&k!==not2&&carUnlocked(k))a.push(k);return a[Math.floor(Math.random()*a.length)];}
 function rivUsed(i){var b=i-i%3,u=[selCar];for(var j=b;j<b+3;j++)if(j!==i&&rivPick[j]!==undefined)u.push(rivPick[j]);return u;}
-function randCarX(ex,prev){var a=[],k;for(k=0;k<CARS.length;k++)if(ex.indexOf(k)<0&&k!==prev)a.push(k);if(!a.length)for(k=0;k<CARS.length;k++)if(ex.indexOf(k)<0)a.push(k);if(!a.length)return randCar(selCar);return a[Math.floor(Math.random()*a.length)];}
+function randCarX(ex,prev){var a=[],k;for(k=0;k<CARS.length;k++)if(ex.indexOf(k)<0&&k!==prev&&carUnlocked(k))a.push(k);if(!a.length)for(k=0;k<CARS.length;k++)if(ex.indexOf(k)<0&&carUnlocked(k))a.push(k);if(!a.length)return randCar(selCar);return a[Math.floor(Math.random()*a.length)];}
 function rivCar(i){var r=rivPick[i],u=rivUsed(i);if(r===undefined||u.indexOf(r)>=0){r=randCarX(u,r);rivPick[i]=r;}return r;}
 function rerollRival(i){rivPick[i]=randCarX(rivUsed(i),rivPick[i]);}
 // v11a：對手強度＝關卡數值×難度倍率（grip＝彎道速度上限、vmax＝極速、acc＝加速）；一般模式也比 v10c.1 快一點

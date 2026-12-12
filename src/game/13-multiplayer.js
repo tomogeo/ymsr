@@ -229,7 +229,7 @@ function mpHostGo(){if(!MP.connected||MPA)return;var inMs=4500,goPerf=mpNow()+in
   var send=function(){var rem=Math.max(1000,Math.round(goPerf-mpNow()));mpSend({t:'go',g:g,in:rem,tr:MP.cfg.tr,n:MP.cfg.n?1:0});};
   send();setTimeout(send,300);setTimeout(send,700);mpBegin(goPerf);}
 function mpSetCfg(tr,n){if(MP.role!=='host')return;var c={tr:tr||MP.cfg.tr,n:n===undefined?MP.cfg.n:!!n};if(c.tr===MP.cfg.tr&&c.n===MP.cfg.n)return;mpApplyCfg(c.tr,c.n);mpSend({t:'cfg',tr:MP.cfg.tr,n:MP.cfg.n?1:0});mpLobbyRefresh();}
-function mpPickCar(){if(MP.rdy)return;garageHookSet={idx:MP.car,cb:function(i){garageHookSet=null;if(i>=0&&i!==MP.car){MP.car=i;mpSend({t:'car',car:i});}
+function mpPickCar(){if(MP.rdy)return;garageHookSet={idx:MP.car,cb:function(i){garageHookSet=null;if(i>=0&&i!==MP.car&&carUnlocked(i)){MP.car=i;mpSend({t:'car',car:i});}
     if(MP.pendingInitial){var n=MP.pendingInitial;MP.pendingInitial='';mpGoInitial(n);return;}mpLobbyShow();}};show('mp',false);MP.ui='gar';openGarage();}
 function mpGoInitial(note){var host=MP.role==='host';
   if(host&&(MP.peer||MP.mq)){MP.connected=false;MP.lost=false;MP.reconn=false;MP.gsid='';MP.rdy=false;MP.rRdy=false;MP.rCar=-1;MP.rttD=MP.rttM=0;MP.rS=null;MP.lq={st:-1,hi:-1,ping:-1,pong:-1};MP.seen={};MP.seenL=[];
@@ -266,7 +266,7 @@ function mpRestorePause(){$('pRetry').classList.remove('hide');$('pMenu').textCo
 function mpBegin(goPerf){mpHide();show('garage',false);garageHookSet=null;MP.pendingInitial='';MPA=true;MP.goPerf=goPerf;
   if(pCar)scene.remove(pCar);if(rCar)scene.remove(rCar);show('title',false);if(A.car)A.car.visible=false;if(A.rcar)A.rcar.visible=false;setFade(0);
   if(useTrack(MP.cfg.tr))attractReset(14);curCh=Math.max(0,CHT.indexOf(MP.cfg.tr));
-  var host=MP.role==='host',c=CARS[MP.car],rc=CARS[MP.rCar>=0?MP.rCar:(MP.car+1)%CARS.length];mpMus=MP.cfg.tr==='yd'||MP.cfg.tr==='bl'?5:2;
+  var host=MP.role==='host',c=CARS[MP.car],rc=CARS[MP.rCar>=0?MP.rCar:(function(){var k=(MP.car+1)%CARS.length;while(!carUnlocked(k))k=(k+1)%CARS.length;return k;})()];mpMus=MP.cfg.tr==='yd'||MP.cfg.tr==='bl'?5:2;
   pCar=makeCar(c);rCar=makeCar(rc);
   pl={s:14,d:host?-1.7:1.7,v:0,a:0,steer:0,drift:false,dir:0,charge:0,thr:0,bt:0,brk:0,da:DA0,dbs:0,vrec:0,boost:0,slip:0,c:c,fin:false,db:0,dist:0,scrape:0,wa:0,ax:0,ay:0,sus:newSus()};
   rv={s:14,d:host?1.7:-1.7,v:0,a:0,wa:0,c:rc,fin:false,dv:0,dist:0,slip:0,sus:newSus()};snapPrev();accT=0;camInit=false;

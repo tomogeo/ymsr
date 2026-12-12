@@ -40,7 +40,8 @@ function garageInit(){
 }
 function garageQuality(){if(gKey)gKey.castShadow=save.quality!=='low'&&renderer.shadowMap.enabled;}
 function garageCar(i){
-  if(!gCars[i]||gCars[i]._q!==save.quality){if(gCars[i])gScene.remove(gCars[i]);var g=makeCar(CARS[i],gScene);g._q=save.quality;g.position.y=.07;
+  var lk=!carUnlocked(i);   // v14：未解鎖＝黑色剪影
+  if(!gCars[i]||gCars[i]._q!==save.quality||gCars[i]._lk!==lk){if(gCars[i])gScene.remove(gCars[i]);var g=makeCar(CARS[i],gScene,lk);g._q=save.quality;g._lk=lk;g.position.y=.07;
     g.userData.hg.concat(g.userData.tg).forEach(function(s){s.visible=false;});g.userData.tail.color.setRGB(.95,.025,.02);gCars[i]=g;}
   return gCars[i];}
 function garageLayout(){
@@ -53,11 +54,13 @@ function garageLayout(){
 function garageFill(){
   var c=CARS[gIdx];
   $('gCode').textContent=c.name;$('gSub').textContent=c.sub;$('gDesc').textContent=c.desc;
-  $('gDot').style.background='#'+('00000'+c.color.toString(16)).slice(-6);
+  $('gDot').style.background=carUnlocked(gIdx)?'#'+('00000'+c.color.toString(16)).slice(-6):'#444';
   $('gCnt').textContent=(gIdx+1)+' / '+CARS.length;
   var ds='';for(var i=0;i<CARS.length;i++)ds+='<i'+(i===gIdx?' class="on"':'')+'></i>';$('gDots').innerHTML=ds;
   var mp=function(v,a,b){return Math.round(35+(v-a)/(b-a)*65);};
-  var vals=[mp(c.vmax,45,53),mp(c.acc,9.5,11.5),mp(c.grip,13.5,16.5)];
+  var lk=!carUnlocked(gIdx),vals=statPct(c);
+  $('gBars').classList.toggle('hide',lk);$('gLock').classList.toggle('hide',!lk);$('gLockT').textContent=c.lock||'';
+  $('gOk').disabled=lk;$('gOk').textContent=lk?'未解鎖':'確定';
   ['gB0','gB1','gB2'].forEach(function(id,k){var el=$(id);el.style.transition='none';el.style.width='0%';void el.offsetWidth;el.style.transition='width .7s cubic-bezier(.2,.8,.2,1) '+(k*.08+.1)+'s';el.style.width=vals[k]+'%';});
   var pn=$('gPanel');pn.classList.remove('pop');void pn.offsetWidth;pn.classList.add('pop');}
 function garageSet(i,dir){i=(i+CARS.length)%CARS.length;if(i===gIdx)return;gPrev=gIdx;gIdx=i;gTrans=0;gDir=dir||1;garageCar(gIdx);garageFill();}
@@ -66,6 +69,7 @@ function openGarage(){
   state='garage';show('menu',false);show('garage',true);garageCar(gIdx);garageFill();garageLayout();}
 function closeGarage(ok){
   if(state!=='garage')return;
+  if(ok&&!carUnlocked(gIdx)){var t=$('gLock');t.style.transition='none';t.style.background='rgba(120,20,10,.85)';void t.offsetWidth;t.style.transition='background .6s';t.style.background='';return;}   // v14：未解鎖的車不能選
   if(garageHookSet){var gh=garageHookSet;garageHookSet=null;state='menu';show('garage',false);gh.cb(ok?gIdx:-1);return;}
   if(ok){selCar=gIdx;save.car=selCar;persist();}
   state='menu';show('garage',false);openPage('main');}
@@ -75,7 +79,7 @@ function garageFrame(dt){
   var e=1-Math.pow(1-gTrans,3);
   for(var i=0;i<gCars.length;i++){var g=gCars[i];if(!g)continue;
     var vis=(i===gIdx)||(i===gPrev&&gTrans<1);g.visible=vis;if(!vis)continue;
-    g.rotation.y=gRot;
+    g.rotation.y=gRot;var gu=g.userData;if(gu.wing){gu.wh=.5+.5*Math.sin(gRot*.9+1.2);wingSet(g);}
     if(i===gIdx){g.position.x=(1-e)*gDir*4;g.position.z=0;var sc=.86+.14*e;g.scale.set(sc,sc,sc);}
     else{g.position.x=-e*gDir*4;var s2=1-.3*e;g.scale.set(s2,s2,s2);}}
   renderer.render(gScene,gCam);}
