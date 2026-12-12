@@ -3,7 +3,7 @@
    更外面用「世界座標高度場」（每 300 m 一塊），兩者在 17.5 m 處取同一個高度接起來 → 沒有接縫、髮夾彎也不會折疊。
    看不到的區塊：靠正確的包圍球交給視錐裁切（陰影也一樣），再加距離裁切。 */
 var V10_STATS=null;
-function sceneryYJ(G){
+function* sceneryYJ(G){   // v13.3：generator（見 sceneryBL）
   var i,j,k,s,q,minY=PY[N-1],minB=minY-14.5,cx=(PX[0]+PX[N-1])/2,cz=(PZ[0]+PZ[N-1])/2;
   var BRm=(BR0+BR1)/2,iBR=Math.round(BRm/DS),iB0=Math.floor(BR0/DS)-1,iB1=Math.ceil(BR1/DS)+1,S8=marks[2].s,MC=marks[1].s;
   function onBr(i){return i>=iB0&&i<=iB1;}
@@ -96,10 +96,10 @@ function sceneryYJ(G){
   var TS_=300,GS=7.5,NC=TS_/GS,MAR=380;x0=Math.floor((x0-MAR)/TS_)*TS_;z0=Math.floor((z0-MAR)/TS_)*TS_;x1+=MAR;z1+=MAR;
   // 全域高度場：先算整張，再把離路 24 m 以外的地方平滑幾次（自然山坡），最後切成 300 m 一塊
   var GX=Math.ceil((x1-x0)/TS_)*NC+1,GZ=Math.ceil((z1-z0)/TS_)*NC+1,GH=new Float32Array(GX*GZ),GD=new Float32Array(GX*GZ),GJ=new Int32Array(GX*GZ),GU=new Uint8Array(GX*GZ);
-  for(var tzz=z0;tzz<z1;tzz+=TS_)for(var txx=x0;txx<x1;txx+=TS_){var ccx0=txx+TS_/2,ccz0=tzz+TS_/2,cl=sub3(rowsNear(ccx0,ccz0,TS_*.71+MAR+60));if(!cl.length)continue;
+  yield .15;for(var tzz=z0;tzz<z1;tzz+=TS_)for(var txx=x0;txx<x1;txx+=TS_){yield .15+.25*(tzz-z0)/(z1-z0);var ccx0=txx+TS_/2,ccz0=tzz+TS_/2,cl=sub3(rowsNear(ccx0,ccz0,TS_*.71+MAR+60));if(!cl.length)continue;
     var c0=Math.round((txx-x0)/GS),r0z=Math.round((tzz-z0)/GS);for(var a=0;a<=NC;a++)for(var b=0;b<=NC;b++){var gi=(r0z+a)*GX+(c0+b);if(r0z+a>=GZ||c0+b>=GX||GU[gi])continue;var px=x0+(c0+b)*GS,pz=z0+(r0z+a)*GS;
       GH[gi]=Ht(px,pz,cl);GD[gi]=HD;GJ[gi]=HJ;GU[gi]=1;}}
-  for(var it=0;it<3;it++){var GH2=GH.slice();for(var gz=1;gz<GZ-1;gz++)for(var gx=1;gx<GX-1;gx++){var gi2=gz*GX+gx;if(!GU[gi2]||GD[gi2]<24)continue;
+  for(var it=0;it<3;it++){yield .4+.02*it;var GH2=GH.slice();for(var gz=1;gz<GZ-1;gz++)for(var gx=1;gx<GX-1;gx++){var gi2=gz*GX+gx;if(!GU[gi2]||GD[gi2]<24)continue;
       var w=Math.min(1,(GD[gi2]-24)/30),av=(GH[gi2-1]+GH[gi2+1]+GH[gi2-GX]+GH[gi2+GX]+GH[gi2-GX-1]+GH[gi2-GX+1]+GH[gi2+GX-1]+GH[gi2+GX+1]+GH[gi2]*2)/10;GH2[gi2]=Math.max(minB,GH[gi2]*(1-w)+av*w);}GH=GH2;}
   // 地表高度（與實際網格一致）：17.5 m 內＝斷面網格；外面＝平滑後的高度場（雙線性）
   function gridY(x,z){var fx=(x-x0)/GS,fz=(z-z0)/GS,c=Math.floor(fx),r=Math.floor(fz);if(c<0||r<0||c>=GX-1||r>=GZ-1)return H(x,z);fx-=c;fz-=r;var k=r*GX+c;
@@ -116,7 +116,7 @@ function sceneryYJ(G){
   // v10c 修正：植物高度取「實際畫出來的地表」（路旁斷面網格依欄位線性內插、外面用高度場）→ 不再浮空
   var _gq={};function colY(i,sd,lat0,c){var L=lat0+LST[c]*stripSc(i,sd,lat0);if(c===0)return isUp(i,sd)?PY[i]+.15:PY[i]-.08;P(i,sd*L,0,_gq);if(c===LST.length-1)return H(_gq.x,_gq.z);return own(i,sd*L);}
   function gY(i,sd,lat,x,z){var up=isUp(i,sd),lat0=up?6.25:5.62,sc=stripSc(i,sd,lat0);if(lat>lat0+LST[LST.length-1]*sc||onBr(i)){H(x,z);var j=HJ,lt=latOf(j,x,z),sj=lt<0?-1:1,alj=Math.abs(lt),l0j=isUp(j,sj)?6.25:5.62;if(j!==i&&HD<17.5&&!onBr(j)&&alj<=l0j+LST[LST.length-1]*stripSc(j,sj,l0j))return gY(j,sj,alj,x,z);return gridY(x,z);}var o=(lat-lat0)/sc,c=0;while(c<LST.length-2&&LST[c+1]<o)c++;var f=Math.max(0,Math.min(1,(o-LST[c])/(LST[c+1]-LST[c])));return colY(i,sd,lat0,c)*(1-f)+colY(i,sd,lat0,c+1)*f;}
-  for(var r0=0;r0<N-1;r0+=CHR){var r1=Math.min(N-1,r0+CHR),Gc=new THREE.Group(),rows=[],rowsB=[];for(i=r0;i<=r1;i++){rows.push(i);}
+  yield .46;for(var r0=0;r0<N-1;r0+=CHR){yield .46+.3*r0/N;var r1=Math.min(N-1,r0+CHR),Gc=new THREE.Group(),rows=[],rowsB=[];for(i=r0;i<=r1;i++){rows.push(i);}
     // 包圍球
     var bx=0,bz=0,by=0;rows.forEach(function(i){bx+=PX[i];bz+=PZ[i];by+=PY[i];});bx/=rows.length;bz/=rows.length;by/=rows.length;var rad=0;rows.forEach(function(i){rad=Math.max(rad,Math.hypot(PX[i]-bx,PZ[i]-bz));});
     var sph=new THREE.Sphere(new THREE.Vector3(bx,by,bz),rad+70);
@@ -166,7 +166,7 @@ function sceneryYJ(G){
   function nearRoad(x,z,i0,rad){var c=rowsNear(x,z,rad+CS);for(var q=0;q<c.length;q++){var j=c[q];if(Math.abs(j-i0)<3)continue;if(Math.hypot(x-PX[j],z-PZ[j])<rad)return true;}return false;}
 
   // ================= 世界高度場（每塊 300 m，格距 7.5 m） =================
-  for(var tx=x0;tx<x1;tx+=TS_)for(var tz=z0;tz<z1;tz+=TS_){var ccx=tx+TS_/2,ccz=tz+TS_/2,cands=rowsNear(ccx,ccz,TS_*.71+MAR);if(!cands.length)continue;
+  yield .76;for(var tx=x0;tx<x1;tx+=TS_)for(var tz=z0;tz<z1;tz+=TS_){yield .76+.14*(tx-x0)/(x1-x0);var ccx=tx+TS_/2,ccz=tz+TS_/2,cands=rowsNear(ccx,ccz,TS_*.71+MAR);if(!cands.length)continue;
     var dmin=1e9;cands.forEach(function(j){dmin=Math.min(dmin,Math.hypot(ccx-PX[j],ccz-PZ[j]));});if(dmin>MAR+TS_*.5)continue;
     var n1=NC+1,pos=new Float32Array(n1*n1*3),uv=new Float32Array(n1*n1*2),col=new Float32Array(n1*n1*3),blA=new Float32Array(n1*n1),idx=[],o={},DN=new Float32Array(n1*n1);
     var cb0=Math.round((tx-x0)/GS),cr0=Math.round((tz-z0)/GS);

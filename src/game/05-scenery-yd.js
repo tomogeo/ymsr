@@ -109,7 +109,7 @@ function geoSpeedCam(){var gr=function(){return [lin(.6),lin(.62),lin(.63)];},dk
   return v10merge([{g:v10cyl(.1,.13,5.8,2.9,7),col:gr},{g:arm,col:gr},{g:new THREE.BoxGeometry(.5,.45,.9).translate(0,5.25,-1.35),col:wh},{g:new THREE.BoxGeometry(.3,.3,.06).translate(0,5.25,-1.82),col:dk},
     {g:new THREE.BoxGeometry(.32,.5,.3).translate(0,4.55,-1.2),col:dk},{g:new THREE.BoxGeometry(.7,.9,.08).translate(0,3.4,.0),col:wh}]);}
 
-function sceneryYD(G){
+function* sceneryYD(G){   // v13.3：generator（見 sceneryBL）
   var t=CT,hf=t.hf,F=t.far,i,j,k,s,q,a,b;var T0=performance.now();
   var cx=(PX[0]+PX[N-1])/2,cz=(PZ[0]+PZ[N-1])/2,minY=PY[N-1];
   var seed=0;function rnd(){return v10hash(++seed*.917+.31);}
@@ -202,7 +202,8 @@ function sceneryYD(G){
     var i1=Math.round(6650/DS),sd1=own0(i1,30)<own0(i1,-30)?1:-1;P(i1,sd1*9,0,q3);occSet(q3.x,q3.z,14,8,TH[i1]);P(Math.round(6680/DS),sd1*38,0,q3);occSet(q3.x,q3.z,74,22,TH[i1]);})();
   // --- 一般民宅：越往山下越密 ---
   function dens(s){return s<1550?.05:s<1650?.15:s<2650?.22:s<4100?.12:s<4650?.55:s<5800?.3:s<TOWN?.5:.85;}
-  for(s=60;s<L-30;s+=9+rnd()*7){var i0=Math.round(s/DS);if(Math.abs(s-1958)<60)continue;
+  var yc=0;
+  for(s=60;s<L-30;s+=9+rnd()*7){if((++yc&63)===0)yield .1+.1*s/L;var i0=Math.round(s/DS);if(Math.abs(s-1958)<60)continue;
     for(var sdh=-1;sdh<=1;sdh+=2){if(rnd()>dens(s))continue;var town=s>TOWN,w=town?7+rnd()*6:8+rnd()*6,d=town?10+rnd()*6:8+rnd()*5,fl=town?3+Math.floor(rnd()*3):(s>4100?2+Math.floor(rnd()*3):1+Math.floor(rnd()*3));
       var lat=sdh*((town?9.8:10.2+rnd()*5)+d/2);P(i0,lat,0,q3);if(nearRoad(q3.x,q3.z,i0,d/2+7))continue;if(occ(q3.x,q3.z))continue;var rot=TH[i0]+(rnd()-.5)*.12;
       BLD.push({x:q3.x,z:q3.z,w:w,d:d,fl:fl,rot:rot,i:i0,sd:sdh,lat:lat,town:town});occSet(q3.x,q3.z,w+2,d+2,rot);
@@ -228,7 +229,7 @@ function sceneryYD(G){
     var pd=FLAT.length?inPad(x,z,1):null;if(pd){if(pd.lawn){tr=.78;tg=1.12;tb=.62;}else if(pd.paved){tr=tg=tb=.62;}}
     o.r=lin(Math.min(1.25,tr)*.86);o.g=lin(Math.min(1.25,tg)*.86);o.b=lin(Math.min(1.25,tb)*.86);}
 
-  var T05=performance.now();
+  yield .2;var T05=performance.now();
   // ================= 外圍高度場（7.5 m，對齊區域地形 30 m 格點；每塊 300 m） =================
   var TS_=300,GS=7.5,NC=TS_/GS,MAR=185,TMAX=MAR+TS_*.71;
   var x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(i=0;i<N;i++){x0=Math.min(x0,PX[i]);x1=Math.max(x1,PX[i]);z0=Math.min(z0,PZ[i]);z1=Math.max(z1,PZ[i]);}
@@ -236,12 +237,12 @@ function sceneryYD(G){
   var TX=Math.ceil((x1-x0)/TS_),TZ=Math.ceil((z1-z0)/TS_),GX=TX*NC+1,GZ=TZ*NC+1,GH=new Float32Array(GX*GZ),GD=new Float32Array(GX*GZ),GJ=new Int32Array(GX*GZ),GU=new Uint8Array(GX*GZ),TCOV=new Uint8Array(TX*TZ);
   function hfD(x,z){var fx=clamp((x-hf.x0)/hf.G,0,hf.nx-1.001),fz=clamp((z-hf.z0)/hf.G,0,hf.nz-1.001),c=fx|0,r=fz|0;fx-=c;fz-=r;var D=hf.D,nx=hf.nx;
     return Math.min(D[r*nx+c],D[r*nx+c+1],D[(r+1)*nx+c],D[(r+1)*nx+c+1]);}
-  for(var tzi=0;tzi<TZ;tzi++)for(var txi=0;txi<TX;txi++){var txx=x0+txi*TS_,tzz=z0+tzi*TS_,ccx0=txx+TS_/2,ccz0=tzz+TS_/2;
+  for(var tzi=0;tzi<TZ;tzi++)for(var txi=0;txi<TX;txi++){yield .2+.2*(tzi*TX+txi)/(TX*TZ);var txx=x0+txi*TS_,tzz=z0+tzi*TS_,ccx0=txx+TS_/2,ccz0=tzz+TS_/2;
     var cr=rowsNear(ccx0,ccz0,TMAX+40),dmin=1e9;for(q=0;q<cr.length;q+=2){var dq=Math.hypot(ccx0-PX[cr[q]],ccz0-PZ[cr[q]]);if(dq<dmin)dmin=dq;}if(dmin>TMAX)continue;TCOV[tzi*TX+txi]=1;
     var cl=sub4(rowsNear(ccx0,ccz0,TS_*.71+200)),c0=txi*NC,r0z=tzi*NC;
     for(a=0;a<=NC;a++)for(b=0;b<=NC;b++){var gi=(r0z+a)*GX+(c0+b);if(GU[gi])continue;var px=x0+(c0+b)*GS,pz=z0+(r0z+a)*GS;
       if(hfD(px,pz)>205){GH[gi]=hb(px,pz);GD[gi]=999;GJ[gi]=-1;}else{GH[gi]=Ht(px,pz,cl);GD[gi]=HD;GJ[gi]=HJ;}GU[gi]=1;}}
-  for(var it=0;it<3;it++){var GH2=GH.slice();for(var gz=1;gz<GZ-1;gz++)for(var gx=1;gx<GX-1;gx++){var gi2=gz*GX+gx;if(!GU[gi2]||GD[gi2]<24||GD[gi2]>175)continue;
+  for(var it=0;it<3;it++){yield .4+.02*it;var GH2=GH.slice();for(var gz=1;gz<GZ-1;gz++)for(var gx=1;gx<GX-1;gx++){var gi2=gz*GX+gx;if(!GU[gi2]||GD[gi2]<24||GD[gi2]>175)continue;
       if(!GU[gi2-1]||!GU[gi2+1]||!GU[gi2-GX]||!GU[gi2+GX]||!GU[gi2-GX-1]||!GU[gi2-GX+1]||!GU[gi2+GX-1]||!GU[gi2+GX+1])continue;
       var w=Math.min(1,(GD[gi2]-24)/30)*(1-smoothstep(120,175,GD[gi2])),av=(GH[gi2-1]+GH[gi2+1]+GH[gi2-GX]+GH[gi2+GX]+GH[gi2-GX-1]+GH[gi2-GX+1]+GH[gi2+GX-1]+GH[gi2+GX+1]+GH[gi2]*2)/10;
       if(FLAT.length&&inPad(x0+gx*GS,z0+gz*GS,4))w=0;GH2[gi2]=GH[gi2]*(1-w)+av*w;}GH=GH2;}
@@ -255,7 +256,7 @@ function sceneryYD(G){
     var o=(lat-lat0)/sc,c=0;while(c<CLST.length-2&&CLST[c+1]<o)c++;var f=Math.max(0,Math.min(1,(o-CLST[c])/(CLST[c+1]-CLST[c])));return colY(i,sd,lat0,sc,c)*(1-f)+colY(i,sd,lat0,sc,c+1)*f;}
   function surfY(x,z){nearest(x,z);if(HD<17.5){var j=HJ,lt=latOf(j,x,z),sd=lt<0?-1:1,al=Math.abs(lt);if(al<=outLat(j,sd)){var th=TH[j],u=(x-PX[j])*Math.cos(th)+(z-PZ[j])*Math.sin(th),j2=clamp(j+(u>=0?1:-1),0,N-1),w=Math.min(1,Math.abs(u)/DS);
       var y1=gY(j,sd,al,x,z),lt2=latOf(j2,x,z);if(w<.02||(lt2<0?-1:1)!==sd)return y1;return y1*(1-w)+gY(j2,sd,Math.abs(lt2),x,z)*w;}}return gridY(x,z);}
-  var T1=performance.now();
+  yield .46;var T1=performance.now();
 
   // ================= 沿路區塊 =================
   function geoFor(base,sph){var g2=new THREE.BufferGeometry();for(var a in base.attributes)g2.setAttribute(a,base.attributes[a]);if(base.index)g2.setIndex(base.index);g2.boundingSphere=sph.clone();g2.boundingBox=null;return g2;}
@@ -290,7 +291,7 @@ function sceneryYD(G){
     if(!B.town&&r<.5){var ad2=-B.sd;K.box(B.x+ad2*(-sn)*(B.d/2+.25),base+2.2,B.z+ad2*c*(B.d/2+.25),.9,.5,.5,B.rot,KIT0.lc('#e8e8e4'),0,null,5,base);}   // 冷氣室外機
     if(B.town||shop){var ad3=-B.sd;K.box(B.x+ad3*(-sn)*(B.d/2+.9),base+2.9,B.z+ad3*c*(B.d/2+.9),B.w,.12,1.8,B.rot,KIT0.lc(r<.3?'#6f8a6e':'#8c7f70'),0,null,5,base);}   // 騎樓遮雨棚
     ALL.bld++;return true;}
-  for(var r0=0;r0<N-1;r0+=CHR){var r1=Math.min(N-1,r0+CHR),Gc=new THREE.Group(),rows=[];for(i=r0;i<=r1;i++)rows.push(i);var ci=r0/CHR;
+  for(var r0=0;r0<N-1;r0+=CHR){yield .46+.3*r0/N;var r1=Math.min(N-1,r0+CHR),Gc=new THREE.Group(),rows=[];for(i=r0;i<=r1;i++)rows.push(i);var ci=r0/CHR;
     var bx=0,bz=0,by=0;rows.forEach(function(i){bx+=PX[i];bz+=PZ[i];by+=PY[i];});bx/=rows.length;bz/=rows.length;by/=rows.length;var rad=0;rows.forEach(function(i){rad=Math.max(rad,Math.hypot(PX[i]-bx,PZ[i]-bz));});
     var sph=new THREE.Sphere(new THREE.Vector3(bx,by,bz),rad+70);
     // 路面
@@ -353,11 +354,11 @@ function sceneryYD(G){
     var cast=[TB,TC,TS,TK,TF,posts,dl,tpl,LPm,CAMm].concat(Gc.children.filter(function(o){return o.isMesh&&(o.material===railMat||o.material===wallM2);}));if(Gb.children[0])cast.push(Gb.children[0]);
     Gc.userData={veg:Gv,grass:Gg,near:Gn,bld:Gb,glow:GLW,sph:sph,cast:cast};
     G.add(Gc);CHUNKS.push(Gc);}
-  var T2=performance.now();
+  yield .76;var T2=performance.now();
 
   // ================= 外圍高度場網格（每塊 300 m）＋遠景片狀樹林 =================
   var n1=NC+1;
-  for(var tzi2=0;tzi2<TZ;tzi2++)for(var txi2=0;txi2<TX;txi2++){if(!TCOV[tzi2*TX+txi2])continue;var tx=x0+txi2*TS_,tz=z0+tzi2*TS_;
+  for(var tzi2=0;tzi2<TZ;tzi2++)for(var txi2=0;txi2<TX;txi2++){if(!TCOV[tzi2*TX+txi2])continue;yield .76+.14*(tzi2*TX+txi2)/(TX*TZ);var tx=x0+txi2*TS_,tz=z0+tzi2*TS_;
     var pos=new Float32Array(n1*n1*3),uv=new Float32Array(n1*n1*2),col=new Float32Array(n1*n1*3),blA=new Float32Array(n1*n1),idx=[],o={},DN=new Float32Array(n1*n1);
     var cb0=txi2*NC,cr0=tzi2*NC;
     for(a=0;a<n1;a++)for(b=0;b<n1;b++){var gi3=(cr0+a)*GX+(cb0+b),px=tx+b*GS,pz=tz+a*GS,kk2=a*n1+b,hh=GH[gi3],dn2=GD[gi3],jn=GJ[gi3];DN[kk2]=dn2;
@@ -392,7 +393,7 @@ function sceneryYD(G){
       var cedar=v10hash(kq*5.3)<.4,hh=(cedar?11:9)+v10hash(kq*7.7)*8,vv=.62+v10hash(kq*3.1)*.35;dummy.position.set(fx,h0-.8,fz);dummy.rotation.set(0,0,0);dummy.scale.set((cedar?-1:1)*hh*(cedar?.75:1.15),hh,hh);dummy.updateMatrix();
       RBB.setMatrixAt(RBB.count,dummy.matrix);tmpC.setRGB(vv*.9,vv,vv*.88);RBB.setColorAt(RBB.count++,tmpC);}
     RBB.instanceMatrix.needsUpdate=true;G.add(RBB);})();
-  var T3=performance.now();
+  yield .9;var T3=performance.now();
 
   // ================= 地標與特色景物（合併成少數網格） =================
   var LM=new THREE.Group();G.add(LM);var LK=v10cKit(),lc=LK.lc,LMP=[],LMSIGN=[];
@@ -529,7 +530,7 @@ function sceneryYD(G){
   var townArr=[];BLD.forEach(function(B,n){if(v10hash(n*1.7)<.6){townArr.push(B.x,PY[B.i]+1.5+B.fl*1.4,B.z);}});var townGlow=points(townArr,7,0xffcf8a,false,G);
 
   v10bake(LM);v10cSweep(G,'yd');
-  var T4=performance.now();
+  yield .95;var T4=performance.now();
   // ---- 台北盆地（遠景：城市、101 型高塔、遠山）。整組以相機為中心等比縮小（看起來一樣大、不會超出視距），不寫深度、最先畫 ----
   var CITY=new THREE.Group();G.add(CITY);var OF={fog:false,depthTest:false,depthWrite:false};
   function ofm(M,o){var m=new M(Object.assign({},OF,o||{}));return m;}
@@ -593,12 +594,26 @@ function sceneryYD(G){
 
 /* ---------- v9：切換賽道（場景群組各建一次，之後只切換顯示） ---------- */
 var BUILDMS={},SCN={},curScn=null,steam=[],cx=0,cz=0,minY=0,ENDX=1,ENDZ=0,HARD=null,skyReady=false;
-function useTrack(id){var t=getTrack(id);if(CT===t&&curScn&&SCN[id])return false;setTrackData(t);
-  if(!SCN[id]){var G=new THREE.Group();G.name='track_'+id;scene.add(G);var tb0=performance.now(),S=(id==='bl'?sceneryBL(G):id==='yd'?sceneryYD(G):sceneryYJ(G));S.G=G;BUILDMS[id]=Math.round(performance.now()-tb0);
+// v13.3：蓋賽道改成 generator：讀取畫面一段一段做（ensureTrack 每幀做 ~14 ms），測試和連線用 useTrack 一次做完
+function* trackGen(id){var t=TRS[id];if(!t){yield 0;if(id==='bl'){var gb=mkBLg(),rb;while(!(rb=gb.next()).done)yield .1*rb.value;t=TRS.bl=rb.value;}else t=getTrack(id);yield .1;}if(CT===t&&curScn&&SCN[id])return false;setTrackData(t);
+  if(!SCN[id]){var G=new THREE.Group();G.name='track_'+id;G.visible=false;scene.add(G);var tb0=performance.now(),g2=(id==='bl'?sceneryBL(G):id==='yd'?sceneryYD(G):sceneryYJ(G)),r;
+    while(!(r=g2.next()).done)yield r.value;var S=r.value;S.G=G;BUILDMS[id]=Math.round(performance.now()-tb0);
     var H=new Uint8Array(N);for(var hi=0;hi<N;hi++){var hj=Math.min(N-1,hi+6);H[hi]=(hj>hi&&Math.abs(TH[hj]-TH[hi])/((hj-hi)*DS)>0.0095)?1:0;}S.HARD=H;SCN[id]=S;if(S.quality)S.quality(save.quality);}
   for(var k in SCN)SCN[k].G.visible=(k===id);
   if(curScn&&curScn!==SCN[id]&&curScn.leave)curScn.leave();   // v12b-2：離開第三章時還原星空／月亮透明度等
   curScn=SCN[id];steam=curScn.steam;cx=curScn.cx;cz=curScn.cz;minY=curScn.minY;ENDX=curScn.ENDX;ENDZ=curScn.ENDZ;HARD=curScn.HARD;
+  for(k in SCN)if(k!==id)freeTrack(k);   // v13.3：只留目前這條賽道的景物（舊的釋放記憶體；回去時重蓋，固定亂數 → 一模一樣）
   if(skyReady)applySky();return true;}
+function useTrack(id){var g=trackGen(id),r;while(!(r=g.next()).done);return r.value;}
+// v13.3：釋放一條賽道：只丟「這條賽道自己用的」幾何、材質、貼圖（共用的還在別處用就留著）
+function freeTrack(id){var S=SCN[id];if(!S)return;delete SCN[id];if(typeof LD!=='undefined'){delete LD.warm[id];delete LD.warm[id+'_race'];}
+  var keep=new Set(),geo=new Set(),mat=new Set(),tex=new Set();
+  function texOf(m,set){for(var p in m){var v=m[p];if(v&&v.isTexture)set.add(v);}if(m.uniforms)for(var u in m.uniforms){var w=m.uniforms[u]&&m.uniforms[u].value;if(w&&w.isTexture)set.add(w);}}
+  function walk(o,fn,skip){if(o===skip)return;fn(o);for(var i=0;i<o.children.length;i++)walk(o.children[i],fn,skip);}
+  walk(scene,function(o){if(o.geometry)keep.add(o.geometry);[].concat(o.material||[]).forEach(function(m){keep.add(m);texOf(m,keep);});},S.G);
+  scene.remove(S.G);
+  walk(S.G,function(o){if(o.isInstancedMesh)o.dispose();if(o.geometry)geo.add(o.geometry);[].concat(o.material||[]).forEach(function(m){mat.add(m);texOf(m,tex);});});
+  geo.forEach(function(g){if(!keep.has(g))g.dispose();});mat.forEach(function(m){if(!keep.has(m))m.dispose();});tex.forEach(function(t){if(!keep.has(t))t.dispose();});
+  S.G=null;}
 useTrack('yj');
 

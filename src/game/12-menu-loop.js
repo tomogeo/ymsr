@@ -14,18 +14,22 @@ function syncTrack(){var tr=STAGES[selRiv].tr;if(LD.busy){LD.again=true;return;}
   if(!SCN[tr]){ensureTrack(tr,function(){if(A.mode==='shots')startShot('A');});return;}
   if(useTrack(tr)){attractReset(14);if(A.mode==='shots')startShot('A');}}
 // v13.2：第一次進某條賽道要蓋景物（會停住一下）→ 先跳讀取畫面＋進度條，蓋完再把整個場景預先編譯，開賽才不會頓
-var LD={busy:false,again:false,warm:{}};
+var LD={busy:false,again:false,warm:{},step:null};
 function ldSet(p,t){$('ldI').style.width=Math.round(p*100)+'%';if(t)$('ldS').textContent=t;}
 function nextPaint(f){requestAnimationFrame(function(){requestAnimationFrame(f);});}   // 等兩幀，確定讀取畫面已經畫上去
 function warmUp(){try{csmScan();renderer.compile(scene,cam);}catch(e){console.warn('預先編譯失敗（不影響遊戲）',e);}}
 function ensureTrack(id,cb){if(SCN[id]){cb();return;}if(LD.busy)return;LD.busy=true;
-  $('ldT').textContent='讀取　'+TRACKN[id];ldSet(.06,'建立景物…');show('ld',true);
-  nextPaint(function(){try{if(useTrack(id))attractReset(14);}catch(e){console.error(e);}
-    if(!SCN[id]){show('ld',false);LD.busy=false;LD.again=false;toast('賽道讀取失敗，請重新整理');return;}
-    ldSet(.55,'準備陰影與材質…');
-    nextPaint(function(){try{csmScan();}catch(e){}ldSet(.75,'預先編譯畫面…');
-      nextPaint(function(){warmUp();LD.warm[id]=1;ldSet(1,'完成');
-        setTimeout(function(){show('ld',false);LD.busy=false;cb();if(LD.again){LD.again=false;syncTrack();}},200);});});});}
+  $('ldT').textContent='讀取　'+TRACKN[id];ldSet(.04,'建立景物…');show('ld',true);$('ld').classList.add('run');
+  nextPaint(function(){var g=trackGen(id),chg=false;
+    // v13.3：每幀只做 ~14 ms（loop 裡呼叫 LD.step），畫面跟進度條一直在動；以前整段一次做完會卡住 1～3 秒
+    LD.step=function(){var t0=performance.now(),r;
+      try{do{r=g.next();if(!r.done&&r.value)ldSet(.04+.66*r.value);}while(!r.done&&performance.now()-t0<14);}catch(e){console.error(e);r={done:true,value:false};}
+      if(!r.done)return;LD.step=null;chg=r.value;if(chg)attractReset(14);
+      if(!SCN[id]){show('ld',false);$('ld').classList.remove('run');LD.busy=false;LD.again=false;toast('賽道讀取失敗，請重新整理');return;}
+      ldSet(.72,'準備陰影與材質…');
+      nextPaint(function(){try{csmScan();}catch(e){}ldSet(.8,'預先編譯畫面…');
+        nextPaint(function(){warmUp();LD.warm[id]=1;ldSet(1,'完成');
+          setTimeout(function(){show('ld',false);$('ld').classList.remove('run');LD.busy=false;AR.last=-1;cb();if(LD.again){LD.again=false;syncTrack();}},200);});});};});}
 function chTabs(){var L2=document.querySelectorAll('[data-ch]');for(var i=0;i<L2.length;i++){var c=+L2[i].dataset.ch;L2[i].classList.toggle('on',c===curCh);L2[i].classList.toggle('lk',!chUnlocked(c));}}
 function setCh(ch,snd){ch=clamp(ch|0,0,2);if(!chUnlocked(ch)){fsMsg('打贏'+TRACKN[CHT[ch-1]]+'三關，就會解鎖'+CHN[ch]+'「'+TRACKN[CHT[ch]]+'」');return;}
   if(ch!==curCh&&snd)uiTick();curCh=ch;save.ch=ch;persist();selRiv=nextStage(ch);syncTrack();buildMenu();}
@@ -153,4 +157,5 @@ function frame(ms,noRender){var t=ms/1000,dt=last<0?1/60:Math.min(.25,Math.max(0
   accT+=dt;var n=0;while(accT>=HSTEP&&n<8){if(stepHook)stepHook(HSTEP);snapPrev();update(HSTEP);accT-=HSTEP;n++;}
   if(accT>=HSTEP)accT=HSTEP*.999;   // 太慢的裝置：丟掉多出來的時間（變慢動作，不會爆衝）
   alphaT=accT/HSTEP;stepsLast=n;if(!noRender)render(dt,t);}
-function loop(ms){arTick(ms);frame(ms);if(AC&&AC.state==='running')SND.schedule(AC.currentTime+.15);requestAnimationFrame(loop);}   // v7：每幀也補排程（計時器被節流時音樂不斷）
+function loop(ms){if(LD.step){LD.step();if(AC&&AC.state==='running')SND.schedule(AC.currentTime+.15);requestAnimationFrame(loop);return;}   // v13.3：讀取中只蓋景物、不跑遊戲畫面（賽道資料已換、景物還沒好）
+  arTick(ms);frame(ms);if(AC&&AC.state==='running')SND.schedule(AC.currentTime+.15);requestAnimationFrame(loop);}   // v7：每幀也補排程（計時器被節流時音樂不斷）

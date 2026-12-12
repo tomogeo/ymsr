@@ -1,5 +1,5 @@
 /* ---------- v12b：第三章 巴拉卡公路 暫用景物（由 sceneryYD 精簡而來：保留路面／路肩／護欄／地形／樹林／芒草／路燈／彎道導標；完整景觀之後再做） ---------- */
-function sceneryBL(G){
+function* sceneryBL(G){   // v13.3：改成 generator，讀取時分很多小段做，畫面不會卡住（yield 的數字＝大約進度 0～1）
   var t=CT,hf=t.hf,F=t.far,M=BL.M,i,j,k,s,q,a,b;var T0=performance.now();
   var cx=(PX[0]+PX[N-1])/2,cz=(PZ[0]+PZ[N-1])/2,minY=PY[N-1];
   var seed=0;function rnd(){return v10hash(++seed*.917+.31);}
@@ -36,6 +36,7 @@ function sceneryBL(G){
     for(r=0;r<nz;r++){var zz2=hz0+r*G0;if(Math.abs(zz2-PEAK.z)>110)continue;for(c=0;c<nx;c++){var xx2=hx0+c*G0,d2=Math.hypot(xx2-PEAK.x,zz2-PEAK.z);if(d2>110)continue;var k4=r*nx+c;Hh[k4]+=(pkL-Hh[k4])*(1-smoothstep(45,110,d2));}}
   })();
 
+  yield .03;
   // ---------- 空間索引（每列） ----------
   var HS={},CS=40;for(i=0;i<N;i++){var kk=Math.floor(PX[i]/CS)+','+Math.floor(PZ[i]/CS);(HS[kk]||(HS[kk]=[])).push(i);}
   function rowsNear(x,z,rad){var out=[],c0=Math.floor(x/CS),c1=Math.floor(z/CS),rr=Math.ceil(rad/CS);
@@ -43,6 +44,7 @@ function sceneryBL(G){
   function latOf(j,x,z){var th=TH[j];return -(x-PX[j])*Math.sin(th)+(z-PZ[j])*Math.cos(th);}
   function nearRoad(x,z,i0,rad){var c=rowsNear(x,z,rad+CS);for(var q=0;q<c.length;q++){var j=c[q];if(Math.abs(j-i0)<3)continue;if(Math.hypot(x-PX[j],z-PZ[j])<rad)return true;}return false;}
   function distRoad(x,z,rad){var c=rowsNear(x,z,rad),d=1e9;for(var q=0;q<c.length;q++){var j=c[q],e=Math.hypot(x-PX[j],z-PZ[j]);if(e<d)d=e;}return d;}
+  yield .05;
   // ---------- 每列兩側的地勢（用 30 m 區域地形判斷上坡／下坡） ----------
   var UP=[new Float32Array(N),new Float32Array(N)];
   (function(){var raw=[new Float32Array(N),new Float32Array(N)];for(i=0;i<N;i++)for(var sd=0;sd<2;sd++){P(i,(sd?1:-1)*45,0,q3);raw[sd][i]=(hb(q3.x,q3.z)-PY[i])/22;}
@@ -53,6 +55,7 @@ function sceneryBL(G){
   var TOWN=1e9;   // 巴拉卡：沒有市區路段
   function sideType(i,sd){var s=i*DS;if(s>TOWN)return 's';return isUp(i,sd)?'g':'r';}
   var RWALL=[],WH=[new Float32Array(N),new Float32Array(N)];
+  yield .07;
   // --- 擋土牆：上坡側（排水溝側）幾段 ---
   (function(){var run=null;for(i=10;i<N-10;i++){var s1=i*DS,want=SIDE[i]!==0&&(s1>1500)&&vnoise(s1/90,SIDE[i]*3.1,77)>.52;if(want&&run&&run.sd===SIDE[i])run.i1=i;else{if(run&&run.i1-run.i0>12)RWALL.push(run);run=want?{sd:SIDE[i],i0:i,i1:i}:null;}}if(run&&run.i1-run.i0>12)RWALL.push(run);RWALL.forEach(function(W,n){W.h=2.2+1.6*v10hash(n*3.7+.2);for(var r=W.i0;r<=W.i1;r++)WH[W.sd>0?1:0][r]=W.h;});})();
   function wallH(i,sd){return WH[sd>0?1:0][i];}
@@ -91,12 +94,14 @@ function sceneryBL(G){
     if(hd<24){var rr=rowsNear(x,z,20),seen=[hj];for(var q=0;q<rr.length;q++){var j=rr[q],ok=true;for(var k2=0;k2<seen.length;k2++)if(Math.abs(j-seen[k2])<20){ok=false;break;}if(!ok)continue;
       var rf=refine(x,z,j);j=rf[0];var d=Math.sqrt(rf[1]);if(d>=17.5)continue;seen.push(j);h=Math.min(h,own(j,latOf(j,x,z))-.3-(17.5-d)*.1);}}
     HJ=hj;HD=hd;return h;}   // v10c 修正：任何一段路的路旁網格範圍內，外圍高度場都壓在網格底下
+  yield .09;
   // 每列兩側斷面網格的外緣（髮夾彎內側不超過曲率半徑的 0.8）
   var OUT=[new Float32Array(N),new Float32Array(N)];
   for(i=0;i<N;i++)for(var sd0=0;sd0<2;sd0++){var lim0=17.5;for(j=Math.max(0,i-10);j<=Math.min(N-1,i+10);j+=2){var c0=T[j];if(Math.abs(c0)>1e-4&&((c0>0)===(sd0===1)))lim0=Math.min(lim0,.8/Math.abs(c0));}OUT[sd0][i]=Math.max(9,lim0);}
   (function(){var t1={};for(var i2=0;i2<N;i2++)for(var e=0;e<2;e++){var sd=e?1:-1;for(var la=7;la<=OUT[e][i2];la+=1){P(i2,sd*la,0,t1);var c=rowsNear(t1.x,t1.z,24),bad=false;for(var q=0;q<c.length;q++){var j=c[q];if(Math.abs(j-i2)<12)continue;if(Math.hypot(t1.x-PX[j],t1.z-PZ[j])<la+.5){bad=true;break;}}if(bad){OUT[e][i2]=Math.max(9,la-1);break;}}}})();   // v10c 修正：兩段路靠近處只延伸到中線
   function outLat(i,sd){return OUT[sd>0?1:0][i];}
 
+  yield .1;
   // ================= 規劃：建築與平台位置（先決定，地形才會整平） =================
   var BLD=[],AMH=[],SHOPS=[],SHELT=[];
   var OCC={};function occK(x,z){return Math.floor(x/6)+','+Math.floor(z/6);}
@@ -126,13 +131,23 @@ function sceneryBL(G){
       G2.push({g:segCyl(a,b,.09,.075,5),col:stem},{g:segCyl(b,d,.075,.06,5),col:stem},{g:segCyl(d,e,.06,.04,5),col:stem});
       [[.68,1.25],[.88,1.1],[1,.95]].forEach(function(f){var q=pt(f[0]),cc=[q[0],q[1],q[2],f[1]];G2.push({g:v10ico(f[1],cc,0),blob:true,c:cc,col:lf});});});
     return v10merge(G2);}
+  // v13.3：遠處（約 150 m 外）換成的簡化版樹，三角形大約剩 1/3～1/2；形狀、顏色跟近處版一樣
+  function geoArchTreeFar(){var G2=[],tr=new THREE.CylinderGeometry(.22,.48,9.2,4,1,true);tr.translate(0,4.6,0);tr.rotateZ(-.26);G2.push({g:tr,col:BARK});
+    [[2.4,10.8,0,3.7],[.2,10.1,2.3,2.7],[.5,10.2,-2.4,2.8],[4.2,11.8,.4,2.9],[1.6,13.0,.2,2.8]].forEach(function(b,n){var base=n%2?[lin(.20),lin(.36),lin(.14)]:[lin(.15),lin(.30),lin(.13)];G2.push({g:v10ico(b[3],b,0),blob:true,c:b,col:leafCol(base,6,14.5)});});
+    return v10merge(G2);}
+  function geoBambooFar(){var G2=[],stem=function(){return [lin(.46),lin(.55),lin(.22)];},lf=leafCol([lin(.30),lin(.52),lin(.13)],4,13);
+    [[0,0,9.6,1.7,.1],[.5,.3,11.5,2.1,-.2],[-.5,.4,10.2,2.4,.3],[.2,-.5,12.4,1.4,-.1],[-.3,-.4,8.8,1.9,.25],[.7,-.2,10.8,2.6,0],[-.6,.1,9.4,1.2,-.3]].forEach(function(c){var h=c[2],pt=function(t){return [c[0]+c[3]*t*t,h*t,c[1]+c[4]*t*t];};
+      G2.push({g:segCyl(pt(0),pt(.6),.085,.06,3),col:stem});var q=pt(.86),cc=[q[0],q[1],q[2],1.45];G2.push({g:v10ico(1.45,cc,0),blob:true,c:cc,col:lf});});
+    return v10merge(G2);}
+  function geoBroadFar(){var G2=[{g:v10cyl(.12,.2,2.8,1.4,3),col:BARK}];[[0,3.45,0,1.8],[.1,4.3,.15,1.1]].forEach(function(b){G2.push({g:v10ico(b[3],b),blob:true,c:b,col:leafCol([lin(.27),lin(.38),lin(.17)],2.0,5.2)});});return v10merge(G2);}
+  function geoCedarFar(){var G2=[{g:v10cyl(.09,.17,2.2,1.1,3),col:BARK}];[[1.15,2.7,2.4],[.85,2.4,4.0],[.45,1.8,5.8]].forEach(function(l){G2.push({g:v10cone(l[0],l[1],l[2],5),col:leafCol([lin(.16),lin(.30),lin(.17)],1.2,7.2)});});return v10merge(G2);}
   // ================= v12b-2 規劃：二子坪遊客服務站＋停車場、于右任牌坊、大屯自然公園湖＋涼亭、北新莊農舍 =================
   var VC=null,ARCHP=null,LAKE=null,PAV=null,FARMS=[],LAKESEL=null;
   function dsite(s,sd,lat){var i0=Math.round(s/DS);P(i0,sd*lat,0,q3);return {i:i0,x:q3.x,z:q3.z,lat:lat,sd:sd};}
   function siteOK(p,ext){var d=distRoad(p.x,p.z,p.lat+60);return d>=p.lat-2.5&&d>=ext;}
   function downSd(i){return SIDE[i]?-SIDE[i]:1;}
   function padLv(i,sd,lat){var h=own0(i,sd*lat);return clamp(h+1.0,PY[i]-3.5,PY[i]+.12);}
-  (function(){
+  yield*(function*(){   // v13.3：改成 generator，讀取時可以分段
     // 二子坪遊客服務站：停車場在近路側、小建築在後方（下坡／平坦側）
     var s0=1520,i0=Math.round(s0/DS),sd=downSd(i0),lot=dsite(s0,sd,22),bld=dsite(s0+6,sd,37);
     if(siteOK(lot,14)&&siteOK(bld,12)){var lv=padLv(i0,sd,22);FLAT.push({x:lot.x,z:lot.z,r:10.5,bl:6,lv:lv,paved:1});FLAT.push({x:bld.x,z:bld.z,r:9,bl:6,lv:lv,lawn:1});
@@ -141,11 +156,11 @@ function sceneryBL(G){
     var a0=M.arch+6,ia=Math.round(a0/DS),sa=downSd(ia),ap=dsite(a0,sa,18);
     if(siteOK(ap,11)){var lva=padLv(ia,sa,18);FLAT.push({x:ap.x,z:ap.z,r:9,bl:5,lv:lva,paved:1});ARCHP={x:ap.x,z:ap.z,lv:lva,rot:TH[ia],sd:sa,i:ia};occSet(ap.x,ap.z,24,14,TH[ia]);}
     // 大屯自然公園（v12b-4）：湖搬到路旁較平緩處（湖岸離中心線 ≥12 m、水面比路面低約 1.5 m，追車鏡頭看得到）；涼亭在公路與湖之間、靠岸邊
-    (function(){var best=null,sdc,lat0,s1,k2,ang,rr,cl,hh;
-      for(s1=M.datun+60;s1<=M.datun+440;s1+=10){var ic=Math.round(s1/DS);
+    yield*(function*(){var best=null,sdc,lat0,s1,k2,ang,rr,cl,hh;
+      for(s1=M.datun+60;s1<=M.datun+440;s1+=10){yield .12+.08*(s1-M.datun-60)/380;var ic=Math.round(s1/DS);
         for(sdc=-1;sdc<=1;sdc+=2)for(lat0=58;lat0<=68;lat0+=2){var lkc=dsite(s1,sdc,lat0);if(!siteOK(lkc,55))continue;
           var hc=H(lkc.x,lkc.z),wyc=Math.min(hc-.7,PY[ic]-1.0),mn=1e9,mx=-1e9;
-          for(rr=0;rr<=48;rr+=12)for(k2=0;k2<(rr?16:1);k2++){ang=k2/16*6.2832;hh=H(lkc.x+Math.cos(ang)*rr,lkc.z+Math.sin(ang)*rr);if(hh<mn)mn=hh;if(hh>mx)mx=hh;}
+          ring:for(rr=0;rr<=48;rr+=12)for(k2=0;k2<(rr?16:1);k2++){ang=k2/16*6.2832;hh=H(lkc.x+Math.cos(ang)*rr,lkc.z+Math.sin(ang)*rr);if(hh<mn)mn=hh;if(hh>mx)mx=hh;if(mn<wyc-1.1||mx>wyc+14)break ring;}   // v13.3：一超出就停（結果相同、快很多）
           if(mn<wyc-1.1||mx>wyc+14)continue;   // 外圈不能比水面低太多（不然水面浮空）、也不能是陡坡
           var rd=0;for(cl=8;cl<=14;cl+=3){P(ic,sdc*cl,0,q3);rd=Math.max(rd,Math.abs(H(q3.x,q3.z)-PY[ic]));}
           if(rd>2.6)continue;   // 路與湖之間的草坡要平緩
@@ -164,12 +179,13 @@ function sceneryBL(G){
       FLAT.push({x:p.x,z:p.z,r:8.5,bl:5,lv:lv,lawn:1});FARMS.push({x:p.x,z:p.z,lv:lv,rot:TH[p.i]+(n%3===2?Math.PI/2:0),sd:c[1],i:p.i,n:n});occSet(p.x,p.z,20,16,TH[p.i]);});
   })();
 
+  yield .22;
   // ================= 材質 =================
   var VM=v10mats(),terMat=VM.terMat,terMatT=VM.terMatT,roadMatP=VM.roadMatP,RLEN=VM.RLEN,concMat=VM.concMat,concMatV=VM.concMatV,railMat=VM.railMat,postMat=VM.postMat,reflM=VM.reflM,dlMat=VM.dlMat,poleM=VM.poleM,wireM=VM.wireM,
     MB=VM.MB,MCd=VM.MCd,MS=VM.MS,MG=VM.MG,MBB=VM.MBB,GB=VM.GB,GC=VM.GC,GSh=VM.GSh,GSu=VM.GSu,GBB=VM.GBB,poleG=VM.poleG,boxG=VM.boxG,postG=VM.postG,reflG=VM.reflG,dlG=VM.dlG,rockC=VM.rockC,rockN=VM.rockN;
   function leafM2(k,amp,H,side){var m=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.95,metalness:0,side:side||THREE.FrontSide});m.envMapIntensity=.6;return windMat(m,H,amp,k,true);}
   var MTun=leafM2('bltun',.05,11),MBam=leafM2('blbam',.1,10,THREE.DoubleSide);
-  var GTun=geoArchTree(),GBam=geoBamboo(),GHe=geoHedge(),GLp=geoStreetLamp(),GCam=geoSpeedCam();
+  var GTun=geoArchTree(),GBam=geoBamboo(),GTunF=geoArchTreeFar(),GBamF=geoBambooFar(),GBF=geoBroadFar(),GCF=geoCedarFar(),GHe=geoHedge(),GLp=geoStreetLamp(),GCam=geoSpeedCam();
   var bldM=v10cBldMat();
   var lampLens=new THREE.MeshBasicMaterial({color:new THREE.Color(.6,.6,.58)}),lensG=new THREE.BoxGeometry(.3,.04,.62).translate(0,7.83,-2.85);
   var glowM=new THREE.MeshBasicMaterial({map:glowTex,color:new THREE.Color(.55,.36,.17),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4,toneMapped:false});
@@ -187,7 +203,7 @@ function sceneryBL(G){
     var pd=FLAT.length?inPad(x,z,1):null;if(pd){if(pd.lawn){tr=.78;tg=1.12;tb=.62;}else if(pd.paved){tr=tg=tb=.62;}}
     o.r=lin(Math.min(1.25,tr)*.86);o.g=lin(Math.min(1.25,tg)*.86);o.b=lin(Math.min(1.25,tb)*.86);}
 
-  var T05=performance.now();
+  yield .25;var T05=performance.now();
   // ================= 外圍高度場（7.5 m，對齊區域地形 30 m 格點；每塊 300 m） =================
   var TS_=300,GS=7.5,NC=TS_/GS,MAR=185,TMAX=MAR+TS_*.71;
   var x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(i=0;i<N;i++){x0=Math.min(x0,PX[i]);x1=Math.max(x1,PX[i]);z0=Math.min(z0,PZ[i]);z1=Math.max(z1,PZ[i]);}
@@ -195,12 +211,12 @@ function sceneryBL(G){
   var TX=Math.ceil((x1-x0)/TS_),TZ=Math.ceil((z1-z0)/TS_),GX=TX*NC+1,GZ=TZ*NC+1,GH=new Float32Array(GX*GZ),GD=new Float32Array(GX*GZ),GJ=new Int32Array(GX*GZ),GU=new Uint8Array(GX*GZ),TCOV=new Uint8Array(TX*TZ);
   function hfD(x,z){var fx=clamp((x-hf.x0)/hf.G,0,hf.nx-1.001),fz=clamp((z-hf.z0)/hf.G,0,hf.nz-1.001),c=fx|0,r=fz|0;fx-=c;fz-=r;var D=hf.D,nx=hf.nx;
     return Math.min(D[r*nx+c],D[r*nx+c+1],D[(r+1)*nx+c],D[(r+1)*nx+c+1]);}
-  for(var tzi=0;tzi<TZ;tzi++)for(var txi=0;txi<TX;txi++){var txx=x0+txi*TS_,tzz=z0+tzi*TS_,ccx0=txx+TS_/2,ccz0=tzz+TS_/2;
+  for(var tzi=0;tzi<TZ;tzi++)for(var txi=0;txi<TX;txi++){yield .25+.15*(tzi*TX+txi)/(TX*TZ);var txx=x0+txi*TS_,tzz=z0+tzi*TS_,ccx0=txx+TS_/2,ccz0=tzz+TS_/2;
     var cr=rowsNear(ccx0,ccz0,TMAX+40),dmin=1e9;for(q=0;q<cr.length;q+=2){var dq=Math.hypot(ccx0-PX[cr[q]],ccz0-PZ[cr[q]]);if(dq<dmin)dmin=dq;}if(dmin>TMAX)continue;TCOV[tzi*TX+txi]=1;
     var cl=sub4(rowsNear(ccx0,ccz0,TS_*.71+200)),c0=txi*NC,r0z=tzi*NC;
     for(a=0;a<=NC;a++)for(b=0;b<=NC;b++){var gi=(r0z+a)*GX+(c0+b);if(GU[gi])continue;var px=x0+(c0+b)*GS,pz=z0+(r0z+a)*GS;
       if(hfD(px,pz)>205){GH[gi]=hb(px,pz);GD[gi]=999;GJ[gi]=-1;}else{GH[gi]=Ht(px,pz,cl);GD[gi]=HD;GJ[gi]=HJ;}GU[gi]=1;}}
-  for(var it=0;it<3;it++){var GH2=GH.slice();for(var gz=1;gz<GZ-1;gz++)for(var gx=1;gx<GX-1;gx++){var gi2=gz*GX+gx;if(!GU[gi2]||GD[gi2]<24||GD[gi2]>175)continue;
+  for(var it=0;it<3;it++){yield .4+.02*it;var GH2=GH.slice();for(var gz=1;gz<GZ-1;gz++)for(var gx=1;gx<GX-1;gx++){var gi2=gz*GX+gx;if(!GU[gi2]||GD[gi2]<24||GD[gi2]>175)continue;
       if(!GU[gi2-1]||!GU[gi2+1]||!GU[gi2-GX]||!GU[gi2+GX]||!GU[gi2-GX-1]||!GU[gi2-GX+1]||!GU[gi2+GX-1]||!GU[gi2+GX+1])continue;
       var w=Math.min(1,(GD[gi2]-24)/30)*(1-smoothstep(120,175,GD[gi2])),av=(GH[gi2-1]+GH[gi2+1]+GH[gi2-GX]+GH[gi2+GX]+GH[gi2-GX-1]+GH[gi2-GX+1]+GH[gi2+GX-1]+GH[gi2+GX+1]+GH[gi2]*2)/10;
       if(FLAT.length&&inPad(x0+gx*GS,z0+gz*GS,4))w=0;GH2[gi2]=GH[gi2]*(1-w)+av*w;}GH=GH2;}
@@ -214,7 +230,7 @@ function sceneryBL(G){
     var o=(lat-lat0)/sc,c=0;while(c<CLST.length-2&&CLST[c+1]<o)c++;var f=Math.max(0,Math.min(1,(o-CLST[c])/(CLST[c+1]-CLST[c])));return colY(i,sd,lat0,sc,c)*(1-f)+colY(i,sd,lat0,sc,c+1)*f;}
   function surfY(x,z){nearest(x,z);if(HD<17.5){var j=HJ,lt=latOf(j,x,z),sd=lt<0?-1:1,al=Math.abs(lt);if(al<=outLat(j,sd)){var th=TH[j],u=(x-PX[j])*Math.cos(th)+(z-PZ[j])*Math.sin(th),j2=clamp(j+(u>=0?1:-1),0,N-1),w=Math.min(1,Math.abs(u)/DS);
       var y1=gY(j,sd,al,x,z),lt2=latOf(j2,x,z);if(w<.02||(lt2<0?-1:1)!==sd)return y1;return y1*(1-w)+gY(j2,sd,Math.abs(lt2),x,z)*w;}}return gridY(x,z);}
-  var T1=performance.now();
+  yield .46;var T1=performance.now();
 
   // ================= 沿路區塊 =================
   function geoFor(base,sph){var g2=new THREE.BufferGeometry();for(var a in base.attributes)g2.setAttribute(a,base.attributes[a]);if(base.index)g2.setIndex(base.index);g2.boundingSphere=sph.clone();g2.boundingBox=null;return g2;}
@@ -247,7 +263,7 @@ function sceneryBL(G){
     if(!B.town&&r<.5){var ad2=-B.sd;K.box(B.x+ad2*(-sn)*(B.d/2+.25),base+2.2,B.z+ad2*c*(B.d/2+.25),.9,.5,.5,B.rot,KIT0.lc('#e8e8e4'),0,null,5,base);}   // 冷氣室外機
     if(B.town||shop){var ad3=-B.sd;K.box(B.x+ad3*(-sn)*(B.d/2+.9),base+2.9,B.z+ad3*c*(B.d/2+.9),B.w,.12,1.8,B.rot,KIT0.lc(r<.3?'#6f8a6e':'#8c7f70'),0,null,5,base);}   // 騎樓遮雨棚
     ALL.bld++;return true;}
-  for(var r0=0;r0<N-1;r0+=CHR){var r1=Math.min(N-1,r0+CHR),Gc=new THREE.Group(),rows=[];for(i=r0;i<=r1;i++)rows.push(i);var ci=r0/CHR;
+  for(var r0=0;r0<N-1;r0+=CHR){yield .46+.3*r0/N;var r1=Math.min(N-1,r0+CHR),Gc=new THREE.Group(),rows=[];for(i=r0;i<=r1;i++)rows.push(i);var ci=r0/CHR;
     var bx=0,bz=0,by=0;rows.forEach(function(i){bx+=PX[i];bz+=PZ[i];by+=PY[i];});bx/=rows.length;bz/=rows.length;by/=rows.length;var rad=0;rows.forEach(function(i){rad=Math.max(rad,Math.hypot(PX[i]-bx,PZ[i]-bz));});
     var sph=new THREE.Sphere(new THREE.Vector3(bx,by,bz),rad+70);
     // 路面
@@ -312,15 +328,21 @@ function sceneryBL(G){
     var K=v10cKit();(BLDC[ci]||[]).forEach(function(B){house(K,B);});
     var Gb=new THREE.Group(),bg=K.geo();if(bg){var bm=new THREE.Mesh(bg,bldM);bm.castShadow=true;bm.receiveShadow=true;Gb.add(bm);Gc.userData.bmesh=bm;}
     var Gv=new THREE.Group();[TB,TC,TS,TT,TTx,TBm,TBx,tpl,LPm,LNm,CAMm,dl].forEach(function(M){fin(M,Gv);});if(WIRE)Gv.add(WIRE);[posts,refl].forEach(function(M){fin(M,Gn);});
+    // v13.3：樹的遠近兩種模型。區塊離鏡頭夠遠 → 換成簡化版網格（共用同一份擺放位置與顏色，不多畫一次）
+    var LOD=[],castL=[];[[TB,GBF,1],[TC,GCF,1],[TT,GTunF,1],[TTx,GTunF,0,1],[TBm,GBamF,0],[TBx,GBamF,0,1]].forEach(function(p2){var M=p2[0];if(!M.count)return;
+      var W=new THREE.InstancedMesh(geoFor(p2[1],sph),M.material,1);W.instanceMatrix=M.instanceMatrix;W.instanceColor=M.instanceColor;W.count=M.count;W.receiveShadow=true;W.visible=false;Gv.add(W);
+      if(p2[2])castL.push(M);LOD.push([M,W,!!p2[3]]);});
+    // 距離用「離本區路面最近的點」算（包圍球太大，會把整段 200 m 都當成近處）
+    var RP=[];for(var rp=r0;rp<=r1;rp+=5)RP.push(PX[rp],PZ[rp]);
     var Gg=new THREE.Group();fin(TG,Gg);Gc.add(Gv,Gg,Gn,Gb);
-    var cast=[TB,TC,TS,TT,posts,dl,tpl,LPm,CAMm].concat(Gc.children.filter(function(o){return o.isMesh&&(o.material===railMat||o.material===wallM2);}));if(Gb.children[0])cast.push(Gb.children[0]);
-    Gc.userData={veg:Gv,grass:Gg,near:Gn,bld:Gb,glow:GLW,sph:sph,cast:cast,x:[TTx,TBx]};
+    var cast=castL.concat([TS,posts,dl,tpl,LPm,CAMm]).concat(Gc.children.filter(function(o){return o.isMesh&&(o.material===railMat||o.material===wallM2);}));if(Gb.children[0])cast.push(Gb.children[0]);
+    Gc.userData={veg:Gv,grass:Gg,near:Gn,bld:Gb,glow:GLW,sph:sph,cast:cast,x:[],lod:LOD,rp:RP};
     G.add(Gc);CHUNKS.push(Gc);}
-  var T2=performance.now();
+  yield .76;var T2=performance.now();
 
   // ================= 外圍高度場網格（每塊 300 m）＋遠景片狀樹林 =================
   var n1=NC+1;
-  for(var tzi2=0;tzi2<TZ;tzi2++)for(var txi2=0;txi2<TX;txi2++){if(!TCOV[tzi2*TX+txi2])continue;var tx=x0+txi2*TS_,tz=z0+tzi2*TS_;
+  for(var tzi2=0;tzi2<TZ;tzi2++)for(var txi2=0;txi2<TX;txi2++){if(!TCOV[tzi2*TX+txi2])continue;yield .76+.14*(tzi2*TX+txi2)/(TX*TZ);var tx=x0+txi2*TS_,tz=z0+tzi2*TS_;
     var pos=new Float32Array(n1*n1*3),uv=new Float32Array(n1*n1*2),col=new Float32Array(n1*n1*3),blA=new Float32Array(n1*n1),idx=[],o={},DN=new Float32Array(n1*n1);
     var cb0=txi2*NC,cr0=tzi2*NC;
     for(a=0;a<n1;a++)for(b=0;b<n1;b++){var gi3=(cr0+a)*GX+(cb0+b),px=tx+b*GS,pz=tz+a*GS,kk2=a*n1+b,hh=GH[gi3],dn2=GD[gi3],jn=GJ[gi3];DN[kk2]=dn2;
@@ -355,7 +377,7 @@ function sceneryBL(G){
       var cedar=v10hash(kq*5.3)<.4,hh=(cedar?11:9)+v10hash(kq*7.7)*8,vv=.62+v10hash(kq*3.1)*.35;dummy.position.set(fx,h0-.8,fz);dummy.rotation.set(0,0,0);dummy.scale.set((cedar?-1:1)*hh*(cedar?.75:1.15),hh,hh);dummy.updateMatrix();
       RBB.setMatrixAt(RBB.count,dummy.matrix);tmpC.setRGB(vv*.9,vv,vv*.88);RBB.setColorAt(RBB.count++,tmpC);}
     RBB.instanceMatrix.needsUpdate=true;G.add(RBB);})();
-  var T3=performance.now();
+  yield .9;var T3=performance.now();
 
   // ================= 地標與特色景物（合併成少數網格） =================
   var LM=new THREE.Group();G.add(LM);var LK=v10cKit(),lc=LK.lc,LMP=[],LMSIGN=[];
@@ -438,7 +460,7 @@ function sceneryBL(G){
     var tme=new THREE.Mesh(tg,tm);tme.castShadow=true;tme.receiveShadow=true;LM.add(tme);})();   // 電視塔自己一個材質：霧只蓋 55%，遠遠就看得到紅白塔身
   (function(){var lg2=LK.geo();if(lg2){var lmM2=new THREE.Mesh(lg2,bldM);lmM2.castShadow=true;lmM2.receiveShadow=true;LM.add(lmM2);}})();   // 本段新增的建築（遊客服務站、牌坊、涼亭、農舍、電視塔）
   v10bake(LM);v10cSweep(G,'bl');
-  var T4=performance.now();
+  yield .95;var T4=performance.now();
   // ---- 遠景山稜與海平面（整組以相機為中心等比縮小，不寫深度、最先畫；完整景觀下一段再做） ----
   // ---- v12b-2 遠景：海面（真實座標）、遠方山稜、觀音山／淡水對岸（整組以相機為中心等比縮小，不寫深度、最先畫） ----
   var CITY=new THREE.Group();G.add(CITY);var OF={fog:false,depthTest:false,depthWrite:false};
@@ -541,7 +563,9 @@ function sceneryBL(G){
   var cpos=new THREE.Vector3(),QL={high:1,mid:.8,low:.6},ql=1;
   function cull(){cpos.copy(cam.position);var lim=(night?900:1650)*Math.max(.8,ql);
     for(var q2=0;q2<CHUNKS.length;q2++){var Cq=CHUNKS[q2],U=Cq.userData,sp=U.sph,dd=sp.center.distanceTo(cpos)-sp.radius;Cq.visible=dd<lim;if(!Cq.visible)continue;
-      U.veg.visible=dd<(night?380:620)*ql;U.grass.visible=dd<240*ql;U.near.visible=dd<260;U.bld.visible=dd<1100;if(U.glow)U.glow.visible=night&&dd<420;var cs=dd<90;for(var t2=0;t2<U.cast.length;t2++)U.cast[t2].castShadow=cs;}
+      U.veg.visible=dd<(night?380:620)*ql;U.grass.visible=dd<240*ql;U.near.visible=dd<260;U.bld.visible=dd<1100;if(U.glow)U.glow.visible=night&&dd<420;var cs=dd<90;for(var t2=0;t2<U.cast.length;t2++)U.cast[t2].castShadow=cs;
+      var thr=150*ql,far=dd>thr;if(!far){var rpa=U.rp,md=1e18;for(var k6=0;k6<rpa.length;k6+=2){var ex=rpa[k6]-cpos.x,ez=rpa[k6+1]-cpos.z,e2=ex*ex+ez*ez;if(e2<md)md=e2;}far=Math.sqrt(md)-60>thr;}
+      for(t2=0;t2<U.lod.length;t2++){var LP=U.lod[t2],ok=!(LP[2]&&U.lo);LP[0].visible=ok&&!far;LP[1].visible=ok&&far;}}
     if(LAKEG)LAKEG.visible=LAKEG.userData.sph.center.distanceTo(cpos)-66<(night?380:620)*Math.max(.8,ql);
     for(q2=0;q2<TILES.length;q2++){var sp2=TILES[q2].userData.sph;TILES[q2].visible=sp2.center.distanceTo(cpos)-sp2.radius<lim+200;}
   }
@@ -584,7 +608,7 @@ function sceneryBL(G){
     regionalTris:RG?RG.geometry.index.count/3:0,farTrees:RBB?RBB.count:0,lm:LMP,
     ms:{plan:Math.round(T05-T0),hfield:Math.round(T1-T05),chunks:Math.round(T2-T1),tiles:Math.round(T3-T2),landmarks:Math.round(T4-T3),total:Math.round(T5-T0)}};
   V10C_STATS.bl3=LAKEST;
-  return {quality:function(q2){ql=QL[q2]||1;RBB.visible=q2!=='low';var lo=q2==='low';LAKEN.forEach(function(e){e[0].count=lo?Math.ceil(e[1]*.55):e[1];});CHUNKS.forEach(function(Cq){(Cq.userData.x||[]).forEach(function(M2){M2.visible=!lo;});});farPts.geometry.setDrawRange(0,lo?190:380);nearPts.geometry.setDrawRange(0,lo?150:nearL.p.length/3);},
+  return {quality:function(q2){ql=QL[q2]||1;RBB.visible=q2!=='low';var lo=q2==='low';LAKEN.forEach(function(e){e[0].count=lo?Math.ceil(e[1]*.55):e[1];});CHUNKS.forEach(function(Cq){Cq.userData.lo=lo;(Cq.userData.x||[]).forEach(function(M2){M2.visible=!lo;});});farPts.geometry.setDrawRange(0,lo?190:380);nearPts.geometry.setDrawRange(0,lo?150:nearL.p.length/3);},
     steam:[],ENDX:-.5,ENDZ:-.866,cx:cx,cz:cz,minY:minY,fog:[40,560,220,2600],city:CITY,H:H,
     leave:function(){poleM.color.setScalar(1);stars.material.opacity=1;moon.material.opacity=1;VEIL.visible=false;CONES.forEach(function(c){c.visible=false;});},
     frame:blFrame,

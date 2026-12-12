@@ -44,6 +44,7 @@ function startRace(){var tr0=STAGES[selRiv].tr;if(LD.busy)return;if(!SCN[tr0]){e
   show('menu',false);show('pause',false);show('result',false);show('hud',true);show('pz',true);show('fsb',true);hudCv(true);show('touch',isTouch);show('cd',true);labels();}
 function togglePause(){if(MPA){mpPause();return;}if(state==='race'){state='paused';labels();show('pause',true);sndQuiet();}else if(state==='paused'){state='race';show('pause',false);}}
 document.addEventListener('visibilitychange',function(){if(document.hidden&&state==='race')togglePause();});
+window.addEventListener('blur',function(){if(state==='race'&&!MPA)togglePause();});   // v13.3：電腦版點到別的視窗也暫停（連線對戰不停，對方還在跑）
 
 /* ---------- 全螢幕 ---------- */
 var fsEl=document.documentElement,fsReq=fsEl.requestFullscreen||fsEl.webkitRequestFullscreen||fsEl.msRequestFullscreen,fsAvail=!!(fsReq&&(document.fullscreenEnabled||document.webkitFullscreenEnabled)),maxed=false,fsMsgTm=0;

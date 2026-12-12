@@ -98,7 +98,9 @@ function mkYD(){
   return t;}
 // 巴拉卡公路：路線離線設計（tools/route-bl 產生；地標位置照經緯度換算、彎道形狀為示意），格式同 YD；總長約 9.2 km、高度 820→110 m
 //@include assets/route-bl.js
-function mkBL(){
+function mkBL(){var g=mkBLg(),r;while(!(r=g.next()).done);return r.value;}
+// v13.3：巴拉卡賽道資料改成可分段計算（讀取畫面不卡）；同步版用上面 mkBL
+function* mkBLg(){
   var K=b64i16(BL.K),E=b64i16(BL.E10),N=K.length,i,j;
   var T=new Float32Array(N),TH=new Float32Array(N),PX=new Float32Array(N),PZ=new Float32Array(N),PY=new Float32Array(N),SL=new Float32Array(N);
   for(i=0;i<N;i++)T[i]=K[i]/1e5;
@@ -131,7 +133,7 @@ function mkBL(){
       for(var q=0;q<arr.length;q++){var k3=arr[q],dx=gx-PX[k3],dz=gz-PZ[k3],d2=dx*dx+dz*dz;if(d2>640000)continue;var w=1/((d2+3600)*(d2+3600));num+=w*(PY[k3]+cf[1]*dx+cf[2]*dz);den+=w;}}
     var pl=cf[0]+cf[1]*gx+cf[2]*gz;return (num+W0*pl)/(den+W0);}
   var CS=100,hsh={};for(i=0;i<N;i+=4){var kk=Math.floor(PX[i]/CS)+','+Math.floor(PZ[i]/CS);(hsh[kk]||(hsh[kk]=[])).push(i);}
-  for(var r=0;r<nz;r++)for(var c=0;c<nx;c++){var gx=x0+c*G,gz=z0+r*G;
+  for(var r=0;r<nz;r++){if((r&3)===0)yield r/nz;for(var c=0;c<nx;c++){var gx=x0+c*G,gz=z0+r*G;
     var tr=trendAt(gx,gz);
     var nz2=vnoise(gx/620,gz/620,5)*70+vnoise(gx/240,gz/240,6)*30+vnoise(gx/90,gz/90,7)*9-55;
     var U=1e9,Lo=-1e9,dmin=1e9,cxi=Math.floor(gx/CS),czi=Math.floor(gz/CS);
@@ -140,7 +142,7 @@ function mkBL(){
         if(d<dmin)dmin=d;var e=Math.max(0,d-10);U=Math.min(U,PY[k4]-1.6+.5*e);Lo=Math.max(Lo,PY[k4]-2.5-.65*e);}}
     var h=tr+nz2*smoothstep(30,260,dmin)*smoothstep(5,80,tr);
     if(h<4)h=4;h=Math.max(h,Lo);h=Math.min(h,U);
-    H[r*nx+c]=h;Dm[r*nx+c]=dmin;}
+    H[r*nx+c]=h;Dm[r*nx+c]=dmin;}}
   // 路面底下的地形網格點一律壓低（三角形內插不會穿出路面／護欄）
   for(i=0;i<N;i++)for(var lt=-8;lt<=8.01;lt+=1.6){var qx=PX[i]-Math.sin(TH[i])*lt,qz=PZ[i]+Math.cos(TH[i])*lt,fx2=clamp((qx-x0)/G,0,nx-1.001),fz2=clamp((qz-z0)/G,0,nz-1.001),c2=fx2|0,r2=fz2|0,lim=PY[i]-.6;
     fx2-=c2;fz2-=r2;var vv=fx2>=fz2?[r2*nx+c2,r2*nx+c2+1,(r2+1)*nx+c2+1]:[r2*nx+c2,(r2+1)*nx+c2,(r2+1)*nx+c2+1];
