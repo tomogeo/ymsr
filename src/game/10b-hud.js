@@ -3,8 +3,9 @@
 var HUD={tch:false,simple:false,dpr:1,rs:150,mw:180,mh:130,gr:112,gp:16,acc:1,mapKey:'',gauKey:'',radKey:'',
   secs:[],secI:0,rvT:{},spT:0,gear:1,rpm:.9,ndl:.9,txt:{}};
 var HFONT='"PingFang TC","Noto Sans TC","Noto Sans CJK TC","Microsoft JhengHei",system-ui,sans-serif';
-var rad=$('radar'),rg=rad.getContext('2d'),RS=150,rmc=$('rmap'),mg=rmc.getContext('2d'),gac=$('gauge'),gg=gac.getContext('2d');
-function hudCv(on){show('radar',on);show('rmap',on);show('gauge',on);}
+var rad=$('radar'),rg=rad.getContext('2d'),RS=150,gac=$('gauge'),gg=gac.getContext('2d');
+function hudCv(on){show('radar',on);show('gauge',on);}
+rad.addEventListener('pointerdown',function(e){e.stopPropagation();radToggle();});
 function offC(w,h){var c=document.createElement('canvas');c.width=Math.max(1,Math.round(w*HUD.dpr));c.height=Math.max(1,Math.round(h*HUD.dpr));var g=c.getContext('2d');g.setTransform(HUD.dpr,0,0,HUD.dpr,0,0);return c;}
 function cvSize(c,g,w,h){c.width=Math.round(w*HUD.dpr);c.height=Math.round(h*HUD.dpr);c.style.width=w+'px';c.style.height=h+'px';g.setTransform(HUD.dpr,0,0,HUD.dpr,0,0);}
 function hTxt(g,s,x,y,sz,col,al,wt,it){g.font=(it?'italic ':'')+(wt||900)+' '+sz+'px '+HFONT;g.textAlign=al||'left';g.textBaseline='alphabetic';g.fillStyle=col;g.shadowColor='rgba(0,0,0,.75)';g.shadowBlur=6;g.fillText(s,x,y);g.shadowBlur=0;}
@@ -16,8 +17,8 @@ function fmtH(t){t=Math.max(0,t);var m=Math.floor(t/60),s=t-m*60;return m+':'+(s
 function hudMode(){var t=!!(isTouch||window.innerHeight<480),sm=save.hud==='simple',b=document.body;
   HUD.tch=t;HUD.simple=sm;b.classList.toggle('tch',t);b.classList.toggle('hsimple',sm);
   HUD.dpr=Math.min(window.devicePixelRatio||1,2);
-  RS=HUD.rs=t?96:150;HUD.mw=t?100:180;HUD.mh=t?72:130;HUD.gr=sm?(t?40:80):(t?50:112);HUD.gp=t?10:16;
-  cvSize(rad,rg,RS,RS);cvSize(rmc,mg,HUD.mw,HUD.mh);var gs=2*(HUD.gr+HUD.gp);cvSize(gac,gg,gs,gs);
+  RS=HUD.rs=sm?(t?64:112):(t?84:150);RP=t?10:16;HUD.gr=sm?(t?40:80):(t?50:112);HUD.gp=t?10:16;
+  cvSize(rad,rg,RS+2*RP,RS+2*RP);var gs=2*(HUD.gr+HUD.gp);cvSize(gac,gg,gs,gs);
   // 圓錶位置：桌機右下（圓心離右 26＋R、離下 22＋R）；觸控版右上、在暫停／全螢幕那一欄左邊（間隔 8）
   if(t){gac.style.right='calc('+(52-HUD.gp)+'px + var(--sar))';gac.style.top='calc('+(10-HUD.gp)+'px + var(--sat))';gac.style.bottom='auto';}
   else{gac.style.right='calc('+(26-HUD.gp)+'px + var(--sar))';gac.style.bottom='calc('+(22-HUD.gp)+'px + var(--sab))';gac.style.top='auto';}
@@ -55,61 +56,66 @@ function gearStep(dt){var vm=(pl.c&&pl.c.vmax)||60,v=Math.max(0,pl.v),g=HUD.gear
     HUD.gear=g;r=.9+v/top(g)*7.2+(pl.drift?.5:0);r=clamp(r,.9,8.8);}
   HUD.rpm=r;HUD.ndl+=(r-HUD.ndl)*(1-Math.exp(-dt*12));}
 
-/* ---- 局部雷達（車頭朝上，半徑 250 公尺） ---- */
-function radStatic(){var S=RS,R=S/2,k=HUD.tch,bg=offC(S,S),fg=offC(S,S),g=bg.getContext('2d'),gr;
-  g.beginPath();g.arc(R,R,R-1,0,6.2832);gr=g.createRadialGradient(R,R,0,R,R,R);gr.addColorStop(0,'rgba(20,28,44,.78)');gr.addColorStop(1,'rgba(4,8,16,.82)');g.fillStyle=gr;g.fill();
-  g.strokeStyle='rgba(255,255,255,.12)';g.lineWidth=1;g.beginPath();g.arc(R,R,R*.5,0,6.2832);g.stroke();
-  g.beginPath();g.moveTo(R,0);g.lineTo(R,S);g.moveTo(0,R);g.lineTo(S,R);g.stroke();
-  g=fg.getContext('2d');g.beginPath();g.arc(R,R,R-1,0,6.2832);g.lineWidth=2;g.strokeStyle='rgba(255,255,255,.55)';g.stroke();
-  for(var a=0;a<12;a++){var t=a/12*6.2832,r1=R-1,r2=R-(a%3?4:8);g.beginPath();g.moveTo(R+Math.sin(t)*r1,R-Math.cos(t)*r1);g.lineTo(R+Math.sin(t)*r2,R-Math.cos(t)*r2);g.lineWidth=a%3?1:2;g.strokeStyle='rgba(255,255,255,.6)';g.stroke();}
-  hTxt(g,'250m',R,S-(k?5:6),k?7:9,'rgba(255,255,255,.45)','center',700);
+/* ---- 雷達＋全程合一（v13b）：圓內＝局部雷達（車頭朝上、依車速 200→400 m 自動縮放）或全程圖（點一下切換，save.rmode 記住）；
+   外環＝全程進度（黃＝已跑、白刻度＝地標、白點＝玩家、紅點＝對手）。canvas 邊長＝RS＋2×RP ---- */
+var RP=16;
+function radOuter(){return RS+2*RP;}
+function radStatic(){var S=RS,R=S/2,O=radOuter(),C=O/2,bg=offC(O,O),fg=offC(O,O),g=bg.getContext('2d'),gr;
+  g.beginPath();g.arc(C,C,R-1,0,6.2832);gr=g.createRadialGradient(C,C,0,C,C,R);gr.addColorStop(0,'rgba(20,28,44,.8)');gr.addColorStop(1,'rgba(4,8,16,.84)');g.fillStyle=gr;g.fill();
+  g=fg.getContext('2d');g.beginPath();g.arc(C,C,R-1,0,6.2832);g.lineWidth=2;g.strokeStyle='rgba(255,255,255,.55)';g.stroke();
   HUD.radBg=bg;HUD.radFg=fg;HUD.radKey=S+'_'+HUD.dpr;}
+// 全程圖（固定方向：screen x＝PZ、y＝−PX）縮進圓裡；每條賽道／尺寸預先畫好
+function fullStatic(){var S=RS,R=S/2,O=radOuter(),C=O/2,k=HUD.tch,a=1e9,b=-1e9,c=1e9,d=-1e9,i,X,Y;
+  for(i=0;i<N;i++){X=PZ[i];Y=-PX[i];if(X<a)a=X;if(X>b)b=X;if(Y<c)c=Y;if(Y>d)d=Y;}
+  var span=Math.max(1,Math.hypot(b-a,d-c)),sc=(S*.84)/span,ox=C-(a+b)/2*sc,oy=C-(c+d)/2*sc;
+  var SX=new Float32Array(N),SY=new Float32Array(N);for(i=0;i<N;i++){SX[i]=ox+PZ[i]*sc;SY[i]=oy-PX[i]*sc;}
+  var base=offC(O,O),g=base.getContext('2d');g.lineJoin=g.lineCap='round';
+  g.beginPath();for(i=0;i<N;i++){if(i)g.lineTo(SX[i],SY[i]);else g.moveTo(SX[i],SY[i]);}g.strokeStyle='rgba(255,255,255,.35)';g.lineWidth=k?3:4;g.stroke();
+  marks.forEach(function(m){if(m.s<=0||m.np)return;var j=clamp(Math.round(m.s/DS),0,N-1);g.beginPath();g.arc(SX[j],SY[j],k?2:2.8,0,6.2832);g.fillStyle='#fff';g.fill();g.lineWidth=1;g.strokeStyle='#000';g.stroke();});
+  g.fillStyle='#5fe07a';g.fillRect(SX[0]-3,SY[0]-3,6,6);var e=N-1;
+  for(var u=0;u<2;u++)for(var v=0;v<2;v++){g.fillStyle=(u+v)%2?'#000':'#fff';g.fillRect(SX[e]-4+u*4,SY[e]-4+v*4,4,4);}
+  HUD.fB=base;HUD.fSX=SX;HUD.fSY=SY;HUD.mapKey=CT.id+'_'+S+'_'+HUD.dpr;}
+function radRing(g,C,R){var F=CT.FIN||1,rr=R+RP*.5,lw=HUD.tch?5:7,a0=-Math.PI/2,A=function(f){return a0+clamp(f,0,1)*6.2832;},k=HUD.tch;
+  g.lineCap='butt';g.lineWidth=lw;g.beginPath();g.arc(C,C,rr,0,6.2832);g.strokeStyle='rgba(0,0,0,.55)';g.stroke();
+  var pf=pl.s/F;if(pf>0){g.beginPath();g.arc(C,C,rr,a0,A(pf));g.strokeStyle='#ffd400';g.stroke();}
+  g.lineWidth=2;g.strokeStyle='#fff';
+  marks.forEach(function(m){if(m.s<=0||m.np)return;var t=A(m.s/F),r1=rr-lw*.75,r2=rr+lw*.75;g.beginPath();g.moveTo(C+Math.cos(t)*r1,C+Math.sin(t)*r1);g.lineTo(C+Math.cos(t)*r2,C+Math.sin(t)*r2);g.stroke();});
+  var q=k?3:4;for(var u=0;u<2;u++)for(var v=0;v<2;v++){g.fillStyle=(u+v)%2?'#000':'#fff';g.fillRect(C-q+u*q,C-rr-q+v*q,q,q);}
+  var dot=function(f,c){var t=A(f);g.beginPath();g.arc(C+Math.cos(t)*rr,C+Math.sin(t)*rr,k?3.6:5,0,6.2832);g.fillStyle=c;g.fill();g.lineWidth=1.5;g.strokeStyle='#000';g.stroke();};
+  dot(rv.s/F,'#ff3b30');dot(pf,'#fff');}
+function radToggle(){save.rmode=save.rmode==='full'?'loc':'full';persist();}
 function drawRadar(px,pz,th,pi,rx,rz,pa){
   if(HUD.radKey!==RS+'_'+HUD.dpr)radStatic();
-  var g=rg,S=RS,R=S/2,sc=(R-4)/250,co=Math.cos(th),si=Math.sin(th),i,x,y,dx,dz,i0=Math.max(0,pi-125),i1=Math.min(N-1,pi+125);
-  g.clearRect(0,0,S,S);g.drawImage(HUD.radBg,0,0,S,S);
-  g.save();g.beginPath();g.arc(R,R,R-2,0,6.2832);g.clip();
-  g.lineJoin='round';g.lineCap='round';g.beginPath();
-  for(i=i0;i<=i1;i++){dx=PX[i]-px;dz=PZ[i]-pz;x=R+(-dx*si+dz*co)*sc;y=R-(dx*co+dz*si)*sc;if(i===i0)g.moveTo(x,y);else g.lineTo(x,y);}
-  g.strokeStyle='rgba(0,0,0,.35)';g.lineWidth=S*.095;g.stroke();
-  g.strokeStyle='rgba(255,255,255,.25)';g.lineWidth=S*.075;g.stroke();
-  g.strokeStyle='rgba(235,240,248,.95)';g.lineWidth=S*.03;g.stroke();
-  g.strokeStyle='#ff9524';g.lineWidth=S*.035;g.beginPath();var pen=false;
-  for(i=Math.max(i0,pi);i<=i1;i++){if(HARD[i]){dx=PX[i]-px;dz=PZ[i]-pz;x=R+(-dx*si+dz*co)*sc;y=R-(dx*co+dz*si)*sc;if(pen)g.lineTo(x,y);else{g.moveTo(x,y);pen=true;}}else pen=false;}
-  g.stroke();
-  dx=rx-px;dz=rz-pz;x=(-dx*si+dz*co)*sc;y=-(dx*co+dz*si)*sc;var dd=Math.sqrt(x*x+y*y);
-  if(dd<R-7){g.beginPath();g.arc(R+x,R+y,S*.035,0,6.2832);g.fillStyle='#ff3b30';g.fill();g.lineWidth=1.5;g.strokeStyle='#000';g.stroke();
-    var lt=Math.round(Math.abs(pl.s-rv.s))+'m',fs=HUD.tch?9:11,rt=x>R*.3;hTxt(g,lt,R+x+(rt?-1:1)*S*.05,R+y+4,fs,'#ff8a80',rt?'right':'left',900);}
-  else{var ux=x/dd,uy=y/dd;g.save();g.translate(R+ux*(R-8),R+uy*(R-8));g.rotate(Math.atan2(uy,ux)+Math.PI/2);g.fillStyle='#ff3b30';g.beginPath();g.moveTo(0,-6);g.lineTo(4.5,4);g.lineTo(-4.5,4);g.closePath();g.fill();g.restore();}
-  var k=S/150;g.translate(R,R);g.rotate(pa);g.fillStyle='#ffe14a';g.strokeStyle='#000';g.lineWidth=1.3;g.beginPath();g.moveTo(0,-8*k);g.lineTo(6*k,6*k);g.lineTo(0,3*k);g.lineTo(-6*k,6*k);g.closePath();g.fill();g.stroke();
-  g.restore();g.drawImage(HUD.radFg,0,0,S,S);}
-
-/* ---- 全程路線圖（固定方向：screen x＝PZ、y＝−PX）；靜態部分每條賽道預先畫好 ---- */
-function mapStatic(){var w=HUD.mw,h=HUD.mh,k=HUD.tch,a=1e9,b=-1e9,c=1e9,d=-1e9,i,X,Y;
-  for(i=0;i<N;i++){X=PZ[i];Y=-PX[i];if(X<a)a=X;if(X>b)b=X;if(Y<c)c=Y;if(Y>d)d=Y;}
-  var pad=k?8:12,top=k?0:10,sc=Math.min((w-2*pad)/Math.max(1,b-a),(h-2*pad-top)/Math.max(1,d-c)),ox=w/2-(a+b)/2*sc,oy=h/2+top/2-(c+d)/2*sc;
-  var SX=new Float32Array(N),SY=new Float32Array(N);for(i=0;i<N;i++){SX[i]=ox+PZ[i]*sc;SY[i]=oy-PX[i]*sc;}
-  var base=offC(w,h),ov=offC(w,h),g=base.getContext('2d');
-  g.save();hRR(g,.5,.5,w-1,h-1,8);var gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,'rgba(12,16,28,.72)');gr.addColorStop(1,'rgba(4,6,12,.6)');g.fillStyle=gr;g.fill();g.strokeStyle='rgba(255,255,255,.22)';g.lineWidth=1;g.stroke();g.restore();
-  g.lineJoin=g.lineCap='round';g.beginPath();for(i=0;i<N;i++){if(i)g.lineTo(SX[i],SY[i]);else g.moveTo(SX[i],SY[i]);}g.strokeStyle='rgba(255,255,255,.3)';g.lineWidth=k?3:4;g.stroke();
-  g=ov.getContext('2d');var e=N-1;g.fillStyle='#5fe07a';g.fillRect(SX[0]-3,SY[0]-3,6,6);
-  for(var u=0;u<2;u++)for(var v=0;v<2;v++){g.fillStyle=(u+v)%2?'#000':'#fff';g.fillRect(SX[e]-4+u*4,SY[e]-4+v*4,4,4);}
-  var fs=k?8:11;g.font='800 '+fs+'px '+HFONT;
-  marks.forEach(function(m){if(m.s<=0||m.np)return;var j=clamp(Math.round(m.s/DS),0,N-1),p=SX[j],q=SY[j];
-    g.beginPath();g.arc(p,q,k?2.2:3,0,6.2832);g.fillStyle='#fff';g.fill();g.lineWidth=1;g.strokeStyle='#000';g.stroke();
-    var tw=g.measureText(m.name).width,off=k?3:5,lx=p+off,al='left',ly=q-off;
-    if(lx+tw>w-3){lx=p-off;al='right';}if(ly-fs<(k?2:top+3))ly=q+off+fs-1;
-    hTxt(g,m.name,lx,ly,fs,'#fff',al,800);});
-  if(!k)hTxt(g,CT.name+' 全程',8,14,10,'rgba(255,255,255,.7)','left',800);
-  HUD.mapB=base;HUD.mapO=ov;HUD.mSX=SX;HUD.mSY=SY;HUD.mapKey=CT.id+'_'+w+'_'+HUD.dpr;}
-function drawMap(){if(HUD.simple)return;
-  if(HUD.mapKey!==CT.id+'_'+HUD.mw+'_'+HUD.dpr)mapStatic();
-  var g=mg,w=HUD.mw,h=HUD.mh,SX=HUD.mSX,SY=HUD.mSY,k=HUD.tch,pi=clamp(Math.round(pl.s/DS),0,N-1),ri=clamp(Math.round(rv.s/DS),0,N-1),i;
-  g.clearRect(0,0,w,h);g.drawImage(HUD.mapB,0,0,w,h);
-  if(pi>0){g.lineJoin=g.lineCap='round';g.beginPath();g.moveTo(SX[0],SY[0]);for(i=2;i<pi;i+=2)g.lineTo(SX[i],SY[i]);g.lineTo(SX[pi],SY[pi]);g.strokeStyle='#ffd400';g.lineWidth=k?2:2.5;g.stroke();}
-  g.drawImage(HUD.mapO,0,0,w,h);
-  var dot=function(j,c){g.beginPath();g.arc(SX[j],SY[j],k?3.5:4.5,0,6.2832);g.fillStyle=c;g.fill();g.lineWidth=1.5;g.strokeStyle='#000';g.stroke();};
-  dot(ri,'#ff3b30');dot(pi,'#fff');}
+  var g=rg,S=RS,R=S/2,O=radOuter(),C=O/2,k=HUD.tch,full=save.rmode==='full',i,x,y,dx,dz;
+  // 依車速自動縮放：60 km/h 以下 200 m、140 km/h 以上 400 m，平滑變化
+  var kmh=Math.max(0,pl.v)*3.6,tg=200+clamp((kmh-60)/80,0,1)*200;HUD.rng=HUD.rng?HUD.rng+(tg-HUD.rng)*.04:tg;
+  var rng=HUD.rng,sc=(R-4)/rng,co=Math.cos(th),si=Math.sin(th),w=Math.ceil(rng/DS)+4,i0=Math.max(0,pi-w),i1=Math.min(N-1,pi+w);
+  g.clearRect(0,0,O,O);g.drawImage(HUD.radBg,0,0,O,O);
+  g.save();g.beginPath();g.arc(C,C,R-2,0,6.2832);g.clip();
+  if(full){if(HUD.mapKey!==CT.id+'_'+S+'_'+HUD.dpr)fullStatic();
+    var SX=HUD.fSX,SY=HUD.fSY,ri=clamp(Math.round(rv.s/DS),0,N-1);g.drawImage(HUD.fB,0,0,O,O);
+    if(pi>0){g.lineJoin=g.lineCap='round';g.beginPath();g.moveTo(SX[0],SY[0]);for(i=2;i<pi;i+=2)g.lineTo(SX[i],SY[i]);g.lineTo(SX[pi],SY[pi]);g.strokeStyle='#ffd400';g.lineWidth=k?2.5:3;g.stroke();}
+    var fd=function(j,c){g.beginPath();g.arc(SX[j],SY[j],k?3.6:5,0,6.2832);g.fillStyle=c;g.fill();g.lineWidth=1.5;g.strokeStyle='#000';g.stroke();};fd(ri,'#ff3b30');fd(pi,'#fff');
+    g.restore();g.drawImage(HUD.radFg,0,0,O,O);hTxt(g,'全程',C,C+R-(k?6:9),k?8:10,'rgba(255,255,255,.7)','center',800);}
+  else{
+    g.strokeStyle='rgba(255,255,255,.12)';g.lineWidth=1;g.beginPath();g.arc(C,C,R*.5,0,6.2832);g.stroke();g.beginPath();g.moveTo(C,C-R);g.lineTo(C,C+R);g.moveTo(C-R,C);g.lineTo(C+R,C);g.stroke();
+    g.lineJoin='round';g.lineCap='round';g.beginPath();
+    for(i=i0;i<=i1;i++){dx=PX[i]-px;dz=PZ[i]-pz;x=C+(-dx*si+dz*co)*sc;y=C-(dx*co+dz*si)*sc;if(i===i0)g.moveTo(x,y);else g.lineTo(x,y);}
+    g.strokeStyle='rgba(0,0,0,.35)';g.lineWidth=S*.095;g.stroke();
+    g.strokeStyle='rgba(255,255,255,.25)';g.lineWidth=S*.075;g.stroke();
+    g.strokeStyle='rgba(235,240,248,.95)';g.lineWidth=S*.03;g.stroke();
+    g.strokeStyle='#ff9524';g.lineWidth=S*.035;g.beginPath();var pen=false;
+    for(i=Math.max(i0,pi);i<=i1;i++){if(HARD[i]){dx=PX[i]-px;dz=PZ[i]-pz;x=C+(-dx*si+dz*co)*sc;y=C-(dx*co+dz*si)*sc;if(pen)g.lineTo(x,y);else{g.moveTo(x,y);pen=true;}}else pen=false;}
+    g.stroke();
+    dx=rx-px;dz=rz-pz;x=(-dx*si+dz*co)*sc;y=-(dx*co+dz*si)*sc;var dd=Math.sqrt(x*x+y*y);
+    if(dd<R-7){g.beginPath();g.arc(C+x,C+y,S*.035,0,6.2832);g.fillStyle='#ff3b30';g.fill();g.lineWidth=1.5;g.strokeStyle='#000';g.stroke();
+      var lt=Math.round(Math.abs(pl.s-rv.s))+'m',fs=k?9:11,rt=x>R*.3;hTxt(g,lt,C+x+(rt?-1:1)*S*.05,C+y+4,fs,'#ff8a80',rt?'right':'left',900);}
+    else{var ux=x/dd,uy=y/dd;g.save();g.translate(C+ux*(R-8),C+uy*(R-8));g.rotate(Math.atan2(uy,ux)+Math.PI/2);g.fillStyle='#ff3b30';g.beginPath();g.moveTo(0,-6);g.lineTo(4.5,4);g.lineTo(-4.5,4);g.closePath();g.fill();g.restore();}
+    var kk=S/150;g.save();g.translate(C,C);g.rotate(pa);g.fillStyle='#ffe14a';g.strokeStyle='#000';g.lineWidth=1.3;g.beginPath();g.moveTo(0,-8*kk);g.lineTo(6*kk,6*kk);g.lineTo(0,3*kk);g.lineTo(-6*kk,6*kk);g.closePath();g.fill();g.stroke();g.restore();
+    g.restore();g.drawImage(HUD.radFg,0,0,O,O);
+    hTxt(g,Math.round(rng/50)*50+'m',C,C+R-(k?5:7),k?7:9,'rgba(255,255,255,.5)','center',700);}
+  hTxt(g,Math.round(clamp(pl.s/(CT.FIN||1),0,1)*100)+'%',C,C-R+(k?13:17),k?8:11,'#ffd400','center',900);
+  radRing(g,C,R);}
 
 /* ---- A 日系街機圓錶（外圈黃弧＝甩尾量表）；錶面快取到離屏 canvas ---- */
 var GA0=Math.PI*.75,GA1=Math.PI*2.25,GMX=9;function gAng(v){return GA0+(GA1-GA0)*v/GMX;}
@@ -137,4 +143,4 @@ function drawGauge(){var R=HUD.gr,P=HUD.gp,S=2*(R+P),cx=S/2,cy=S/2,k=HUD.tch,sm=
   var t=gAng(clamp(HUD.ndl,0,GMX));g.save();g.translate(cx,cy);g.rotate(t);g.beginPath();g.moveTo(-R*.12,-2.5);g.lineTo(R*.88,0);g.lineTo(-R*.12,2.5);g.closePath();g.fillStyle='#ff3030';g.shadowColor='#f00';g.shadowBlur=8;g.fill();g.shadowBlur=0;
   g.rotate(-t);g.beginPath();g.arc(0,0,R*.08,0,6.2832);g.fillStyle='#222';g.fill();g.strokeStyle='#888';g.lineWidth=1.5;g.stroke();g.restore();}
 // 每幀：圓錶每幀畫；全程圖約 10 Hz
-function hudDraw(dt){drawGauge();HUD.acc+=dt;if(HUD.acc>=.1){HUD.acc=0;drawMap();}}
+function hudDraw(dt){drawGauge();}

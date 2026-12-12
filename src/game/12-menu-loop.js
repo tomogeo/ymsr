@@ -99,7 +99,7 @@ var SROWS={
   assist:{l:'甩尾輔助',h:'靠近護欄時自動把車頭往路中間修一點',o:[['off','關'],['weak','弱'],['strong','強']],get:function(){return save.assist;},set:function(v){if(ASSIST_K.hasOwnProperty(v)){save.assist=v;persist();labels();}}},
   steer:{l:'轉向靈敏度',h:'覺得車子太鈍就調高',o:[['low','低'],['mid','中'],['high','高']],get:function(){return save.steerSens;},set:function(v){if(QN[v]){save.steerSens=v;persist();labels();}}},
   music:{l:'音樂',h:'原創 Eurobeat',o:[['0','關'],['lo','小'],['mid','中'],['hi','大']],get:function(){return save.musVol;},set:function(v){audioInit();setMusVol(v);}},
-  hud:{l:'顯示',h:'簡易＝隱藏全程圖、儀表縮小',o:[['full','一般'],['simple','簡易']],get:function(){return save.hud;},set:function(v){save.hud=v==='simple'?'simple':'full';persist();hudMode();}},
+  hud:{l:'顯示',h:'簡易＝雷達和儀表縮小',o:[['full','一般'],['simple','簡易']],get:function(){return save.hud;},set:function(v){save.hud=v==='simple'?'simple':'full';persist();hudMode();}},
   sfx:{l:'音效',h:'引擎、甩尾、加速',o:[['lo','小'],['mid','中'],['hi','大']],get:function(){return save.sfxVol;},set:function(v){audioInit();setSfxVol(v);}}};
 var SGRP=[['遊戲','GAME',['night','auto']],['畫面','DISPLAY',['quality','fs','hud']],['操控','CONTROL',['steer','assist']],['聲音','SOUND',['music','sfx']]];
 function segH(k){var R=SROWS[k],v=R.get(),h='<div class="seg" data-k="'+k+'">';

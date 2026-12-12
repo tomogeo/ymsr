@@ -17,7 +17,7 @@ window.__game={mp:mpTest,get state(){return state},v10b:function(){return V10_ST
   v11tune:function(o){if(o){if('mu' in o)WALL_MU=o.mu;if('drag' in o)WALL_DRAG=o.drag;if('hmu' in o)WALL_HMU=o.hmu;if('hmax' in o)WALL_HMAX=o.hmax;if('ak' in o){ASSIST_K.weak=o.ak[0];ASSIST_K.strong=o.ak[1];}if('zone' in o)ASSIST_ZONE=o.zone;if('scrub' in o)ASSIST_SCRUB=o.scrub;if('at' in o)ASSIST_T=o.at;if('rubb' in o)RUBB=o.rubb;if('rivk' in o)RIVK=o.rivk;if('tau' in o)ASSIST_TAU=o.tau;if('amax' in o)ASSIST_MAX=o.amax;}return {mu:WALL_MU,drag:WALL_DRAG,ak:[ASSIST_K.weak,ASSIST_K.strong],zone:ASSIST_ZONE,scrub:ASSIST_SCRUB};},
   // v13 測試介面：強制觸控版版面、顯示模式、HUD 狀態
   forceTouch:function(){isTouch=true;document.body.classList.add('touch');hudMode();if(state!=='menu'&&state!=='title')show('touch',true);labels();},
-  setHud:function(v){SROWS.hud.set(v);return save.hud;},hud:function(){return {tch:HUD.tch,simple:HUD.simple,gear:HUD.gear,rpm:HUD.rpm,secI:HUD.secI,secs:HUD.secs.map(function(m){return m.name;}),rvT:HUD.rvT};},
+  setRmode:function(v){save.rmode=v;return save.rmode;},setHud:function(v){SROWS.hud.set(v);return save.hud;},hud:function(){return {tch:HUD.tch,simple:HUD.simple,gear:HUD.gear,rpm:HUD.rpm,secI:HUD.secI,secs:HUD.secs.map(function(m){return m.name;}),rvT:HUD.rvT};},
   attract:function(){return {mode:A.mode,shot:A.shot,shotT:A.shotT,shotLen:A.shotLen,hist:A.hist.slice(),s:A.pl?A.pl.s:0,rs:A.rv?A.rv.s:0,v:A.pl?A.pl.v:0};}};
 if(isTouch)document.body.classList.add('touch');
 $('pSetGrid').innerHTML=['auto','steer','assist','quality','music','sfx'].map(rowH).join('');

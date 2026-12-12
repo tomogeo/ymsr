@@ -26,7 +26,7 @@ function crash(v){if(AC&&!quiet)noise(AC.currentTime,.25,Math.min(.7,v),300,sfxG
 /* ---------- 輸入 ---------- */
 var key={l:0,r:0,g:0,b:0,d:0};
 var KM={ArrowLeft:'l',KeyA:'l',ArrowRight:'r',KeyD:'r',ArrowUp:'g',KeyW:'g',ArrowDown:'b',KeyS:'b',Space:'d',ShiftLeft:'d',ShiftRight:'d'};
-window.addEventListener('keydown',function(e){if(KM[e.code]){key[KM[e.code]]=1;e.preventDefault();}if((e.code==='KeyP'||e.code==='Escape')&&(state==='race'||state==='paused'))togglePause();});
+window.addEventListener('keydown',function(e){if(KM[e.code]){key[KM[e.code]]=1;e.preventDefault();}if((e.code==='KeyP'||e.code==='Escape')&&(state==='race'||state==='paused'))togglePause();if(e.code==='KeyM'&&typeof radToggle==='function'&&(state==='race'||state==='countdown'))radToggle();});
 window.addEventListener('keyup',function(e){if(KM[e.code])key[KM[e.code]]=0;});
 [['bL','l'],['bR','r'],['bD','d'],['bB','b'],['bG','g']].forEach(function(p){var el=$(p[0]);
   function dn(e){e.preventDefault();key[p[1]]=1;el.classList.add('dn');try{el.setPointerCapture(e.pointerId);}catch(x){}}
