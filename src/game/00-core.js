@@ -59,6 +59,9 @@ var RIVK={0:{g:[1.06,1.05,1.035,1.05,1.04,1.03,1.035,1.03,1.03],v:[1,1,1,1,1,1,1
 // v11a：對手甩尾（每關：甩尾機率、最大車尾角度 rad）
 var RUBB=[[2000,.07],[1800,.09]];
 var RDRIFT={p:[.4,.7,.95],ang:[.26,.38,.5]};
-function rivalObj(i){var S=STAGES[i],c=CARS[rivCar(i)],K=RIVK[save.diff]||RIVK[0];return {name:S.name,desc:S.desc,vmax:S.vmax*K.v[i],acc:S.acc*K.a[i],grip:S.grip*K.g[i],type:c.type,color:c.color,trim:c.trim,car:c.name,ci:rivCar(i),si:i,hard:save.diff===1};}
+// v14 困難模式：全部車再加強一點（HARDX），開高級車（6～9 號）時對手再依車的性能跟著變強（跟 LN45／Z33S 級距比）
+var HARDX={v:1.01,a:1.02,g:1.02};
+function hardTier(){var P=CARS[selCar];if(save.diff!==1||!P||selCar<6)return {v:1,a:1,g:1};return {v:Math.max(1,P.vmax/51.5),a:Math.max(1,P.acc/11.5),g:Math.max(1,P.grip/16.5)};}
+function rivalObj(i){var S=STAGES[i],c=CARS[rivCar(i)],K=RIVK[save.diff]||RIVK[0],X=save.diff===1?HARDX:{v:1,a:1,g:1},F=hardTier();return {name:S.name,desc:S.desc,vmax:S.vmax*K.v[i]*X.v*F.v,acc:S.acc*K.a[i]*X.a*F.a,grip:S.grip*K.g[i]*X.g*F.g,type:c.type,color:c.color,trim:c.trim,car:c.name,ci:rivCar(i),si:i,hard:save.diff===1};}
 var DS=2,HALF=5,WALL=4.05;
 

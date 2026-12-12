@@ -1,7 +1,7 @@
 // 甩尾過彎測試：node tools/drift.js [--file x.html] [--car 5] [--assist off|weak|strong]
 // 每條賽道挑最急的 4 個彎，從外側車道進彎、按住甩尾（往內打一直按／起甩後放開），印出最遠往外、離護欄最近、車尾有沒有穿過護欄、進出彎車速
 const { open, args } = require('./lib');
-const DIM = [[3.9,1.74],[4.6,1.86],[4.6,1.86],[4.4,1.8],[4.6,1.86],[4.7,1.86]];
+const DIM = [[3.9,1.74],[4.6,1.86],[4.6,1.86],[4.4,1.8],[4.6,1.86],[4.7,1.86],[4.52,1.85],[4.71,1.9],[4.55,1.95],[4.4,1.95]];   // 依車號（v14 加 6～9）
 (async () => {
   const a = args({ car: 5, assist: 'off' });
   const { browser, page, errors } = await open({ quality: 'low', file: a.file });

@@ -89,16 +89,23 @@ var RAIL=5.38,RUB_DRAG=3;
 function slipFit(d,a,slip,ti){var T0=TYPES[ti|0]||TYPES[0],hl=T0.Ln/2,hw=T0.W/2,psi=a+slip,m=RAIL-Math.abs(d),e=hl*Math.abs(Math.sin(psi))+hw*Math.cos(psi);
   if(e<=m)return slip;var r=Math.hypot(hl,hw),pm=m>=r?Math.PI/2:(m<=hw?0:Math.asin(m/r)-Math.atan2(hw,hl));
   if(Math.abs(a)>=pm)return 0;return (psi<0?-1:1)*pm-a;}
+// v14 各車手感個性（只改這張表就好）：drv 驅動 F 前驅／R 後驅／A 四驅／M 中置四驅；brk 煞車力倍率（車重＋煞車系統）；tq 電動扭力（低速多、高速少，0＝汽油）
+// 驅動方式決定：甩尾起始車速 dv、起始角 da0、角度變化 dr、甩尾掉速 dl、出甩尾回抓地秒數 dx、轉向反應 sr
+var HDRV={F:{dv:13,da0:.5,dr:1,dl:1.12,di:.25,dx:.4,sr:1},R:{dv:11,da0:.66,dr:1.25,dl:1,di:.25,dx:.5,sr:1.05},A:{dv:14,da0:.5,dr:.85,dl:.82,di:.25,dx:.3,sr:1},M:{dv:12,da0:.6,dr:1.15,dl:.86,di:.25,dx:.34,sr:1.15}};
+var HND={Z33S:{drv:'F',brk:1.06,tq:0},YP5:{drv:'A',brk:.92,tq:.25,di:.17},XR60:{drv:'A',brk:.94,tq:.12},K12X:{drv:'F',brk:1,tq:0},TR8S:{drv:'F',brk:.95,tq:0},LN45:{drv:'A',brk:.96,tq:0},
+ P92:{drv:'R',brk:1.15,tq:0},R36:{drv:'A',brk:1.1,tq:0},V12S:{drv:'M',brk:1.15,tq:0},RD28:{drv:'A',brk:1,tq:.3}};
+var HND0={drv:'',brk:1,tq:0},HDRV0={dv:13,da0:.55,dr:1,dl:1,di:.25,dx:.4,sr:1};
+function hnd(c){var h=HND[c&&c.name]||HND0;if(!h.D){var b=HDRV[h.drv]||HDRV0,D={},k;for(k in b)D[k]=h[k]!=null?h[k]:b[k];h.D=D;}return h;}   // 個別車可覆寫 dv/da0/dr/dl/di/dx/sr（di＝進入甩尾秒數）
 var SMART_LOOK=60,SMART_K=1.35,SMART_DEC=6,SMART_BAND=2.5,DRIFT_THR=.7,THR_RATE=5,BRK_T=.4,BRK_MIN=.3,DA0=.55,DA_MIN=.1,DA_RATE=1.1;
 // 往前看 SMART_LOOK 公尺，用玩家自己車子的過彎極限（含甩尾抓地加成）算出建議車速
 function smartVrec(p,c){var i0=Math.floor(p.s/DS),vr=c.vmax*1.2,g=c.grip*SMART_K,n=Math.ceil(SMART_LOOK/DS);
   for(var j=1;j<=n;j++){var q=i0+j;if(q>=N)break;var cv=Math.abs(T[q]);if(cv<1e-4)continue;
     var vl=Math.sqrt(g/cv),dd=Math.max(0,q*DS-p.s),v2=Math.sqrt(vl*vl+2*SMART_DEC*dd);if(v2<vr)vr=v2;}
   return vr;}
-function updPlayer(dt){var p=pl,c=p.c,si=key.r-key.l,Tc=samp(T,p.s),SS=SENS[save.steerSens]||SENS.mid,v0=p.v,a0=p.a;
+function updPlayer(dt){var p=pl,c=p.c,H=hnd(c),HD=H.D,si=key.r-key.l,Tc=samp(T,p.s),SS=SENS[save.steerSens]||SENS.mid,v0=p.v,a0=p.a;
   // 方向盤：慢慢打到底（中：約 0.25 秒），放開或反打時快速回正、先經過中間
   var hs=clamp((p.v-15)/Math.max(1,c.vmax-15),0,1),st=p.steer;
-  if(si!==0&&st*si>=0){st+=si*4.2*SS.r*(1-.3*hs)*dt;if(st*si>1)st=si;}
+  if(si!==0&&st*si>=0){st+=si*4.2*SS.r*HD.sr*(1-.3*hs)*dt;if(st*si>1)st=si;}
   else{var ns=st-(st>0?1:-1)*10*SS.r*dt;st=(ns*st<=0)?0:ns;}
   p.steer=st;
   var ge=(1+.7*hs)*SS.g,seff=(st<0?-1:1)*Math.pow(Math.abs(st),ge);   // 高速時小幅輸入比較溫和
@@ -113,15 +120,15 @@ function updPlayer(dt){var p=pl,c=p.c,si=key.r-key.l,Tc=samp(T,p.s),SS=SENS[save
   else thT=key.g?1:(key.d?DRIFT_THR:0);
   p.thr+=clamp(thT-p.thr,-THR_RATE*dt,THR_RATE*dt);var thr=brake?0:p.thr;
   var vmax=c.vmax*(p.boost>0?1.14:1);
-  if(brake)p.v-=24*p.brk*dt;else p.v+=(c.acc*thr*(1-p.v/vmax)+(p.boost>0?13*clamp(thr/.6,0,1):0)-3.5*(1-thr))*dt;
+  if(brake)p.v-=24*H.brk*p.brk*dt;else p.v+=(c.acc*(1+H.tq*(1-2*p.v/c.vmax))*thr*(1-p.v/vmax)+(p.boost>0?13*clamp(thr/.6,0,1):0)-3.5*(1-thr))*dt;
   if(p.boost>0)p.boost-=dt;
-  if(!p.drift&&key.d&&p.v>13&&Math.abs(si)>.3){p.drift=true;p.dir=si>0?1:-1;p.charge=0;p.da=DA0;}
+  if(!p.drift&&key.d&&p.v>HD.dv&&Math.abs(si)>.3){p.drift=true;p.dir=si>0?1:-1;p.charge=0;p.da=HD.da0;}
   // 甩尾角度：往彎內打＝角度變大（轉更緊、掉速多）；放開方向＝維持；反打＝角度變小，可以拉直出彎
   if(p.drift){if(!key.d||p.v<8){p.drift=false;if(p.charge>.45){p.boost=Math.min(1.7,.4+p.charge*.6);if(AC&&!quiet)SND.boost(p.charge);}}
-    else{p.da=clamp(p.da+st*p.dir*DA_RATE*dt,DA_MIN,1);p.charge+=dt*((Tc*p.dir>.004)?1:.2);p.v-=2.4*(.45+p.da)*dt;
+    else{p.da=clamp(p.da+st*p.dir*DA_RATE*HD.dr*dt,DA_MIN,1);p.charge+=dt*((Tc*p.dir>.004)?1:.2);p.v-=2.4*HD.dl*(.45+p.da)*dt;
       if(!p.hint&&p.charge>.45&&state==='race'&&(save.boostTip|0)<3&&p===pl){p.hint=1;save.boostTip=(save.boostTip|0)+1;persist();toast('集氣完成！放開甩尾＝噴射');}}}
   // 甩尾進入約 0.25 秒、退出約 0.4 秒漸變（smoothstep，收車比較柔順）
-  p.db=clamp(p.db+(p.drift?dt/.25:-dt/.4),0,1);var db=p.db*p.db*(3-2*p.db);p.dbs=db;
+  p.db=clamp(p.db+(p.drift?dt/HD.di:-dt/HD.dx),0,1);var db=p.db*p.db*(3-2*p.db);p.dbs=db;
   var grip=c.grip*(1+.4*db),wmax=Math.min(1.7,grip/Math.max(p.v,7));
   var se=seff*(1-db)+clamp(p.dir*(.15+.85*p.da)+st*.3,-1,1)*db,wy=se*wmax;
   // v13.3 甩尾循彎：放開方向＝剛好沿著彎走；往彎內打＝更緊；反打＝放寬。超過甩尾極限時，多出來的側向力換成減速（輪胎刮掉速度），不往外滑
