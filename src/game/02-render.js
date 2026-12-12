@@ -5,15 +5,16 @@ renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmic
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 
 // v10：高度霧／山嵐 — 低於相機的谷地多一層霧（山嵐），高過相機的山少一點霧
-var FOGU={mist:{value:.5}};
-THREE.Material.prototype.onBeforeCompile=function(s){s.uniforms.uMist=FOGU.mist;};
-THREE.ShaderChunk.fog_pars_vertex='#ifdef USE_FOG\n\tvarying float fogDepth;\n\tvarying float vFogDY;\n#endif\n';
-THREE.ShaderChunk.fog_vertex='#ifdef USE_FOG\n\tfogDepth = - mvPosition.z;\n\tvFogDY = dot( viewMatrix[1].xyz, mvPosition.xyz );\n#endif\n';
-THREE.ShaderChunk.fog_pars_fragment='#ifdef USE_FOG\n\tuniform vec3 fogColor;\n\tuniform float uMist;\n\tvarying float fogDepth;\n\tvarying float vFogDY;\n\t#ifdef FOG_EXP2\n\t\tuniform float fogDensity;\n\t#else\n\t\tuniform float fogNear;\n\t\tuniform float fogFar;\n\t#endif\n#endif\n';
+// v13.2：夜晚高出地平線的遠山，霧色跟著天空（越高越暗、朝城市方向帶橘色光暈）；以前霧一律深藍 → 遠山像一片藍色剪紙、邊緣一格一格。低於地平線的海面不變
+var FOGU={mist:{value:.5},gc:{value:new THREE.Color(0,0,0)},gd:{value:new THREE.Vector3(0,0,1)},hi:{value:new THREE.Color(0,0,0)},ha:{value:0}};
+THREE.Material.prototype.onBeforeCompile=function(s){s.uniforms.uMist=FOGU.mist;s.uniforms.uGlowC=FOGU.gc;s.uniforms.uGlowD=FOGU.gd;s.uniforms.uFogHi=FOGU.hi;s.uniforms.uHiAmt=FOGU.ha;};
+THREE.ShaderChunk.fog_pars_vertex='#ifdef USE_FOG\n\tvarying float fogDepth;\n\tvarying float vFogDY;\n\tvarying vec3 vFogW;\n#endif\n';
+THREE.ShaderChunk.fog_vertex='#ifdef USE_FOG\n\tfogDepth = - mvPosition.z;\n\tvFogDY = dot( viewMatrix[1].xyz, mvPosition.xyz );\n\tvFogW = vec3( dot( viewMatrix[0].xyz, mvPosition.xyz ), vFogDY, dot( viewMatrix[2].xyz, mvPosition.xyz ) );\n#endif\n';
+THREE.ShaderChunk.fog_pars_fragment='#ifdef USE_FOG\n\tuniform vec3 fogColor;\n\tuniform float uMist;\n\tuniform vec3 uGlowC;\n\tuniform vec3 uGlowD;\n\tuniform vec3 uFogHi;\n\tuniform float uHiAmt;\n\tvarying float fogDepth;\n\tvarying float vFogDY;\n\tvarying vec3 vFogW;\n\t#ifdef FOG_EXP2\n\t\tuniform float fogDensity;\n\t#else\n\t\tuniform float fogNear;\n\t\tuniform float fogFar;\n\t#endif\n#endif\n';
 THREE.ShaderChunk.fog_fragment='#ifdef USE_FOG\n\t#ifdef FOG_EXP2\n\t\tfloat fogFactor = 1.0 - exp( - fogDensity * fogDensity * fogDepth * fogDepth );\n\t#else\n'+
   '\t\tfloat fogFactor = smoothstep( fogNear, fogFar, fogDepth );\n\t\tfogFactor *= 1.0 - 0.4 * clamp( vFogDY / 350.0, 0.0, 1.0 );\n'+
   '\t\tfloat mist = uMist * clamp( - vFogDY / 60.0, 0.0, 1.0 ) * smoothstep( 20.0, 20.0 + ( fogFar - fogNear ) * 0.3, fogDepth );\n'+
-  '\t\tfogFactor = 1.0 - ( 1.0 - fogFactor ) * ( 1.0 - mist );\n\t#endif\n\tgl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );\n#endif\n';
+  '\t\tfogFactor = 1.0 - ( 1.0 - fogFactor ) * ( 1.0 - mist );\n\t#endif\n\tvec3 fogW = normalize( vFogW + vec3( 0.0, 1e-4, 0.0 ) );\n\tvec2 fogH = normalize( fogW.xz + vec2( 1e-5 ) );\n\tvec3 fogC = mix( fogColor, uFogHi, uHiAmt * smoothstep( 0.0, 0.22, fogW.y ) ) + uGlowC * pow( max( dot( fogH, uGlowD.xz ), 0.0 ), 3.0 ) * exp( - abs( fogW.y ) * 8.0 ) * smoothstep( -0.04, 0.0, fogW.y );\n\tgl_FragColor.rgb = mix( gl_FragColor.rgb, fogC, fogFactor );\n#endif\n';
 var isGL2=!!renderer.capabilities.isWebGL2,MAXANI=renderer.capabilities.getMaxAnisotropy();
 // 顏色：所有十六進位色當成 sRGB，轉成線性再用
 function C(h){return new THREE.Color(h).convertSRGBToLinear();}

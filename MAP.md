@@ -48,6 +48,8 @@
 - `node tools/shot.js --track yj --s 1349,1470 [--d -3] [--yaw 0.3] [--night] [--w 890 --h 268]`：截圖，印出 JPG 路徑
   - v13 選項：`--touch` 觸控版面、`--manual` 手動油門、`--simple` 簡易顯示、`--split` 拍分段計時框、`--full` 雷達切全程圖
 - 所有工具都可加 `--file 其他.html` 測舊版本
+- 沙盒沒有 Playwright 瀏覽器時（v13.2 遇到）：`cd /tmp && npm i @sparticuz/chromium`，跑一次 `import c from '@sparticuz/chromium'; await c.executablePath()` 解出 `/tmp/chromium`，之後所有工具前面加 `PW_CHROME=/tmp/chromium`
+- `__game.start()`（測試用）會先同步蓋好賽道；遊戲裡按開始則是先跳讀取進度條（v13.2）
 
 ### 關卡編號（v12b）
 0–2＝第一章陽金（yj）、3–5＝第二章仰德（yd）、6–8＝第三章巴拉卡公路（bl，路線約 9.2 km、801→111 m、髮夾彎 4＋3 個、最小半徑約 16 m）。第三章解鎖＝打贏關卡 5（`chUnlocked(ch)` 用 `unlocked>=ch*3+1`）；音樂暫時沿用仰德（musFor 把 6–8 對到 3–5）。
@@ -68,4 +70,5 @@
 - 不要改賽道形狀、手感，除非老師要求
 - 測試一定要包含手機橫向矮畫面 890×268
 - headless：要用 setTimeout 等真的 RAF；`__game.frame()` 會把鏡頭弄到原點；`setCh(1)` 不會切仰德（用 `useTrack`）；`teleport` 的 d 給 0 會變 2.2
+- v13.2 霧：夜晚高出地平線的物體，霧色跟天空一樣（越高越暗、朝城市方向帶橘光，FOGU.gc／gd／hi／ha 由 applySky 設）；低於地平線（海面）不變
 - 沙盒連不到 cdnjs／jsdelivr／github.io／peerjs／emqx（GitHub git、npm 可以）；FPS 以老師實機為準

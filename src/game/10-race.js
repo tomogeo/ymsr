@@ -14,7 +14,7 @@ $('rNext').onclick=function(){if(won&&selRiv<NST-1){selRiv++;startRace();}else i
 var SKYC={d:{top:0x1d52a0,mid:0x5f98d2,hor:0xcfe0ec,low:0x93a89c},n:{top:0x02040b,mid:0x060b1c,hor:0x0e1830,low:0x04070d}};
 function applySky(){var n=night,K=n?SKYC.n:SKYC.d;
   setC(skyU.top.value,K.top);setC(skyU.mid.value,K.mid);setC(skyU.hor.value,K.hor);setC(skyU.low.value,K.low);
-  skyU.glowAmt.value=n?1:0;skyU.glowCol.value.setRGB(1,.5,.16).multiplyScalar(.5);skyU.glowDir.value.set(ENDX,0,ENDZ);
+  skyU.glowAmt.value=n?1:0;skyU.glowCol.value.setRGB(1,.5,.16).multiplyScalar(.5);skyU.glowDir.value.set(ENDX,0,ENDZ);FOGU.gc.value.copy(skyU.glowCol.value).multiplyScalar(skyU.glowAmt.value);FOGU.gd.value.copy(skyU.glowDir.value);setC(FOGU.hi.value,K.mid);FOGU.ha.value=n?1:0;
   var fg=curScn.fog;setC(scene.fog.color,K.hor);scene.fog.near=n?fg[0]:fg[2];scene.fog.far=n?fg[1]:fg[3];
   renderer.toneMappingExposure=n?1.1:1.0;
   setC(hemi.color,n?0x8fa4d8:0xdbeaff);setC(hemi.groundColor,n?0x1a2236:0x6e6a52);hemi.intensity=n?.5:.7;

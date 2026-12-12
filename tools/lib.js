@@ -8,7 +8,7 @@ function args(def) { const a = Object.assign({}, def), v = process.argv.slice(2)
     if (n === undefined || n.startsWith('--')) a[k] = true; else { a[k] = isNaN(+n) ? n : +n; i++; } }
   return a; }
 async function open(o = {}) {
-  const browser = await pw.chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
+  const browser = await pw.chromium.launch({ executablePath: process.env.PW_CHROME || undefined, args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
   const page = await browser.newPage({ viewport: { width: o.w || 1280, height: o.h || 720 } });
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
