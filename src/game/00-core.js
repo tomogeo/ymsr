@@ -33,10 +33,10 @@ var CARS=[
  {name:'TR8S',sub:'稜角中型休旅',desc:'直線很兇，重心高，過彎要提早收',stat:'極速★★★ 加速★★☆ 過彎★☆☆',type:4,color:0x7a3fc4,trim:0x111111,vmax:51.5,acc:10.6,grip:14},
  {name:'LN45',sub:'豪華跨界休旅',desc:'馬力大、各項平均，高速最穩',stat:'極速★★★ 加速★★★ 過彎★★☆',type:5,color:0x16181c,trim:0xd4a017,vmax:50,acc:11.2,grip:14.6},
  // v14：四台高級車（破關解鎖；數值暫定，之後調手感）
- {name:'P92',sub:'後置後驅跑車',desc:'流線斜背的經典跑車，後驅最好甩，出彎要收油',stat:'極速★★★★ 加速★★★★ 過彎★★★★',type:6,color:0xb9bec4,trim:0x1a1a1a,vmax:55.5,acc:12.2,grip:17.2,lock:'破第一章（陽金公路）解鎖'},
- {name:'R36',sub:'四驅性能車',desc:'方正肌肉的四驅怪獸，高速抓地力驚人',stat:'極速★★★★ 加速★★★★ 過彎★★★★',type:7,color:0x5b6169,trim:0x121212,vmax:58,acc:13,grip:17,lock:'破第二章（仰德大道）解鎖'},
- {name:'V12S',sub:'中置四驅超跑',desc:'極低楔形車身，加速猛、抓地牢',stat:'極速★★★★★ 加速★★★★★ 過彎★★★★',type:8,color:0x7bc043,trim:0x141414,vmax:60,acc:13.6,grip:17.6,lock:'破第三章（巴拉卡公路）解鎖'},
- {name:'RD28',sub:'電動超跑',desc:'三馬達電動四驅，主動尾翼；起步與出彎噴出白氣',stat:'極速★★★★★ 加速★★★★★ 過彎★★★★★',type:9,color:0xeef0f2,trim:0x101214,vmax:62.5,acc:15,grip:18.2,lock:'困難模式 9 關全破解鎖'}
+ {name:'P92',sub:'後置後驅跑車',desc:'流線斜背的經典跑車，後驅最好甩，出彎要收油',stat:'極速★★★★ 加速★★★★ 過彎★★★★',type:6,color:0x9da3aa,trim:0x1a1a1a,vmax:55.5,acc:12.2,grip:17.2,lock:'破第一章（陽金公路）解鎖'},
+ {name:'R36',sub:'四驅性能車',desc:'方正肌肉的四驅怪獸，高速抓地力驚人',stat:'極速★★★★ 加速★★★★ 過彎★★★★',type:7,color:0x4d535a,trim:0x121212,vmax:58,acc:13,grip:17,lock:'破第二章（仰德大道）解鎖'},
+ {name:'V12S',sub:'中置四驅超跑',desc:'極低楔形車身，加速猛、抓地牢',stat:'極速★★★★★ 加速★★★★★ 過彎★★★★',type:8,color:0x66bd14,trim:0x141414,vmax:60,acc:13.6,grip:17.6,lock:'破第三章（巴拉卡公路）解鎖'},
+ {name:'RD28',sub:'電動超跑',desc:'三馬達電動四驅，主動尾翼；起步與出彎噴出白氣',stat:'極速★★★★★ 加速★★★★★ 過彎★★★★★',type:9,color:0xe4e6e8,trim:0x101214,vmax:62.5,acc:15,grip:18.2,lock:'困難模式 9 關全破解鎖'}
 ];
 // v14：新車解鎖條件（破第一／二／三章＝贏了關卡 2／5／8；RD28＝困難模式 9 關全破）。UNLOCK_ALL 是測試開關
 var UNLOCK_ALL=false;

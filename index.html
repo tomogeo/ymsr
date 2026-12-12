@@ -3790,10 +3790,10 @@ var CARS=[
  {name:'TR8S',sub:'稜角中型休旅',desc:'直線很兇，重心高，過彎要提早收',stat:'極速★★★ 加速★★☆ 過彎★☆☆',type:4,color:0x7a3fc4,trim:0x111111,vmax:51.5,acc:10.6,grip:14},
  {name:'LN45',sub:'豪華跨界休旅',desc:'馬力大、各項平均，高速最穩',stat:'極速★★★ 加速★★★ 過彎★★☆',type:5,color:0x16181c,trim:0xd4a017,vmax:50,acc:11.2,grip:14.6},
  // v14：四台高級車（破關解鎖；數值暫定，之後調手感）
- {name:'P92',sub:'後置後驅跑車',desc:'流線斜背的經典跑車，後驅最好甩，出彎要收油',stat:'極速★★★★ 加速★★★★ 過彎★★★★',type:6,color:0xb9bec4,trim:0x1a1a1a,vmax:55.5,acc:12.2,grip:17.2,lock:'破第一章（陽金公路）解鎖'},
- {name:'R36',sub:'四驅性能車',desc:'方正肌肉的四驅怪獸，高速抓地力驚人',stat:'極速★★★★ 加速★★★★ 過彎★★★★',type:7,color:0x5b6169,trim:0x121212,vmax:58,acc:13,grip:17,lock:'破第二章（仰德大道）解鎖'},
- {name:'V12S',sub:'中置四驅超跑',desc:'極低楔形車身，加速猛、抓地牢',stat:'極速★★★★★ 加速★★★★★ 過彎★★★★',type:8,color:0x7bc043,trim:0x141414,vmax:60,acc:13.6,grip:17.6,lock:'破第三章（巴拉卡公路）解鎖'},
- {name:'RD28',sub:'電動超跑',desc:'三馬達電動四驅，主動尾翼；起步與出彎噴出白氣',stat:'極速★★★★★ 加速★★★★★ 過彎★★★★★',type:9,color:0xeef0f2,trim:0x101214,vmax:62.5,acc:15,grip:18.2,lock:'困難模式 9 關全破解鎖'}
+ {name:'P92',sub:'後置後驅跑車',desc:'流線斜背的經典跑車，後驅最好甩，出彎要收油',stat:'極速★★★★ 加速★★★★ 過彎★★★★',type:6,color:0x9da3aa,trim:0x1a1a1a,vmax:55.5,acc:12.2,grip:17.2,lock:'破第一章（陽金公路）解鎖'},
+ {name:'R36',sub:'四驅性能車',desc:'方正肌肉的四驅怪獸，高速抓地力驚人',stat:'極速★★★★ 加速★★★★ 過彎★★★★',type:7,color:0x4d535a,trim:0x121212,vmax:58,acc:13,grip:17,lock:'破第二章（仰德大道）解鎖'},
+ {name:'V12S',sub:'中置四驅超跑',desc:'極低楔形車身，加速猛、抓地牢',stat:'極速★★★★★ 加速★★★★★ 過彎★★★★',type:8,color:0x66bd14,trim:0x141414,vmax:60,acc:13.6,grip:17.6,lock:'破第三章（巴拉卡公路）解鎖'},
+ {name:'RD28',sub:'電動超跑',desc:'三馬達電動四驅，主動尾翼；起步與出彎噴出白氣',stat:'極速★★★★★ 加速★★★★★ 過彎★★★★★',type:9,color:0xe4e6e8,trim:0x101214,vmax:62.5,acc:15,grip:18.2,lock:'困難模式 9 關全破解鎖'}
 ];
 // v14：新車解鎖條件（破第一／二／三章＝贏了關卡 2／5／8；RD28＝困難模式 9 關全破）。UNLOCK_ALL 是測試開關
 var UNLOCK_ALL=false;
@@ -5997,17 +5997,17 @@ var TYPES=[
   cab:[[-2.15,1.06,0],[-1.35,1.58,.7],[.25,1.63,.4],[1.0,1.07,0]]},
  // v14 高級車：6 P92（後置後驅跑車）7 R36（四驅性能車）8 V12S（中置超跑）9 RD28（電動超跑）。sh／cab 來自設計圖；
  // 為了前輪拱不穿出引擎蓋，P92／V12S／RD28 的前葉子板高度各調高約 .02～.08。dr＝兩扇門的前後門縫 x；spk＝輪輻樣式；gl＝玻璃色
- {Ln:4.52,W:1.85,R:.35,ww:.27,wf:1.31,wr:-1.14,cl:.11,tF:.10,tR:.06,tk:.08,ck:.14,sp:10,spk:'twin',rim:0xd8dbe0,cal:0xc8202a,flare:.04,dr:[.86,-.42],met:.7,rgh:.26,
+ {Ln:4.52,W:1.85,R:.35,ww:.27,wf:1.31,wr:-1.14,cl:.11,tF:.10,tR:.06,tk:.08,ck:.14,sp:10,spk:'twin',rim:0xd8dbe0,cal:0xc8202a,flare:.04,dr:[.86,-.42],met:.62,rgh:.28,rt:.86,rb:.94,rF:.38,rR:.34,bF:.03,bR:.09,rf:.76,fh:.05,fx0:1.1,fx1:2.2,yp:.6,
   sh:[[-2.26,.30,0],[-2.26,.72,.08],[-2.21,.95,.08],[-2.10,1.00,.05],[-1.60,1.0,.25],[.70,.98,.10],[1.55,.88,.30],[2.12,.73,.25],[2.26,.52,.15],[2.26,.30,0]],
-  cab:[[-1.85,1.0,0],[-.62,1.29,.9],[0.0,1.30,.4],[.78,.98,0]]},
- {Ln:4.71,W:1.90,R:.36,ww:.28,wf:1.365,wr:-1.415,cl:.12,tF:.06,tR:.03,tk:.04,ck:.10,sp:6,rim:0x5e4a36,cal:0xc8202a,flare:.07,dr:[.90,-.40],
+  cab:[[-2.02,.98,0],[-.95,1.27,1.1],[.05,1.30,.45],[.78,.98,0]]},
+ {Ln:4.71,W:1.90,R:.36,ww:.28,wf:1.365,wr:-1.415,cl:.12,tF:.06,tR:.03,tk:.04,ck:.10,sp:6,rim:0x5e4a36,cal:0xc8202a,flare:.07,dr:[.90,-.40],rt:.88,rb:.95,rF:.30,rR:.28,bF:.05,bR:.07,rf:.78,yp:.6,
   sh:[[-2.355,.30,0],[-2.355,.80,.06],[-2.31,1.03,.06],[-2.20,1.06,.04],[-1.62,1.06,.05],[.95,1.0,.08],[1.85,.90,.35],[2.30,.74,.18],[2.355,.55,.12],[2.355,.30,0]],
   cab:[[-1.62,1.06,0],[-.72,1.36,.35],[.15,1.38,.3],[.98,1.0,0]]},
- {Ln:4.55,W:1.95,R:.36,ww:.29,wf:1.275,wr:-1.345,cl:.10,tF:.12,tR:.10,tk:.10,ck:.22,sp:5,spk:'Y',rim:0x1c1c1c,cal:0xf2c200,flare:.05,dr:[.80,-.42],
-  sh:[[-2.275,.28,0],[-2.275,.74,.05],[-2.22,.95,.05],[-2.10,.99,.03],[-1.35,1.0,.05],[.95,.95,.05],[1.45,.93,.12],[1.80,.74,.15],[2.20,.52,.10],[2.275,.38,.06],[2.275,.28,0]],
+ {Ln:4.55,W:1.95,R:.36,ww:.29,wf:1.275,wr:-1.345,cl:.10,tF:.12,tR:.10,tk:.10,ck:.22,sp:5,spk:'Y',rim:0x1c1c1c,cal:0xf2c200,flare:.05,dr:[.80,-.42],rt:.80,rb:.93,rF:.45,rR:.36,bF:.03,bR:.07,rf:.70,yp:.5,
+  sh:[[-2.275,.28,0],[-2.26,.64,.05],[-2.18,.88,.1],[-2.05,.95,.06],[-1.35,.99,.05],[.95,.95,.05],[1.45,.93,.12],[1.80,.74,.15],[2.20,.52,.10],[2.275,.38,.06],[2.275,.28,0]],
   cab:[[-1.35,1.0,0],[-.55,1.17,.5],[-.10,1.18,.4],[.95,.86,0]]},
- {Ln:4.40,W:1.95,R:.35,ww:.28,wf:1.30,wr:-1.35,cl:.10,tF:.04,tR:.04,tk:.08,ck:.20,sp:12,rim:0x9aa0a8,cal:0x1a1a1a,flare:.04,dr:[.80,-.40],gl:0xa77a1c,
-  sh:[[-2.20,.28,0],[-2.20,.70,.02],[-2.16,.92,.02],[-2.05,.97,0],[-1.30,.98,.02],[.85,.94,.02],[1.40,.90,.02],[1.80,.74,.03],[2.20,.55,.02],[2.20,.28,0]],
+ {Ln:4.40,W:1.95,R:.35,ww:.28,wf:1.30,wr:-1.35,cl:.10,tF:.04,tR:.04,tk:.08,ck:.20,sp:12,rim:0x9aa0a8,cal:0x1a1a1a,flare:.04,dr:[.80,-.40],gl:0xffc41f,rt:.82,rb:.96,rF:.5,rR:.42,bF:.02,bR:.05,rf:.72,lin:1,yp:.5,
+  sh:[[-2.20,.28,0],[-2.11,.64,.02],[-2.02,.92,.02],[-1.9,.97,0],[-1.30,.98,.02],[.85,.94,.02],[1.40,.90,.02],[1.80,.74,.03],[2.02,.62,.02],[2.20,.52,.02],[2.20,.28,0]],
   cab:[[-1.30,.98,0],[-.45,1.15,.12],[0.0,1.16,.12],[.85,.88,0]]}
 ];
 function rpoly(pts,div){
@@ -6047,12 +6047,34 @@ function smoothG(geo,cosT,fl,tilt){
   geo.computeVertexNormals();
   var p=geo.attributes.position.array,n=geo.attributes.normal.array,cnt=p.length/3,map={},i,k;
   for(i=0;i<cnt;i++){k=Math.round(p[i*3]*500)+','+Math.round(p[i*3+1]*500)+','+Math.round(p[i*3+2]*500);(map[k]||(map[k]=[])).push(i);}
+  var wA=new Float32Array(cnt);if(!geo.index)for(i=0;i<cnt;i+=3){var ax=p[i*3+3]-p[i*3],ay=p[i*3+4]-p[i*3+1],az=p[i*3+5]-p[i*3+2],bx2=p[i*3+6]-p[i*3],by2=p[i*3+7]-p[i*3+1],bz2=p[i*3+8]-p[i*3+2],ar=Math.hypot(ay*bz2-az*by2,az*bx2-ax*bz2,ax*by2-ay*bx2)+1e-9;wA[i]=wA[i+1]=wA[i+2]=ar;}else wA.fill(1);
   var out=new Float32Array(n.length),tl=Math.hypot(tilt,1);
   for(k in map){var a=map[k];for(var u=0;u<a.length;u++){var i0=a[u],nx=n[i0*3],ny=n[i0*3+1],nz=n[i0*3+2],sx=0,sy=0,sz=0;
     if(fl[i0]){var sg=p[i0*3+2]>0?1:-1;sx=0;sy=tilt/tl;sz=sg/tl;}
-    else for(var v=0;v<a.length;v++){var j=a[v];if(fl[j])continue;var mx=n[j*3],my=n[j*3+1],mz=n[j*3+2];if(mx*nx+my*ny+mz*nz>cosT){sx+=mx;sy+=my;sz+=mz;}}
+    else for(var v=0;v<a.length;v++){var j=a[v];if(fl[j])continue;var mx=n[j*3],my=n[j*3+1],mz=n[j*3+2];if(mx*nx+my*ny+mz*nz>cosT){var wj=wA[j];sx+=mx*wj;sy+=my*wj;sz+=mz*wj;}}
     var l=Math.hypot(sx,sy,sz)||1;out[i0*3]=sx/l;out[i0*3+1]=sy/l;out[i0*3+2]=sz/l;}}
   geo.attributes.normal.array.set(out);geo.attributes.normal.needsUpdate=true;return geo;}
+
+// v14b：把幾何依「邊長超過 me 就在中點切開」細分（整條邊全域一起切，不會有 T 接縫），只保留位置；高級車車身用，之後才能逐點改形
+function tessG(g,me){g=g.index?g.toNonIndexed():g;var pa=g.attributes.position.array,V=[],map={},ids=[],i,k;
+  function vid(x,y,z){var key=Math.round(x*2e4)+','+Math.round(y*2e4)+','+Math.round(z*2e4),r=map[key];if(r===undefined){r=V.length/3;V.push(x,y,z);map[key]=r;}return r;}
+  for(i=0;i<pa.length;i+=3)ids.push(vid(pa[i],pa[i+1],pa[i+2]));
+  var T3=[];for(i=0;i<ids.length;i+=3)T3.push([ids[i],ids[i+1],ids[i+2]]);
+  for(var pass=0;pass<9;pass++){var mid={},any=false,len=function(a,b){return Math.hypot(V[a*3]-V[b*3],V[a*3+1]-V[b*3+1],V[a*3+2]-V[b*3+2]);};
+    function mk(a,b){var key=a<b?a+'_'+b:b+'_'+a;if(mid[key]===undefined){if(len(a,b)<=me)mid[key]=-1;else{mid[key]=V.length/3;V.push((V[a*3]+V[b*3])/2,(V[a*3+1]+V[b*3+1])/2,(V[a*3+2]+V[b*3+2])/2);any=true;}}return mid[key];}
+    var out=[];
+    T3.forEach(function(t){var m0=mk(t[0],t[1]),m1=mk(t[1],t[2]),m2=mk(t[2],t[0]),c=(m0>=0?1:0)+(m1>=0?2:0)+(m2>=0?4:0),a=t[0],b=t[1],d=t[2];
+      if(!c){out.push(t);return;}
+      // 轉成「未切的邊在最後」的標準位置
+      var n=(c&(c-1))===0?1:(c===7?3:2);
+      if(n===1){if(c===1)out.push([a,m0,d],[m0,b,d]);else if(c===2)out.push([b,m1,a],[m1,d,a]);else out.push([d,m2,b],[m2,a,b]);}
+      else if(n===3){out.push([a,m0,m2],[m0,b,m1],[m2,m1,d],[m0,m1,m2]);}
+      else{ if(c===3){out.push([m0,b,m1],[a,m0,m1],[a,m1,d]);}
+        else if(c===6){out.push([m1,d,m2],[b,m1,m2],[b,m2,a]);}
+        else{out.push([m2,a,m0],[d,m2,m0],[d,m0,b]);}}});
+    T3=out;if(!any)break;}
+  var np=new Float32Array(T3.length*9);T3.forEach(function(t,j){for(var q=0;q<3;q++){np[j*9+q*3]=V[t[q]*3];np[j*9+q*3+1]=V[t[q]*3+1];np[j*9+q*3+2]=V[t[q]*3+2];}});
+  var g2=new THREE.BufferGeometry();g2.setAttribute('position',new THREE.BufferAttribute(np,3));return g2;}
 function wheelParts(R,ww,nsp,low){
   var key=[R,ww,nsp,low].join('_');if(WG[key])return WG[key];
   var seg=low?14:28,pr=[[.62,-.44],[.78,-.5],[.94,-.47],[1,-.3],[1,.3],[.94,.47],[.78,.5],[.62,.44]].map(function(q){return new THREE.Vector2(q[0]*R,q[1]*ww);});
@@ -6156,21 +6178,45 @@ function buildCarGeo(ti,lvl){
   [T.wf,T.wr].forEach(function(wc){for(var k=0;k<=na;k++){var a=a0+(Math.PI-2*a0)*k/na;poly.push([wc+rp*Math.cos(a),R+rp*Math.sin(a)]);}});
   var Lh=Ln/2-BS,yr=ytop-cl;
   function taper(x){var u=Math.abs(x)/Lh-.55;return u<=0?0:(x>0?T.tF:T.tR)*Math.pow(Math.min(1,u/.45),2);}
-  function halfW(x,y){return W/2*(1-taper(x))*(1-T.tk*clamp((y-cl)/yr,0,1));}
+  // v14b 高級車的斷面／俯視形狀：fyW＝高度方向（腰線 pk 最寬，往上收到車頂 rt，往下略收 rb）；planW＝俯視端部圓角；bump＝輪拱鼓起
+  var pkY=T.yp||.58,YTn=ytop,fyW=function(y){return y>=pkY?1-(1-T.rt)*Math.pow(clamp((y-pkY)/(YTn-pkY),0,1),T.lin?1:1.15):1-(1-T.rb)*Math.pow(clamp((pkY-y)/(pkY-cl),0,1),2);},
+    planW=function(x){var ax=Math.abs(x),r=x>0?T.rF:T.rR,x0=Ln/2-r;if(ax<=x0)return W/2;var d=Math.min(ax-x0,r*.999);return T.lin?W/2-r*.55*(d/r):W/2-r+Math.sqrt(r*r-d*d);},
+    bump=function(x,y){var m=clamp((.95-y)/.35,0,1)*clamp((y-.12)/.15,0,1);return (T.bR*Math.exp(-Math.pow((x-T.wr)/.6,2))+T.bF*Math.exp(-Math.pow((x-T.wf)/.5,2)))*m;},
+    hwz=function(x,y){return planW(x)*fyW(y)+bump(x,y);};
+  function halfW(x,y){return nw?hwz(x,y):W/2*(1-taper(x))*(1-T.tk*clamp((y-cl)/yr,0,1));}
   var segs=low?1:(hi?5:3),body=new THREE.ExtrudeGeometry(shp(poly),{depth:W-2*BT,bevelEnabled:true,bevelThickness:BT,bevelSize:BS,bevelSegments:segs,steps:1});
-  body.translate(0,0,-(W-2*BT)/2);var bflag=capFlags(body,W/2);
-  (function(){var p=body.attributes.position.array;for(var q=0;q<p.length;q+=3){p[q+2]*=(1-T.tk*clamp((p[q+1]-cl)/yr,0,1))*(1-taper(p[q]));}})();
-  smoothG(body,Math.cos(low?.9:.65),bflag,W/2*T.tk/yr);P.body.push([body,null]);
-  var sideZ=function(y){return W/2*(1-T.tk*clamp((y-cl)/yr,0,1));};
+  body.translate(0,0,-(W-2*BT)/2);
+  if(nw)body=tessG(body,low?.2:(hi?.085:.115));
+  var bflag=nw?new Uint8Array(body.attributes.position.count):capFlags(body,W/2);
+  if(nw){   // 高級車：先在「未變形」的平整幾何上算平滑法線（沒有雜訊），再逐點變形，法線用雅可比反轉置矩陣跟著轉
+    var topTab=[],tx;for(tx=-Ln/2-.1;tx<=Ln/2+.1;tx+=.02){var tp0=-9;for(var j=0;j<poly.length;j++){var a1=poly[j],b1=poly[(j+1)%poly.length];if((a1[0]-tx)*(b1[0]-tx)<=0&&a1[0]!==b1[0]){var yy=a1[1]+(b1[1]-a1[1])*(tx-a1[0])/(b1[0]-a1[0]);if(yy>tp0)tp0=yy;}}topTab.push(tp0<-8?0:tp0);}
+    var topLk=function(x){var f=(x+Ln/2+.1)/.02,i0=clamp(Math.floor(f),0,topTab.length-2);return topTab[i0]+(topTab[i0+1]-topTab[i0])*clamp(f-i0,0,1);},FO=[0,0,0];
+    var defo=function(x,y,z){var zn=z/(W/2),y2=y;
+      if(T.fh){var bx0=clamp((x-T.fx0)/(T.fx1-T.fx0),0,1);y2+=T.fh*Math.sin(bx0*Math.PI)*Math.pow(Math.min(1,Math.abs(zn)),2.2)*clamp((y-(topLk(x)-.16))/.16,0,1);}   // P92：前葉子板（青蛙眼）隆起，引擎蓋中間較低
+      FO[0]=x;FO[1]=y2;FO[2]=zn*hwz(x,y);};
+    smoothG(body,Math.cos(ti===9?.3:.62),bflag,0);
+    var pa=body.attributes.position.array,na2=body.attributes.normal.array,e=.012,c0=[0,0,0],c1=[0,0,0],c2=[0,0,0];
+    for(var q=0;q<pa.length;q+=3){var x=pa[q],y=pa[q+1],z=pa[q+2];
+      defo(x+e,y,z);var xp=FO.slice();defo(x-e,y,z);var xm=FO.slice();defo(x,y+e,z);var yp=FO.slice();defo(x,y-e,z);var ym=FO.slice();defo(x,y,z+e);var zp=FO.slice();defo(x,y,z-e);var zm=FO.slice();
+      var J=[(xp[0]-xm[0])/(2*e),(yp[0]-ym[0])/(2*e),(zp[0]-zm[0])/(2*e), (xp[1]-xm[1])/(2*e),(yp[1]-ym[1])/(2*e),(zp[1]-zm[1])/(2*e), (xp[2]-xm[2])/(2*e),(yp[2]-ym[2])/(2*e),(zp[2]-zm[2])/(2*e)];
+      var cf=[J[4]*J[8]-J[5]*J[7],J[5]*J[6]-J[3]*J[8],J[3]*J[7]-J[4]*J[6], J[2]*J[7]-J[1]*J[8],J[0]*J[8]-J[2]*J[6],J[1]*J[6]-J[0]*J[7], J[1]*J[5]-J[2]*J[4],J[2]*J[3]-J[0]*J[5],J[0]*J[4]-J[1]*J[3]];
+      var nx=na2[q],ny=na2[q+1],nz=na2[q+2],ox=cf[0]*nx+cf[1]*ny+cf[2]*nz,oy=cf[3]*nx+cf[4]*ny+cf[5]*nz,oz=cf[6]*nx+cf[7]*ny+cf[8]*nz,ol=Math.hypot(ox,oy,oz)||1;
+      defo(x,y,z);pa[q]=FO[0];pa[q+1]=FO[1];pa[q+2]=FO[2];na2[q]=ox/ol;na2[q+1]=oy/ol;na2[q+2]=oz/ol;}
+    P.body.push([body,null]);
+  }else{
+    (function(){var p=body.attributes.position.array;for(var q=0;q<p.length;q+=3)p[q+2]*=(1-T.tk*clamp((p[q+1]-cl)/yr,0,1))*(1-taper(p[q]));})();
+    smoothG(body,Math.cos(low?.9:.65),bflag,W/2*T.tk/yr);P.body.push([body,null]);}
+  var sideZ=nw?function(y,x){return hwz(x||0,y);}:function(y){return W/2*(1-T.tk*clamp((y-cl)/yr,0,1));};
   var fxs=function(y){return edgeX(poly,y,true)+BS;},rxs=function(y){return edgeX(poly,y,false)-BS;};
   // ---- 座艙（車身色）＋玻璃板 ----
-  var cb=T.cab,belt=cb[0][1],roofY=Math.max(cb[1][1],cb[2][1]),Wc=W-.22,BT2=.045,BS2=.03;
+  var cb=T.cab,belt=cb[0][1],roofY=Math.max(cb[1][1],cb[2][1]),Wc=nw?W*fyW(belt)-.14:W-.22,BT2=.045,BS2=.03;
   var cpoly=rpoly(cb.map(function(p,j){return [p[0],j===1||j===2?p[1]-BS2:p[1],p[2]];}),low?3:6);
   var cab=new THREE.ExtrudeGeometry(shp(cpoly),{depth:Wc-2*BT2,bevelEnabled:true,bevelThickness:BT2,bevelSize:BS2,bevelSegments:low?1:(hi?3:2),steps:1});
   cab.translate(0,0,-(Wc-2*BT2)/2);var cflag=capFlags(cab,Wc/2);
-  function ckf(y){return 1-T.ck*clamp((y-belt)/(roofY-belt),0,1);}
+  var CK=nw?clamp(1-T.rf*W/Wc,0,.3):T.ck;
+  function ckf(y){return 1-CK*clamp((y-belt)/(roofY-belt),0,1);}
   function defCk(g){var p=g.attributes.position.array;for(var q=0;q<p.length;q+=3)p[q+2]*=ckf(p[q+1]);}
-  defCk(cab);smoothG(cab,Math.cos(.7),cflag,Wc/2*T.ck/(roofY-belt));P.roof.push([cab,null]);
+  defCk(cab);smoothG(cab,Math.cos(ti===9?.35:.7),cflag,Wc/2*CK/(roofY-belt));P.roof.push([cab,null]);
   var rb=cb[0],rt=cb[1],ft=cb[2],fb=cb[3];
   function cz(y){return Wc/2*ckf(y);}
   var car2=0;for(i=0;i<cpoly.length;i++){var ca=cpoly[i],cc=cpoly[(i+1)%cpoly.length];car2+=ca[0]*cc[1]-cc[0]*ca[1];}
@@ -6206,7 +6252,7 @@ function buildCarGeo(ti,lvl){
     [1,-1].forEach(function(s){var g=fgeo.clone();g.translate(0,0,s>0?Wc/2-.002:-(Wc/2+.010));defCk(g);P.black.push([g,null]);});
     if(ti===1)glassStrip(ke,nr-1-ke,0,.15);}
   // 車窗下緣飾條（用 trim 色）
-  both(function(s){bx('trim',fb[0]-rb[0]-.5,.022,.014,(fb[0]+rb[0])/2+.05,belt-.07,s*(sideZ(belt-.07)+.003));});
+  if(!nw)both(function(s){bx('trim',fb[0]-rb[0]-.5,.022,.014,(fb[0]+rb[0])/2+.05,belt-.07,s*(sideZ(belt-.07)+.003));});
   // 後視鏡
   if(!low)both(function(s){var mx=fb[0]-.2,my=belt-.03,sz0=sideZ(belt-.06);bx('black',.06,.03,.1,mx,my,s*(sz0+.03));
     if(!md)bx('body',.13,.075,.085,mx,my+.005,s*(sz0+.1),0,s*.12);
@@ -6230,7 +6276,7 @@ function buildCarGeo(ti,lvl){
     pts.push([wc-xo,cl]);pts.push([wc-xi,cl]);for(var k2=m;k2>=0;k2--){var b=ai+(Math.PI-2*ai)*k2/m;pts.push([wc+ri*Math.cos(b),R+ri*Math.sin(b)]);}pts.push([wc+xi,cl]);
     var fg=new THREE.ExtrudeGeometry(shp(pts),{depth:.04,bevelEnabled:false});
     if(md){var fp=fg.attributes.position.array,ff=new Uint8Array(fp.length/3);for(var q=0;q<ff.length;q++)ff[q]=(Math.abs(fp[q*3+2])<1e-4||Math.abs(fp[q*3+2]-.04)<1e-4)?1:0;smoothG(fg,Math.cos(.6),ff,0);}   // v8：輪拱飾板弧面平滑
-    both(function(s){add('black',fg,0,0,s===1?sideZ(R+.2)-.03:-(sideZ(R+.2)+.012),0,0,0);});
+    both(function(s){add('black',fg,0,0,s===1?sideZ(R+.2,wc)-.03:-(sideZ(R+.2,wc)+.012),0,0,0);});
     // 輪拱內黑色（從側面看進去不會露出車身色）
     var ri2=R+AGAP-.003,ia=Math.atan2(cl-R,Math.sqrt(ri2*ri2-(R-cl)*(R-cl))),ip=[];
     for(var k3=0;k3<=m;k3++){var c3=ia+(Math.PI-2*ia)*k3/m;ip.push([ri2*Math.cos(c3),ri2*Math.sin(c3)]);}
@@ -6410,8 +6456,10 @@ function buildCarGeo(ti,lvl){
        ['poly','head',circ(.64+.042,.665-.042,.0135,8),LO.led],['poly','head',circ(.64-.042,.665-.042,.0135,8),LO.led]],[.64,.665]);
     for(lk2 in lo0)LO[lk2]=lo0[lk2];
     plate('black',pS(rr(0,.385,.2,.49,.04)),LO.hous+.001,false);plate('black',pS(rr(.40,.385,.76,.49,.04)),LO.hous+.001,false);
-    Et=tw(.885)-.02;
-    lampUnit({strip:line([0,.885],[Et,.885],1),w:.04},true,'red',[['led',line([0,.885],[Et-.012,.885],4),LW*1.1]],[Et-.1,.885]);
+    Et=tw(.885)-.06;
+    for(lk2 in LO)LO[lk2]*=2.4;   // 燈條墊高一點，看起來有厚度
+    lampUnit({strip:line([0,.885],[Et-.03,.885],1),w:.07},true,'red',[['led',line([0,.885],[Et-.045,.885],4),LW*1.5]],[Et-.1,.885]);
+    for(lk2 in lo0)LO[lk2]=lo0[lk2];
     break;
   case 7:   // R36：迴力鏢形大燈＋大開口水箱罩；車尾 4 顆圓尾燈（招牌）
     E=hw(.78)-.035;
@@ -6419,8 +6467,8 @@ function buildCarGeo(ti,lvl){
       [['poly','chrome',[[.50,.80],[E-.03,.845],[E-.03,.725],[.58,.70]]],['proj',.70,.765,.034],['proj',E-.10,.79,.03],
        ['led',[[E-.025,.875],[.60,.80],[E-.05,.715]],LW*1.1]],[.74,.78]);
     grille([[-.46,.66],[.46,.66],[.38,.40],[-.38,.40]],.40,.66,0,true);
-    [.56,.80].forEach(function(z){lampUnit(circ(z,.855,.088,hi?18:12),true,'red',
-      [['ring','black',z,.855,.046,.062,LO.ring],['poly','tail',circ(z,.855,.036,hi?12:9),LO.led],['poly','black',circ(z,.855,.016,8),LO.core]],[z,.855]);});
+    [.34,.58].forEach(function(z){lampUnit(circ(z,.855,.092,hi?20:12),true,'red',
+      [['poly','black',circ(z,.855,.074,hi?18:12),LO.refl],['ring','tail',z,.855,.034,.056,LO.core],['poly','black',circ(z,.855,.02,8),LO.led],['ring','chrome',z,.855,.074,.092,LO.lens-.001]],[z,.855]);});
     break;
   case 8:   // V12S：Y 字日行燈＋六角元素；車尾 Y 字尾燈；前下大進氣口
     E=hw(.64)-.04;
@@ -6429,17 +6477,17 @@ function buildCarGeo(ti,lvl){
        ['led',[[E-.02,.705],[.72,.645]],LW*1.7],['led',[[E-.025,.60],[.72,.645]],LW*1.7],['led',[[.72,.645],[.50,.63]],LW*1.7],
        ['ring','chrome',.62,.598,.012,.026,LO.ring,6]],[.66,.65]);
     plate('black',pS([[.26,.35],[.80,.46],[.78,.35]]),LO.hous+.001,false);plate('black',pS(rr(0,.345,.2,.40,.02)),LO.hous+.001,false);
-    Et=tw(.80)-.03;
-    lampUnit([[.46,.885],[Et,.915],[Et,.675],[.54,.715]],true,'red',
-      [['led',[[Et-.02,.89],[.78,.79]],LW*1.9],['led',[[Et-.02,.70],[.78,.79]],LW*1.9],['led',[[.78,.79],[.50,.79]],LW*1.9]],[Et-.12,.79]);
+    Et=tw(.80)-.13;
+    lampUnit([[.36,.90],[Et,.93],[Et,.64],[.46,.69]],true,'red',
+      [['led',[[Et-.03,.905],[.74,.785]],LW*2.4],['led',[[Et-.03,.665],[.74,.785]],LW*2.4],['led',[[.74,.785],[.40,.785]],LW*2.4]],[Et-.12,.785]);
     break;
   case 9:   // RD28：前面整條細長白燈條＋四角隱藏小燈；車尾整條紅燈條
     E=hw(.5)-.025;
-    lampUnit({strip:line([0,.50],[E,.50],1),w:.05},false,'black',[['led',line([0,.50],[E-.01,.50],5),LW*1.5]],null);
+    lampUnit({strip:line([0,.47],[E,.47],1),w:.06},false,'black',[['led',line([0,.47],[E-.01,.47],5),LW*1.8]],null);
     lampUnit([[E-.16,.60],[E-.005,.60],[E-.005,.555],[E-.16,.555]],false,'black',[['led',[[E-.03,.578],[E-.14,.578]],LW*.9]],null);
-    plate('black',pS(rr(0,.36,.72,.44,.01,1)),LO.hous+.001,false);
-    Et=tw(.80)-.025;
-    lampUnit({strip:line([0,.80],[Et,.80],1),w:.04},true,'red',[['led',line([0,.80],[Et-.01,.80],5),LW*1.2]],[Et-.1,.80]);
+    plate('black',pS(rr(0,.33,.72,.40,.01,1)),LO.hous+.001,false);
+    Et=tw(.80)-.07;
+    lampUnit({strip:line([0,.80],[Et-.02,.80],1),w:.085},true,'red',[['led',line([0,.80],[Et-.03,.80],5),LW*2.2]],[Et-.1,.80]);
     break;}
   // ---- v8 細節（中、高畫質）：腰線、側裙、前後保險桿立體化、擾流／霧燈、雙出排氣、第三煞車燈、鯊魚鰭天線 ----
   if(md){
@@ -6492,9 +6540,9 @@ function buildCarGeo(ti,lvl){
       xr0=function(y){return rxs(y);},
       topOf=function(x){var ty=-9;for(var j=0;j<poly.length;j++){var a1=poly[j],b1=poly[(j+1)%poly.length];if((a1[0]-x)*(b1[0]-x)<=0&&a1[0]!==b1[0]){var yy=a1[1]+(b1[1]-a1[1])*(x-a1[0])/(b1[0]-a1[0]);if(yy>ty)ty=yy;}}return ty;},
       // 貼在車側的薄板（pts 為 (x,y)；每個頂點依車身側面傾斜補 z，才不會一邊陷進去一邊浮出來）
-      sidePlate=function(key,pts,out){var g0=new THREE.ExtrudeGeometry(shp(pts),{depth:.03,bevelEnabled:false}),ym=0;pts.forEach(function(q){ym+=q[1];});ym/=pts.length;var z0=sideZ(ym)+(out||0);
+      sidePlate=function(key,pts,out){var g0=new THREE.ExtrudeGeometry(shp(pts),{depth:.03,bevelEnabled:false}),ym=0;pts.forEach(function(q){ym+=q[1];});ym/=pts.length;var xm0=0;pts.forEach(function(q){xm0+=q[0];});xm0/=pts.length;var z0=sideZ(ym,xm0)+(out||.004);
         g0=g0.index?g0.toNonIndexed():g0;
-        both(function(sd){var g=g0.clone(),pp=g.attributes.position.array;for(var q=0;q<pp.length;q+=3){var zz=pp[q+2]+z0-.02+(sideZ(pp[q+1])-sideZ(ym));pp[q+2]=sd>0?zz:-zz;}
+        both(function(sd){var g=g0.clone(),pp=g.attributes.position.array;for(var q=0;q<pp.length;q+=3){var zz=pp[q+2]+z0-.02+(sideZ(pp[q+1],pp[q])-sideZ(ym,xm0));pp[q+2]=sd>0?zz:-zz;}
           if(sd<0)for(var t=0;t<pp.length;t+=9)for(var c=0;c<3;c++){var tmp=pp[t+3+c];pp[t+3+c]=pp[t+6+c];pp[t+6+c]=tmp;}   // 鏡像後翻轉三角形繞向
           g.computeVertexNormals();add(key,g,0,0,0);});},
       // 前分流板、後擴散器（以車頭／車尾下緣 yb0 為準）
@@ -6513,18 +6561,20 @@ function buildCarGeo(ti,lvl){
     }
     if(ti===7){
       // 高支架大尾翼（z −2.02、y 1.27、弦長 .36）：兩支支架＋翼面＋兩側端板
-      add('black',exZ([[.18,0],[.18,.014],[-.06,.034],[-.18,.024],[-.18,.004],[-.04,-.008]],1.74),-2.02,1.27,0,0,0,-.08);
-      both(function(sd){bx('black',.4,.115,.014,-2.02,1.275,sd*.88,-.08);bx('black',.05,.25,.034,-2.0,1.16,sd*.62,0,0);bx('trim',.34,.008,.016,-2.02,1.328,sd*.88,-.08);});
+      add('black',exZ([[.18,0],[.18,.014],[-.06,.034],[-.18,.024],[-.18,.004],[-.04,-.008]],1.6),-2.02,1.27,0,0,0,-.08);
+      both(function(sd){bx('black',.42,.13,.016,-2.02,1.275,sd*.80,-.08);bx('black',.05,.25,.034,-2.0,1.16,sd*.5,0,0);bx('trim',.36,.008,.018,-2.02,1.34,sd*.80,-.08);});
+      plate('black',pS(rr(0,.345,.66,.50,.03)),LO.hous+.001,true);   // 車尾下方黑色擴散器面板
       // 四出鈦色排氣
-      [-.78,-.62,.62,.78].forEach(function(zz){var yx=yb0+.055,x0=xr0(yx);add('ti',cylx(.05,.054,.12,hi?16:10,true),x0-.045,yx,zz);add('black',cylx(.044,.044,.004,10),x0-.085,yx,zz);});
+      [-.58,-.42,.42,.58].forEach(function(zz){var yx=yb0+.055,x0=xr0(yx);add('ti',cylx(.05,.054,.12,hi?16:10,true),x0-.045,yx,zz);add('black',cylx(.044,.044,.004,10),x0-.085,yx,zz);});
       // 前葉子板散熱孔（輪拱後方）
       if(md){sidePlate('black',[[.56,.70],[.94,.68],[.94,.80],[.56,.82]]);
-        both(function(sd){for(var vk=0;vk<4;vk++)bx('mesh',.36,.007,.01,.75,.715+vk*.028,sd*(sideZ(.75)+.01),.025);});}
+        both(function(sd){for(var vk=0;vk<4;vk++)bx('mesh',.36,.007,.01,.75,.715+vk*.028,sd*(sideZ(.75,.75)+.012),.025);});}
     }
     if(ti===8){
       // 車側大進氣口（斜切三角塊＋斜格柵）
       sidePlate('black',[[-.28,.88],[-.88,.72],[-.92,.40],[-.28,.44]]);
-      if(md)both(function(sd){for(var ik=0;ik<4;ik++)bx('mesh',.5,.012,.012,-.58,.50+ik*.085,sd*(sideZ(.62)+.012),.245);});
+      both(function(sd){bx('body',.66,.035,.07,-.6,.835,sd*(sideZ(.8,-.6)+.012),.245);});   // 進氣口上緣的凸唇，讓開口看起來凹進去
+      if(md)both(function(sd){for(var ik=0;ik<4;ik++)bx('mesh',.5,.012,.012,-.58,.50+ik*.085,sd*(sideZ(.62,-.6)+.014),.245);});
       // 引擎蓋百葉（後引擎蓋）
       bx('black',.62,.01,.9,-1.72,1.003,0);
       for(var lk=0;lk<6;lk++)bx('mesh',.03,.014,.86,-1.46-.1*lk,1.012,0,-.3);
@@ -6545,16 +6595,16 @@ function buildCarGeo(ti,lvl){
         bx('trim',Math.hypot(b1[0]-a1[0],b1[1]-a1[1])+.004,.012,.012,xm,ym,sd*(halfW(xm,ym)+.004),0,0,Math.atan2(b1[1]-a1[1],b1[0]-a1[0]));}});
       // 尾部 4 個橫排圓形推進器噴口（沒有排氣管）
       plate('black',pS(rr(0,.35,.70,.51,.02,1)),LO.hous+.001,true);
-      [-.48,-.16,.16,.48].forEach(function(zz){var yx=.43,x0=xr0(yx);add('mesh',cylx(.072,.082,.09,hi?18:12,true),x0-.035,yx,zz);add('black',cylx(.066,.066,.004,12),x0-.07,yx,zz);
-        add('chrome',cylx(.03,.03,.006,10),x0-.066,yx,zz);noz.push([x0-.1,yx,zz]);});
+      [-.48,-.16,.16,.48].forEach(function(zz){var yx=.43,x0=xr0(yx);add('mesh',cylx(.074,.084,.1,hi?18:12,true),x0-.04,yx,zz);add('black',cylx(.068,.068,.004,12),x0-.015,yx,zz);
+        add('ti',cylx(.046,.046,.006,12),x0-.022,yx,zz);add('black',cylx(.03,.03,.008,10),x0-.03,yx,zz);noz.push([x0-.1,yx,zz]);});
       // 主動尾翼：單支柱＋翼面，原點在車尾上蓋（x −1.95、y .975）；高度由 userData.wh（0 收平～1 升起）決定
       aw={x:-1.95,y0:.975,blade:exZ([[.23,0],[.23,.014],[-.05,.034],[-.23,.022],[-.23,.0],[-.06,-.01]],1.74),stem:(function(){var g=new THREE.BoxGeometry(.07,1,.11);g.translate(0,.5,0);return g;})()};
     }
   }
   // ---- 輪胎：每種車只建一組輪子幾何（依材質合併），再複製成 4 顆可轉動／轉向的輪子 ----
-  var wp=low?wheelParts(R,T.ww,T.sp,low):wheelPartsHQ(R,T.ww,T.sp,hi,ti),wz=W/2-.03-T.ww/2;
+  var wp=low?wheelParts(R,T.ww,T.sp,low):wheelPartsHQ(R,T.ww,T.sp,hi,ti),wz=W/2-.03-T.ww/2,wzF=wz+(nw?T.bF*.85:0),wzR=wz+(nw?T.bR*.85:0);
   var WH={tire:low?mergeG([[wp.tire,null],[wp.barrel,null],[wp.disc,null]]):wp.tire,rim:wp.rim,calR:low?null:wp.calR,calL:low?null:wp.calL,R:R,hq:!low,
-    pos:[[T.wf,1],[T.wf,-1],[T.wr,1],[T.wr,-1]].map(function(w){return [w[0],R,w[1]*wz,w[1]];})};
+    pos:[[T.wf,1],[T.wf,-1],[T.wr,1],[T.wr,-1]].map(function(w){return [w[0],R,w[1]*(w[0]>0?wzF:wzR),w[1]];})};
   var G={p:{},Ln:Ln,W:W,hg:hg,tg:tg,wh:WH,noz:noz,aw:aw};
   for(var k in P)if(P[k].length)G.p[k]=mergeG(P[k]);
   return G;}
@@ -6567,7 +6617,7 @@ function makeCar(c,target,sil){   // sil＝true：黑色剪影（車庫裡還沒
     lvl===1?new THREE.MeshStandardMaterial({color:C(c.color),roughness:.24,metalness:met,envMapIntensity:1.2}):
     new THREE.MeshStandardMaterial({color:C(c.color),roughness:.3,metalness:.35});
   var M={body:bodyM,
-    glass:T.gl?new THREE.MeshStandardMaterial({color:C(T.gl),emissive:C(0x3a2600),roughness:.16,metalness:.85,envMapIntensity:low?1:1.5}):(low?new THREE.MeshStandardMaterial({color:C(0x10161e),roughness:.08,metalness:.7}):new THREE.MeshStandardMaterial({color:C(0x0a0d12),roughness:.03,metalness:.25,envMapIntensity:2.2})),
+    glass:T.gl?new THREE.MeshStandardMaterial({color:C(T.gl),emissive:C(0xb88510),roughness:.1,metalness:.85,envMapIntensity:low?1.2:2.2}):(low?new THREE.MeshStandardMaterial({color:C(0x10161e),roughness:.08,metalness:.7}):new THREE.MeshStandardMaterial({color:C(0x0a0d12),roughness:.03,metalness:.25,envMapIntensity:2.2})),
     black:new THREE.MeshStandardMaterial({color:C(0x121316),roughness:low?.55:.45,metalness:.1}),
     trim:new THREE.MeshStandardMaterial({color:C(c.trim),roughness:.35,metalness:.5}),
     tire:low?new THREE.MeshLambertMaterial({color:C(0x0d0d0e),side:THREE.DoubleSide}):new THREE.MeshLambertMaterial({color:0xffffff,map:getTireTex(),side:THREE.DoubleSide}),
