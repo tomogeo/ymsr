@@ -1,10 +1,10 @@
-// 機器人跑關：node tools/race.js [--stages 0,1,2,3,4,5] [--car 0] [--diff 0]
-// 關卡 0–2＝陽金、3–5＝仰德。照 demoKeys() 開車，只印每關結果（贏／輸與差秒）。
+// 機器人跑關：node tools/race.js [--stages 0,1,2,3,4,5,6,7,8] [--file x.html] [--car 0] [--diff 0]
+// 關卡 0–2＝陽金、3–5＝仰德、6–8＝巴拉卡。對手車名會跟著抽車變，秒數不受影響。照 demoKeys() 開車，只印每關結果（贏／輸與差秒）。
 // --mode auto（預設，智慧油門）或 manual（沒煞車就全油門）。
 const { open, args } = require('./lib');
 (async () => {
-  const a = args({ stages: '0,1,2,3,4,5', car: 0, diff: 0, mode: 'auto' });
-  const { browser, page, errors } = await open({ quality: 'low', seed: a.seed });
+  const a = args({ stages: '0,1,2,3,4,5,6,7,8', car: 0, diff: 0, mode: 'auto' });
+  const { browser, page, errors } = await open({ quality: 'low', seed: a.seed, file: a.file });
   for (const st of String(a.stages).split(',').map(Number)) {
     const r = await page.evaluate(o => {
       const g = __game; g.setDiff(o.diff); g.setCar(o.car); g.setRival(o.st); g.setAuto(o.mode === 'auto'); g.start();
