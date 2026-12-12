@@ -32,7 +32,8 @@
 | `07-garage.js` | 3D 車庫選車 |
 | `08-music.js` | `SND` 模組：Eurobeat 即時合成、動態 4 層、甩尾聲（旋律每小節剛好 16 格！） |
 | `09-sound-input.js` | `audioInit`、`musFor`、音量、按鍵 `key`／`KM`、觸控判斷 |
-| `10-race.js` | 遊戲狀態、`startRace`、全螢幕、雷達 `drawRadar`、**物理 `updPlayer`／`updRival`／`rivDrift`／`collide`**、`finish`、懸吊、`update`、`render` |
+| `10-race.js` | 遊戲狀態、`startRace`、全螢幕、**物理 `updPlayer`／`updRival`／`rivDrift`／`collide`**、`finish`、懸吊、`update`、`render` |
+| `10b-hud.js` | v13 HUD（只讀不改物理）：`hudMode`（body.tch 觸控版／body.hsimple 簡易）、名次差距計時 `hudFrame`、分段計時 `splitStep`、轉速檔位 `gearStep`（只顯示）、雷達 `drawRadar`（內圈＝整條路線以車為中心、車頭朝上、依車速 200→400 m；**只用直線距離篩點，不可用里程前後一段**；外環＝自己的全程進度；點一下／M 鍵切全程圖 `save.rmode`）、圓錶 `drawGauge`（外圈＝甩尾量表） |
 | `11-attract-title.js` | 主選單背景示範運鏡、`demoDrive`（也是測試機器人）、片頭 |
 | `12-menu-loop.js` | 主選單、關卡海報、設定頁 `SROWS`、教學、`frame`／`loop` |
 | `13-multiplayer.js` | v11b 連線對戰（PeerJS＋MQTT 雙軌）。hook 位置見交接檔 |
@@ -45,12 +46,13 @@
 - `node tools/race.js [--stages 0,1,2,3,4,5] [--car 0] [--diff 0] [--mode auto|manual]`：機器人跑關，印贏輸與差秒（亂數固定，可重現）
 - `node tools/scan.js [--track yj|yd|both]`：路面淨空掃描（約 4 分鐘，Bash timeout 開 600000）
 - `node tools/shot.js --track yj --s 1349,1470 [--d -3] [--yaw 0.3] [--night] [--w 890 --h 268]`：截圖，印出 JPG 路徑
+  - v13 選項：`--touch` 觸控版面、`--manual` 手動油門、`--simple` 簡易顯示、`--split` 拍分段計時框、`--full` 雷達切全程圖
 - 所有工具都可加 `--file 其他.html` 測舊版本
 
 ### 關卡編號（v12b）
 0–2＝第一章陽金（yj）、3–5＝第二章仰德（yd）、6–8＝第三章巴拉卡公路（bl，路線約 9.2 km、801→111 m、髮夾彎 4＋3 個、最小半徑約 16 m）。第三章解鎖＝打贏關卡 5（`chUnlocked(ch)` 用 `unlocked>=ch*3+1`）；音樂暫時沿用仰德（musFor 把 6–8 對到 3–5）。
 
-### 基準（v12，2026-12-10 量）
+### 基準（v12，2026-12-10 量；v13 介面改版後 2026-12-12 重跑完全相同）
 - race.js（auto、Z33S、一般）：關卡0 +8.88、1 +1.24、2 −0.95、3 +1.71、4 −0.04、5 −0.66、6 +0.89、7 −1.51、8 −3.70 s（6–8＝第三章巴拉卡）。注意：race.js 的 --file 目前沒傳進 open()，永遠測根目錄 index.html。這個機器人不會甩尾，第三關輸是正常的；**沒改手感／對手時，數字要跟這組一模一樣**
 - 對手單跑時間（玩家不動時）：陽金3 103.88、仰德3 190.37
 - scan.js：兩條都 0 段（拿 v11b.1 測會抓到馬槽橋頭 1350、1470–1478 m，證明有效）
