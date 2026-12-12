@@ -189,6 +189,7 @@ function wheelPartsHQ(R,ww,nsp,hi,ti){
   var cc=new THREE.Color(TYPES[ti].cal).convertSRGBToLinear(),ccol=[cc.r,cc.g,cc.b];
   return WG[key]={tire:mergeG([[tire,null],[barrel,null]]),rim:mergeG(rl),calR:cal(.6,ccol),calL:cal(Math.PI-.6,ccol)};}
 function buildCarGeo(ti,lvl){
+  if(ti>=6)return buildLux(ti,lvl);   // v14r3：高級車改用多斷面曲面（06b-lux.js）
   var low=lvl===0,md=lvl>=1,hi=lvl===2;   // v8：0＝低（同 v7.1）1＝中 2＝高
   var T=TYPES[ti],Ln=T.Ln,W=T.W,R=T.R,cl=T.cl,i;
   var P={body:[],roof:[],black:[],glass:[],trim:[],head:[],tail:[],tire:[],rim:[],cal:[],chrome:[],lens:[],red:[],mesh:[],ti:[]},nw=ti>=6;   // nw＝v14 高級車（有自己的燈組與細節）
@@ -650,6 +651,7 @@ function makeCar(c,target,sil){   // sil＝true：黑色剪影（車庫裡還沒
     rim:new THREE.MeshStandardMaterial({color:C(T.rim),roughness:.25,metalness:.9,side:low?THREE.FrontSide:THREE.DoubleSide}),
     cal:low?new THREE.MeshStandardMaterial({color:C(T.cal),roughness:.4,metalness:.4}):new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:.38,metalness:.55,side:THREE.DoubleSide}),
     head:new THREE.MeshBasicMaterial({color:new THREE.Color(3.2,3,2.4)}),
+    beam:new THREE.MeshBasicMaterial({color:new THREE.Color(.05,.055,.06)}),   // v14r3：主燈（投射燈）白天是深色玻璃，夜晚才亮
     tail:new THREE.MeshBasicMaterial({color:new THREE.Color(1.7,.06,.05)}),
     chrome:new THREE.MeshStandardMaterial({color:C(0xd2d6dc),roughness:.2,metalness:1}),
     mesh:new THREE.MeshStandardMaterial({color:C(0x5a5e66),roughness:.32,metalness:.75,envMapIntensity:1.4}),
@@ -657,7 +659,7 @@ function makeCar(c,target,sil){   // sil＝true：黑色剪影（車庫裡還沒
     red:new THREE.MeshStandardMaterial({color:C(0x5a0508),emissive:C(0x1a0000),roughness:.14,metalness:.15,envMapIntensity:1.6}),
     lens:new THREE.MeshStandardMaterial({color:0x000000,roughness:.035,metalness:0,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,envMapIntensity:2.4})};   // v8L：燈罩只加反光（加法混合），不會把燈蓋暗
   var sm=null,silTail=null,silHead=null;
-  if(sil){sm=new THREE.MeshLambertMaterial({color:0x000000});for(var mk in M)M[mk]=sm;silTail=new THREE.MeshBasicMaterial({color:0x000000});silHead=new THREE.MeshBasicMaterial({color:0x000000});M.tail=silTail;M.head=silHead;}   // v14：剪影＝全部換成同一個黑色、不反光的材質
+  if(sil){sm=new THREE.MeshLambertMaterial({color:0x000000});for(var mk in M)M[mk]=sm;silTail=new THREE.MeshBasicMaterial({color:0x000000});silHead=new THREE.MeshBasicMaterial({color:0x000000});M.tail=silTail;M.head=silHead;M.beam=silHead;}   // v14：剪影＝全部換成同一個黑色、不反光的材質
   M.roof=sil?sm:c.type===0?new THREE.MeshStandardMaterial({color:C(0x111216),roughness:low?.3:.18,metalness:.3,envMapIntensity:low?1:1.3}):M.body;
   var cast={body:1,roof:1,glass:1,black:1,tire:1};
   // 結構：g（放在路面）→ body（懸吊的俯仰／側傾）＋ 4 顆輪子（貼地）
@@ -676,14 +678,14 @@ function makeCar(c,target,sil){   // sil＝true：黑色剪影（車庫裡還沒
   G.hg.forEach(function(p){[-1,1].forEach(function(sd){var a=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xfff0c0,transparent:true,opacity:.85,depthWrite:false,blending:THREE.AdditiveBlending,fog:false}));a.position.set(p[0],p[1],sd*p[2]);a.scale.set(.9,.9,1);bin.add(a);hg.push(a);});});
   G.tg.forEach(function(p){[-1,1].forEach(function(sd){var b=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xff2418,transparent:true,opacity:.7,depthWrite:false,blending:THREE.AdditiveBlending,fog:false}));b.position.set(p[0],p[1],sd*p[2]);b.scale.set(.34,.34,1);bin.add(b);tg.push(b);});});
   var sh=new THREE.Mesh(new THREE.PlaneGeometry(Ln+1.1,W+.9),new THREE.MeshBasicMaterial({map:glowTex,color:0,transparent:true,opacity:.75,depthWrite:false}));sh.rotation.x=-Math.PI/2;sh.position.y=.04;g.add(sh);
-  g.rotation.order='YZX';body.rotation.order='YZX';g.userData={tail:M.tail,head:M.head,tk:1.7,len:Ln,hg:hg,tg:tg,body:body,bin:bin,piv:piv,wheels:wheels,R:WH.R,bl:0,wing:wingO,wh:0,noz:G.noz&&G.noz.length?G.noz:null};
+  g.rotation.order='YZX';body.rotation.order='YZX';g.userData={tail:M.tail,head:M.head,beam:sil?null:M.beam,tk:1.7,len:Ln,hg:hg,tg:tg,body:body,bin:bin,piv:piv,wheels:wheels,R:WH.R,bl:0,wing:wingO,wh:0,noz:G.noz&&G.noz.length?G.noz:null};
   if(sil){hg.concat(tg).forEach(function(q){q.visible=false;});}
   if(wingO)wingSet(g);
   if(g.userData.noz&&!jets.length)jetInit();
   (target||scene).add(g);carGlow(g);if(sil){g.userData.hg.concat(g.userData.tg).forEach(function(q){q.visible=false;q.material.opacity=0;});}return g;}
 // 夜晚：頭燈／尾燈材質更亮、光暈更大（白天維持 v7.1 亮度）
 function carGlow(g){if(!g)return;var u=g.userData;u.hg.forEach(function(s){s.visible=night;s.scale.set(night?1.1:.9,night?1.1:.9,1);});u.tg.forEach(function(s){s.visible=night;});
-  if(u.head)u.head.color.setRGB(night?4.4:3.2,night?4.15:3,night?3.3:2.4);u.tk=night?2.4:1.25;if(u.tail)u.tail.color.setRGB(u.tk,u.tk*.02,u.tk*.018);}
+  if(u.head)u.head.color.setRGB(night?4.4:3.2,night?4.15:3,night?3.3:2.4);if(u.beam)u.beam.color.setRGB(night?4.4:.05,night?4.15:.055,night?3.3:.06);u.tk=night?2.4:1.25;if(u.tail)u.tail.color.setRGB(u.tk,u.tk*.02,u.tk*.018);}
 var pCar=null,rCar=null;
 function place(mesh,o,yaw,slope,roll){mesh.position.set(o.x,o.y,o.z);mesh.rotation.y=-yaw;mesh.rotation.z=slope;mesh.rotation.x=roll||0;}
 // 視覺懸吊（只影響畫面）：車身俯仰／側傾／下沉，輪子滾動距離與前輪轉向角
