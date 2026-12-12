@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>陽明山道・下坡對決</title>
 <style>
-html{--sat:env(safe-area-inset-top,0px);--sar:env(safe-area-inset-right,0px);--sab:env(safe-area-inset-bottom,0px);--sal:env(safe-area-inset-left,0px);--rs:156px}
+html{--Y:#ffd400;--sat:env(safe-area-inset-top,0px);--sar:env(safe-area-inset-right,0px);--sab:env(safe-area-inset-bottom,0px);--sal:env(safe-area-inset-left,0px);--rs:156px}
 @media (max-height:520px),(max-width:520px){html{--rs:125px}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 html,body{margin:0;height:100%;overflow:hidden;background:#05070c;color:#fff;font-family:"PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;touch-action:none}
@@ -38,7 +38,7 @@ h1 span{color:#ffd400}
 #pos b{position:absolute;left:12px;top:-4px;font-size:46px;line-height:54px}
 #pos i{position:absolute;left:42px;top:5px;font-size:17px;line-height:20px}
 #pos s{position:absolute;left:46px;top:28px;font-size:14px;line-height:18px;text-decoration:none;opacity:.8;font-weight:800}
-#gp{margin-left:0;width:160px;height:52px;box-sizing:border-box;padding:3px 0 0 6px;border-radius:6px;border:1px solid rgba(255,255,255,.22);background:linear-gradient(180deg,rgba(12,16,28,.72),rgba(4,6,12,.6));text-shadow:0 1px 4px rgba(0,0,0,.75);white-space:nowrap;overflow:hidden}
+#gp{margin-left:0;width:178px;height:52px;box-sizing:border-box;padding:3px 0 0 6px;border-radius:6px;border:1px solid rgba(255,255,255,.22);background:linear-gradient(180deg,rgba(12,16,28,.72),rgba(4,6,12,.6));text-shadow:0 1px 4px rgba(0,0,0,.75);white-space:nowrap;overflow:hidden}
 #gp .g1{font-size:16px;line-height:21px;height:21px}
 #gap{color:#ff6b5e}#gap.ld{color:#5fe07a}
 #gapt{font-size:13px;font-weight:800;margin-left:6px;color:rgba(255,160,150,.95)}#gapt.ld{color:rgba(160,240,170,.95)}
@@ -65,7 +65,7 @@ body.tch #pos:before{clip-path:polygon(10px 0,92px 0,82px 38px,0 38px)}
 body.tch #pos b{font-size:34px;line-height:40px;top:-3px}
 body.tch #pos i{left:34px;top:4px;font-size:13px;line-height:15px}
 body.tch #pos s{left:36px;top:22px;font-size:11px;line-height:13px}
-body.tch #gp{width:118px;height:40px;padding:2px 0 0 5px}
+body.tch #gp{width:140px;height:40px;padding:2px 0 0 5px}
 body.tch #gp .g1{font-size:13px;line-height:17px;height:17px}
 body.tch #gapt{font-size:11px;margin-left:4px}
 body.tch #gp .g2{font-size:17px;line-height:19px}
@@ -97,6 +97,8 @@ body.tch.hsimple #mpNet{left:calc(114px + var(--sal));top:calc(52px + var(--sat)
 .res h2{font-size:clamp(30px,8vw,60px);font-style:italic;margin:0;transform:skewX(-6deg)}
 .res p{font-size:15px;line-height:1.7;margin:8px 0 14px}
 .btns{display:flex;gap:8px;flex-wrap:wrap}
+#result .panel{background:rgba(8,11,18,.9);border:1px solid rgba(255,255,255,.16);border-top:3px solid #ffd400;padding:16px 20px}
+#result .rSub{font-size:13px;opacity:.75}
 #rot{z-index:30;text-align:center;font-size:18px;line-height:1.8}
 
 .carsel{display:flex;align-items:center;gap:10px;cursor:pointer;min-height:64px;padding:8px 10px 8px 12px}
@@ -521,7 +523,7 @@ body.tch #turn{top:calc(40px + var(--sat))}
     <div class="tRow2"><div class="tSub">下坡對決</div><div class="tEn en">DOWNHILL BATTLE</div></div>
   </div>
   <div class="tTap"><div class="tTap1">點一下開始</div><div class="tTap2 en">TAP · 或按任意鍵</div><div class="tTapL"></div></div>
-  <div class="tFoot l en">陽金公路　・　仰德大道</div><div class="tFoot r en">VER 9.0</div>
+  <div class="tFoot l en">陽金公路　・　仰德大道　・　巴拉卡公路</div><div class="tFoot r en">VER 13.1</div>
   <div class="tBlack"></div>
 </div>
 
@@ -582,7 +584,7 @@ body.tch #turn{top:calc(40px + var(--sat))}
           <path d="M110 120 q-14 18 6 34" stroke="rgba(255,255,255,0.5)" stroke-width="3" fill="none" stroke-dasharray="2 5"/>
         </svg>
         <div class="tK" id="tk1"></div>
-        <div class="tL"><div>往彎內推：角度變大，車尾甩更開</div><div>放開方向鍵：角度維持不變</div><div>反打：角度變小，準備出彎</div><div class="y">角度越大掉速越多，夠用就好</div></div>
+        <div class="tL"><div>往彎內推：角度變大，車尾甩更開</div><div>放開方向鍵：角度維持不變</div><div>反打：角度變小，準備出彎</div><div class="y">角度越大掉速越多，夠用就好</div><div class="y">外圈集氣變藍，放開甩尾＝噴射</div></div>
       </div>
       <div class="tCard">
         <div class="tH"><span class="num">2</span><b>漸進煞車</b></div>
@@ -599,14 +601,14 @@ body.tch #turn{top:calc(40px + var(--sat))}
           <text x="278" y="180" fill="rgba(255,255,255,0.7)" font-size="12">時間</text>
         </svg>
         <div class="tK" id="tk2"></div>
-        <div class="tL"><div>入彎前點一下：輕輕修速度</div><div>按住不放：越按越大力</div><div>放開：馬上鬆煞車</div><div class="y">速度表下方的紅條＝煞車力道</div></div>
+        <div class="tL"><div>入彎前點一下：輕輕修速度</div><div>按住不放：越按越大力</div><div>放開：馬上鬆煞車</div><div class="y">急彎前先點煞車，比撞護欄快得多</div></div>
       </div>
       <div class="tCard">
         <div class="tH"><span class="num">3</span><b>智慧油門</b></div>
         <div class="thr3">
-          <div><i><b style="width:100%;background:#5fe07a"></b></i><span>綠：油門全開</span></div>
-          <div><i><b style="width:45%;background:#ff9f1a"></b></i><span>橘：前面有彎，自動收油</span></div>
-          <div><i><b style="width:70%;background:#ff5a4e"></b></i><span>紅：你在煞車</span></div>
+          <div><i><b style="width:100%;background:#5fe07a"></b></i><span>直線：油門全開</span></div>
+          <div><i><b style="width:45%;background:#ff9f1a"></b></i><span>前面有彎：自動收油</span></div>
+          <div><i><b style="width:70%;background:#ff5a4e"></b></i><span>按煞車：油門歸零</span></div>
         </div>
         <div class="tK" id="tk3"></div>
         <div class="tL"><div>自動模式：電腦看前方 60 公尺幫你收油</div><div>它只收油、不會幫你煞車</div><div>手動模式：甩尾鍵自帶七成油門</div><div class="y">設定 › 遊戲 › 油門 可以切換</div></div>
@@ -700,6 +702,8 @@ body.tch #turn{top:calc(40px + var(--sat))}
 <div id="rot" class="ov hide"><div>請把手機轉成橫向<br>畫面比較大、比較好操作<br><br><button class="tg" id="rotOk" style="flex:none;padding:10px 20px">直的也要玩</button></div></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>if(!window.THREE)document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"><\/script>');</script>
+<script>if(!window.THREE)document.write('<script src="https://unpkg.com/three@0.128.0/build/three.min.js"><\/script>');</script>
 <script>
 /* three.js r128 examples/js/postprocessing/EffectComposer.js (MIT) */
 ( function () {
@@ -3789,8 +3793,10 @@ var RIVALS=STAGES,NST=STAGES.length;
 var TRACKN={yj:'陽金公路',yd:'仰德大道',bl:'巴拉卡公路'},ROUTE={yj:'小油坑 → 金山',yd:'陽明山 → 士林',bl:'陽金路口 → 北新莊'},CHN=['第一章','第二章','第三章'],CHT=['yj','yd','bl'];
 var rivPick=[];
 function randCar(not1,not2){var a=[];for(var k=0;k<CARS.length;k++)if(k!==not1&&k!==not2)a.push(k);return a[Math.floor(Math.random()*a.length)];}
-function rivCar(i){var r=rivPick[i];if(r===undefined||r===selCar){r=randCar(selCar,r);rivPick[i]=r;}return r;}
-function rerollRival(i){rivPick[i]=randCar(selCar,rivPick[i]);}
+function rivUsed(i){var b=i-i%3,u=[selCar];for(var j=b;j<b+3;j++)if(j!==i&&rivPick[j]!==undefined)u.push(rivPick[j]);return u;}
+function randCarX(ex,prev){var a=[],k;for(k=0;k<CARS.length;k++)if(ex.indexOf(k)<0&&k!==prev)a.push(k);if(!a.length)for(k=0;k<CARS.length;k++)if(ex.indexOf(k)<0)a.push(k);if(!a.length)return randCar(selCar);return a[Math.floor(Math.random()*a.length)];}
+function rivCar(i){var r=rivPick[i],u=rivUsed(i);if(r===undefined||u.indexOf(r)>=0){r=randCarX(u,r);rivPick[i]=r;}return r;}
+function rerollRival(i){rivPick[i]=randCarX(rivUsed(i),rivPick[i]);}
 // v11a：對手強度＝關卡數值×難度倍率（grip＝彎道速度上限、vmax＝極速、acc＝加速）；一般模式也比 v10c.1 快一點
 var RIVK={0:{g:[1.06,1.05,1.035,1.05,1.04,1.03,1.035,1.03,1.03],v:[1,1,1,1,1,1,1,1,1],a:[1,1,1,1,1,1,1,1,1]},1:{g:[1.12,1.10,1.085,1.12,1.11,1.10,1.105,1.10,1.095],v:[1.02,1.02,1.02,1.03,1.03,1.03,1.03,1.03,1.03],a:[1.04,1.04,1.04,1.04,1.04,1.04,1.04,1.04,1.04]}};
 // v11a：對手甩尾（每關：甩尾機率、最大車尾角度 rad）
@@ -4040,7 +4046,8 @@ function arTick(ms){if(AR.last<0){AR.last=ms;return;}var d=(ms-AR.last)/1000;AR.
 
 // v10b：分層陰影（CSM）。高畫質 3 層（2048）、中畫質 2 層（1024）、低畫質維持原本設定。
 // 有 CSM 時原本的 sun 隱藏，改由 CSM 的方向光照明＋投影；Lambert 材質只吃第一盞（避免重複加亮）。
-QS.high.csm=3;QS.mid.csm=2;QS.low.csm=0;QS.high.csmFar=260;QS.mid.csmFar=170;
+QS.high.csm=3;QS.mid.csm=2;QS.low.csm=0;
+(function(){var c=(window.matchMedia&&matchMedia('(pointer:coarse)').matches)||('ontouchstart' in window);if(c&&Math.min(screen.width||9999,screen.height||9999)<600)QS.mid.pr=1.25;})();   // v13.1：手機中畫質輕一點QS.high.csmFar=260;QS.mid.csmFar=170;
 (function(){var c=THREE.ShaderChunk.lights_lambert_vertex,k=c.indexOf('i < NUM_DIR_LIGHTS; i ++ ) {'),e=k<0?-1:c.indexOf('\n',k),f=e<0?-1:c.indexOf('#pragma unroll_loop_end',e),g=f<0?-1:c.lastIndexOf('}',f);
   if(g>e&&e>0){THREE.ShaderChunk.lights_lambert_vertex=c.slice(0,e+1)+'#if !defined( CSM_L1 ) || UNROLLED_LOOP_INDEX == 0\n'+c.slice(e+1,g)+'#endif\n'+c.slice(g);}
   else console.warn('CSM：Lambert 區塊格式不同，Lambert 材質會吃到多盞光');})();
@@ -7230,7 +7237,8 @@ function updPlayer(dt){var p=pl,c=p.c,si=key.r-key.l,Tc=samp(T,p.s),SS=SENS[save
   if(!p.drift&&key.d&&p.v>13&&Math.abs(si)>.3){p.drift=true;p.dir=si>0?1:-1;p.charge=0;p.da=DA0;}
   // 甩尾角度：往彎內打＝角度變大（轉更緊、掉速多）；放開方向＝維持；反打＝角度變小，可以拉直出彎
   if(p.drift){if(!key.d||p.v<8){p.drift=false;if(p.charge>.45){p.boost=Math.min(1.7,.4+p.charge*.6);if(AC&&!quiet)SND.boost(p.charge);}}
-    else{p.da=clamp(p.da+st*p.dir*DA_RATE*dt,DA_MIN,1);p.charge+=dt*((Tc*p.dir>.004)?1:.2);p.v-=2.4*(.45+p.da)*dt;}}
+    else{p.da=clamp(p.da+st*p.dir*DA_RATE*dt,DA_MIN,1);p.charge+=dt*((Tc*p.dir>.004)?1:.2);p.v-=2.4*(.45+p.da)*dt;
+      if(!p.hint&&p.charge>.45&&state==='race'&&(save.boostTip|0)<3&&p===pl){p.hint=1;save.boostTip=(save.boostTip|0)+1;persist();toast('集氣完成！放開甩尾＝噴射');}}}
   // 甩尾進入約 0.25 秒、退出約 0.4 秒漸變（smoothstep，收車比較柔順）
   p.db=clamp(p.db+(p.drift?dt/.25:-dt/.4),0,1);var db=p.db*p.db*(3-2*p.db);p.dbs=db;
   var grip=c.grip*(1+.4*db),wmax=Math.min(1.7,grip/Math.max(p.v,7));
@@ -7287,8 +7295,9 @@ function finish(){show('pz',false);show('fsb',false);hudCv(false);show('touch',f
   if(won){var bt=save.best[selRiv];if(!bt||raceT<bt)save.best[selRiv]=raceT;if(save.diff===1){var bh=save.bestH[selRiv];if(!bh||raceT<bh)save.bestH[selRiv]=raceT;}save.unlocked=Math.max(save.unlocked,Math.min(NST,selRiv+2));persist();
     $('rTitle').textContent=save.diff?'勝利！（困難）':'勝利！';$('rTitle').style.color='#ffd400';
     $('rText').innerHTML='時間 '+fmt(raceT)+'　最佳 '+fmt(save.best[selRiv])+'<br>'+(last?'巴拉卡公路三位對手全部擊敗，你是陽明山最快的人！':chEnd?TRACKN[STAGES[selRiv].tr]+'三位對手全部擊敗！<br>'+CHN[STAGES[selRiv].ch+1]+'「'+TRACKN[CHT[STAGES[selRiv].ch+1]]+'」已解鎖。':'下一位對手已解鎖：'+(STAGES[selRiv+1].ch?TRACKN[STAGES[selRiv+1].tr]+' ':'')+STAGES[selRiv+1].name);
-    $('rNext').textContent=last?'回主選單':chEnd?'前往'+CHN[STAGES[selRiv].ch+1]+' ▶':'挑戰下一關 ▶';}
-  else{$('rTitle').textContent='落敗…';$('rTitle').style.color='#ff6a5a';$('rText').innerHTML='被「'+r.name.split('　')[1]+'」（'+r.car+'）先衝過終點，差 '+Math.max(1,Math.round(rv.s-pl.s))+' 公尺。<br>髮夾彎前先煞車、彎中甩尾集氣，出彎就能追回來。';$('rNext').textContent='再挑戰 ▶';}
+    $('rRetry').classList.remove('hide');$('rNext').textContent=last?'回主選單':chEnd?'前往'+CHN[STAGES[selRiv].ch+1]+' ▶':'挑戰下一關 ▶';}
+  else{$('rTitle').textContent='落敗…';$('rTitle').style.color='#ff6a5a';var gm=Math.max(1,Math.round(rv.s-pl.s)),gs=gm/Math.max(pl.v,8),TIPS=['髮夾彎前先點煞車，比撞護欄快得多。','甩尾時圓錶外圈變藍再放開，出彎會噴射加速。','甩尾角度夠用就好，甩太開會一直掉速。','擦到護欄很掉速，寧可早一點收油。','覺得車子轉不過去，可以到設定把轉向靈敏度調高。'],tip=TIPS[(save.tipI=((save.tipI|0)+1)%TIPS.length)];persist();
+    $('rText').innerHTML='被「'+r.name.split('　')[1]+'」（'+r.car+'）先衝過終點，差 '+gm+' 公尺（約 '+gs.toFixed(1)+' 秒）。'+(save.best[selRiv]?'<br><span class="rSub">本關最佳 '+fmt(save.best[selRiv])+'</span>':'')+'<br>提示：'+tip;$('rNext').textContent='再挑戰 ▶';$('rRetry').classList.add('hide');}
   show('result',true);state='done';sndQuiet();if(AC)SND.jingle(won?'win':'lose');}
 /* ---------- 視覺懸吊（彈簧，約 2.5Hz、阻尼 0.5；只影響畫面） ---------- */
 function newSus(){return {p:0,r:0,y:0,vp:0,vr:0,vy:0};}
@@ -7403,7 +7412,7 @@ function splitStep(dt){var S=HUD.secs,k,hit=-1;
 function hudFrame(dt){var gap=pl.s-rv.s,ld=gap>=0;
   setT('posB',ld?'1':'2');setT('posI',ld?'ST':'ND');
   setT('gap',MPA?mpGapTxt(gap):(ld?'領先 ':'落後 ')+Math.abs(Math.round(gap))+' m');setCl('gap','ld',ld);
-  var bv=ld?rv.v:pl.v,sec='';if(bv>3&&Math.abs(gap)>=.5)sec=(ld?'+':'−')+(Math.abs(gap)/bv).toFixed(2)+' 秒';
+  var bv=ld?rv.v:pl.v,sec='';if(bv>3&&Math.abs(gap)>=.5)sec=(ld?'−':'+')+(Math.abs(gap)/bv).toFixed(2)+' 秒';
   setT('gapt',sec);setCl('gapt','ld',ld);setT('time',fmtH(raceT));
   splitStep(dt);gearStep(dt);}
 

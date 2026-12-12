@@ -65,7 +65,8 @@ function arTick(ms){if(AR.last<0){AR.last=ms;return;}var d=(ms-AR.last)/1000;AR.
 
 // v10b：分層陰影（CSM）。高畫質 3 層（2048）、中畫質 2 層（1024）、低畫質維持原本設定。
 // 有 CSM 時原本的 sun 隱藏，改由 CSM 的方向光照明＋投影；Lambert 材質只吃第一盞（避免重複加亮）。
-QS.high.csm=3;QS.mid.csm=2;QS.low.csm=0;QS.high.csmFar=260;QS.mid.csmFar=170;
+QS.high.csm=3;QS.mid.csm=2;QS.low.csm=0;
+(function(){var c=(window.matchMedia&&matchMedia('(pointer:coarse)').matches)||('ontouchstart' in window);if(c&&Math.min(screen.width||9999,screen.height||9999)<600)QS.mid.pr=1.25;})();   // v13.1：手機中畫質輕一點QS.high.csmFar=260;QS.mid.csmFar=170;
 (function(){var c=THREE.ShaderChunk.lights_lambert_vertex,k=c.indexOf('i < NUM_DIR_LIGHTS; i ++ ) {'),e=k<0?-1:c.indexOf('\n',k),f=e<0?-1:c.indexOf('#pragma unroll_loop_end',e),g=f<0?-1:c.lastIndexOf('}',f);
   if(g>e&&e>0){THREE.ShaderChunk.lights_lambert_vertex=c.slice(0,e+1)+'#if !defined( CSM_L1 ) || UNROLLED_LOOP_INDEX == 0\n'+c.slice(e+1,g)+'#endif\n'+c.slice(g);}
   else console.warn('CSM：Lambert 區塊格式不同，Lambert 材質會吃到多盞光');})();

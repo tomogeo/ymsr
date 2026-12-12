@@ -1,4 +1,4 @@
-html{--sat:env(safe-area-inset-top,0px);--sar:env(safe-area-inset-right,0px);--sab:env(safe-area-inset-bottom,0px);--sal:env(safe-area-inset-left,0px);--rs:156px}
+html{--Y:#ffd400;--sat:env(safe-area-inset-top,0px);--sar:env(safe-area-inset-right,0px);--sab:env(safe-area-inset-bottom,0px);--sal:env(safe-area-inset-left,0px);--rs:156px}
 @media (max-height:520px),(max-width:520px){html{--rs:125px}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 html,body{margin:0;height:100%;overflow:hidden;background:#05070c;color:#fff;font-family:"PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;touch-action:none}
@@ -31,7 +31,7 @@ h1 span{color:#ffd400}
 #pos b{position:absolute;left:12px;top:-4px;font-size:46px;line-height:54px}
 #pos i{position:absolute;left:42px;top:5px;font-size:17px;line-height:20px}
 #pos s{position:absolute;left:46px;top:28px;font-size:14px;line-height:18px;text-decoration:none;opacity:.8;font-weight:800}
-#gp{margin-left:0;width:160px;height:52px;box-sizing:border-box;padding:3px 0 0 6px;border-radius:6px;border:1px solid rgba(255,255,255,.22);background:linear-gradient(180deg,rgba(12,16,28,.72),rgba(4,6,12,.6));text-shadow:0 1px 4px rgba(0,0,0,.75);white-space:nowrap;overflow:hidden}
+#gp{margin-left:0;width:178px;height:52px;box-sizing:border-box;padding:3px 0 0 6px;border-radius:6px;border:1px solid rgba(255,255,255,.22);background:linear-gradient(180deg,rgba(12,16,28,.72),rgba(4,6,12,.6));text-shadow:0 1px 4px rgba(0,0,0,.75);white-space:nowrap;overflow:hidden}
 #gp .g1{font-size:16px;line-height:21px;height:21px}
 #gap{color:#ff6b5e}#gap.ld{color:#5fe07a}
 #gapt{font-size:13px;font-weight:800;margin-left:6px;color:rgba(255,160,150,.95)}#gapt.ld{color:rgba(160,240,170,.95)}
@@ -58,7 +58,7 @@ body.tch #pos:before{clip-path:polygon(10px 0,92px 0,82px 38px,0 38px)}
 body.tch #pos b{font-size:34px;line-height:40px;top:-3px}
 body.tch #pos i{left:34px;top:4px;font-size:13px;line-height:15px}
 body.tch #pos s{left:36px;top:22px;font-size:11px;line-height:13px}
-body.tch #gp{width:118px;height:40px;padding:2px 0 0 5px}
+body.tch #gp{width:140px;height:40px;padding:2px 0 0 5px}
 body.tch #gp .g1{font-size:13px;line-height:17px;height:17px}
 body.tch #gapt{font-size:11px;margin-left:4px}
 body.tch #gp .g2{font-size:17px;line-height:19px}
@@ -90,6 +90,8 @@ body.tch.hsimple #mpNet{left:calc(114px + var(--sal));top:calc(52px + var(--sat)
 .res h2{font-size:clamp(30px,8vw,60px);font-style:italic;margin:0;transform:skewX(-6deg)}
 .res p{font-size:15px;line-height:1.7;margin:8px 0 14px}
 .btns{display:flex;gap:8px;flex-wrap:wrap}
+#result .panel{background:rgba(8,11,18,.9);border:1px solid rgba(255,255,255,.16);border-top:3px solid #ffd400;padding:16px 20px}
+#result .rSub{font-size:13px;opacity:.75}
 #rot{z-index:30;text-align:center;font-size:18px;line-height:1.8}
 
 .carsel{display:flex;align-items:center;gap:10px;cursor:pointer;min-height:64px;padding:8px 10px 8px 12px}

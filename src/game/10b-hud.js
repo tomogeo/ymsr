@@ -43,7 +43,7 @@ function splitStep(dt){var S=HUD.secs,k,hit=-1;
 function hudFrame(dt){var gap=pl.s-rv.s,ld=gap>=0;
   setT('posB',ld?'1':'2');setT('posI',ld?'ST':'ND');
   setT('gap',MPA?mpGapTxt(gap):(ld?'領先 ':'落後 ')+Math.abs(Math.round(gap))+' m');setCl('gap','ld',ld);
-  var bv=ld?rv.v:pl.v,sec='';if(bv>3&&Math.abs(gap)>=.5)sec=(ld?'+':'−')+(Math.abs(gap)/bv).toFixed(2)+' 秒';
+  var bv=ld?rv.v:pl.v,sec='';if(bv>3&&Math.abs(gap)>=.5)sec=(ld?'−':'+')+(Math.abs(gap)/bv).toFixed(2)+' 秒';
   setT('gapt',sec);setCl('gapt','ld',ld);setT('time',fmtH(raceT));
   splitStep(dt);gearStep(dt);}
 

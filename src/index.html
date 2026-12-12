@@ -39,7 +39,7 @@
     <div class="tRow2"><div class="tSub">下坡對決</div><div class="tEn en">DOWNHILL BATTLE</div></div>
   </div>
   <div class="tTap"><div class="tTap1">點一下開始</div><div class="tTap2 en">TAP · 或按任意鍵</div><div class="tTapL"></div></div>
-  <div class="tFoot l en">陽金公路　・　仰德大道</div><div class="tFoot r en">VER 9.0</div>
+  <div class="tFoot l en">陽金公路　・　仰德大道　・　巴拉卡公路</div><div class="tFoot r en">VER 13.1</div>
   <div class="tBlack"></div>
 </div>
 
@@ -100,7 +100,7 @@
           <path d="M110 120 q-14 18 6 34" stroke="rgba(255,255,255,0.5)" stroke-width="3" fill="none" stroke-dasharray="2 5"/>
         </svg>
         <div class="tK" id="tk1"></div>
-        <div class="tL"><div>往彎內推：角度變大，車尾甩更開</div><div>放開方向鍵：角度維持不變</div><div>反打：角度變小，準備出彎</div><div class="y">角度越大掉速越多，夠用就好</div></div>
+        <div class="tL"><div>往彎內推：角度變大，車尾甩更開</div><div>放開方向鍵：角度維持不變</div><div>反打：角度變小，準備出彎</div><div class="y">角度越大掉速越多，夠用就好</div><div class="y">外圈集氣變藍，放開甩尾＝噴射</div></div>
       </div>
       <div class="tCard">
         <div class="tH"><span class="num">2</span><b>漸進煞車</b></div>
@@ -117,14 +117,14 @@
           <text x="278" y="180" fill="rgba(255,255,255,0.7)" font-size="12">時間</text>
         </svg>
         <div class="tK" id="tk2"></div>
-        <div class="tL"><div>入彎前點一下：輕輕修速度</div><div>按住不放：越按越大力</div><div>放開：馬上鬆煞車</div><div class="y">速度表下方的紅條＝煞車力道</div></div>
+        <div class="tL"><div>入彎前點一下：輕輕修速度</div><div>按住不放：越按越大力</div><div>放開：馬上鬆煞車</div><div class="y">急彎前先點煞車，比撞護欄快得多</div></div>
       </div>
       <div class="tCard">
         <div class="tH"><span class="num">3</span><b>智慧油門</b></div>
         <div class="thr3">
-          <div><i><b style="width:100%;background:#5fe07a"></b></i><span>綠：油門全開</span></div>
-          <div><i><b style="width:45%;background:#ff9f1a"></b></i><span>橘：前面有彎，自動收油</span></div>
-          <div><i><b style="width:70%;background:#ff5a4e"></b></i><span>紅：你在煞車</span></div>
+          <div><i><b style="width:100%;background:#5fe07a"></b></i><span>直線：油門全開</span></div>
+          <div><i><b style="width:45%;background:#ff9f1a"></b></i><span>前面有彎：自動收油</span></div>
+          <div><i><b style="width:70%;background:#ff5a4e"></b></i><span>按煞車：油門歸零</span></div>
         </div>
         <div class="tK" id="tk3"></div>
         <div class="tL"><div>自動模式：電腦看前方 60 公尺幫你收油</div><div>它只收油、不會幫你煞車</div><div>手動模式：甩尾鍵自帶七成油門</div><div class="y">設定 › 遊戲 › 油門 可以切換</div></div>
@@ -218,6 +218,8 @@
 <div id="rot" class="ov hide"><div>請把手機轉成橫向<br>畫面比較大、比較好操作<br><br><button class="tg" id="rotOk" style="flex:none;padding:10px 20px">直的也要玩</button></div></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>if(!window.THREE)document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"><\/script>');</script>
+<script>if(!window.THREE)document.write('<script src="https://unpkg.com/three@0.128.0/build/three.min.js"><\/script>');</script>
 <script>
 <!--@include src/vendor/three-examples.js-->
 </script>

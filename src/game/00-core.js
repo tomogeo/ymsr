@@ -50,8 +50,10 @@ var RIVALS=STAGES,NST=STAGES.length;
 var TRACKN={yj:'陽金公路',yd:'仰德大道',bl:'巴拉卡公路'},ROUTE={yj:'小油坑 → 金山',yd:'陽明山 → 士林',bl:'陽金路口 → 北新莊'},CHN=['第一章','第二章','第三章'],CHT=['yj','yd','bl'];
 var rivPick=[];
 function randCar(not1,not2){var a=[];for(var k=0;k<CARS.length;k++)if(k!==not1&&k!==not2)a.push(k);return a[Math.floor(Math.random()*a.length)];}
-function rivCar(i){var r=rivPick[i];if(r===undefined||r===selCar){r=randCar(selCar,r);rivPick[i]=r;}return r;}
-function rerollRival(i){rivPick[i]=randCar(selCar,rivPick[i]);}
+function rivUsed(i){var b=i-i%3,u=[selCar];for(var j=b;j<b+3;j++)if(j!==i&&rivPick[j]!==undefined)u.push(rivPick[j]);return u;}
+function randCarX(ex,prev){var a=[],k;for(k=0;k<CARS.length;k++)if(ex.indexOf(k)<0&&k!==prev)a.push(k);if(!a.length)for(k=0;k<CARS.length;k++)if(ex.indexOf(k)<0)a.push(k);if(!a.length)return randCar(selCar);return a[Math.floor(Math.random()*a.length)];}
+function rivCar(i){var r=rivPick[i],u=rivUsed(i);if(r===undefined||u.indexOf(r)>=0){r=randCarX(u,r);rivPick[i]=r;}return r;}
+function rerollRival(i){rivPick[i]=randCarX(rivUsed(i),rivPick[i]);}
 // v11a：對手強度＝關卡數值×難度倍率（grip＝彎道速度上限、vmax＝極速、acc＝加速）；一般模式也比 v10c.1 快一點
 var RIVK={0:{g:[1.06,1.05,1.035,1.05,1.04,1.03,1.035,1.03,1.03],v:[1,1,1,1,1,1,1,1,1],a:[1,1,1,1,1,1,1,1,1]},1:{g:[1.12,1.10,1.085,1.12,1.11,1.10,1.105,1.10,1.095],v:[1.02,1.02,1.02,1.03,1.03,1.03,1.03,1.03,1.03],a:[1.04,1.04,1.04,1.04,1.04,1.04,1.04,1.04,1.04]}};
 // v11a：對手甩尾（每關：甩尾機率、最大車尾角度 rad）

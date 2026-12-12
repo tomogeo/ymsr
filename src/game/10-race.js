@@ -105,7 +105,8 @@ function updPlayer(dt){var p=pl,c=p.c,si=key.r-key.l,Tc=samp(T,p.s),SS=SENS[save
   if(!p.drift&&key.d&&p.v>13&&Math.abs(si)>.3){p.drift=true;p.dir=si>0?1:-1;p.charge=0;p.da=DA0;}
   // 甩尾角度：往彎內打＝角度變大（轉更緊、掉速多）；放開方向＝維持；反打＝角度變小，可以拉直出彎
   if(p.drift){if(!key.d||p.v<8){p.drift=false;if(p.charge>.45){p.boost=Math.min(1.7,.4+p.charge*.6);if(AC&&!quiet)SND.boost(p.charge);}}
-    else{p.da=clamp(p.da+st*p.dir*DA_RATE*dt,DA_MIN,1);p.charge+=dt*((Tc*p.dir>.004)?1:.2);p.v-=2.4*(.45+p.da)*dt;}}
+    else{p.da=clamp(p.da+st*p.dir*DA_RATE*dt,DA_MIN,1);p.charge+=dt*((Tc*p.dir>.004)?1:.2);p.v-=2.4*(.45+p.da)*dt;
+      if(!p.hint&&p.charge>.45&&state==='race'&&(save.boostTip|0)<3&&p===pl){p.hint=1;save.boostTip=(save.boostTip|0)+1;persist();toast('集氣完成！放開甩尾＝噴射');}}}
   // 甩尾進入約 0.25 秒、退出約 0.4 秒漸變（smoothstep，收車比較柔順）
   p.db=clamp(p.db+(p.drift?dt/.25:-dt/.4),0,1);var db=p.db*p.db*(3-2*p.db);p.dbs=db;
   var grip=c.grip*(1+.4*db),wmax=Math.min(1.7,grip/Math.max(p.v,7));
@@ -162,8 +163,9 @@ function finish(){show('pz',false);show('fsb',false);hudCv(false);show('touch',f
   if(won){var bt=save.best[selRiv];if(!bt||raceT<bt)save.best[selRiv]=raceT;if(save.diff===1){var bh=save.bestH[selRiv];if(!bh||raceT<bh)save.bestH[selRiv]=raceT;}save.unlocked=Math.max(save.unlocked,Math.min(NST,selRiv+2));persist();
     $('rTitle').textContent=save.diff?'勝利！（困難）':'勝利！';$('rTitle').style.color='#ffd400';
     $('rText').innerHTML='時間 '+fmt(raceT)+'　最佳 '+fmt(save.best[selRiv])+'<br>'+(last?'巴拉卡公路三位對手全部擊敗，你是陽明山最快的人！':chEnd?TRACKN[STAGES[selRiv].tr]+'三位對手全部擊敗！<br>'+CHN[STAGES[selRiv].ch+1]+'「'+TRACKN[CHT[STAGES[selRiv].ch+1]]+'」已解鎖。':'下一位對手已解鎖：'+(STAGES[selRiv+1].ch?TRACKN[STAGES[selRiv+1].tr]+' ':'')+STAGES[selRiv+1].name);
-    $('rNext').textContent=last?'回主選單':chEnd?'前往'+CHN[STAGES[selRiv].ch+1]+' ▶':'挑戰下一關 ▶';}
-  else{$('rTitle').textContent='落敗…';$('rTitle').style.color='#ff6a5a';$('rText').innerHTML='被「'+r.name.split('　')[1]+'」（'+r.car+'）先衝過終點，差 '+Math.max(1,Math.round(rv.s-pl.s))+' 公尺。<br>髮夾彎前先煞車、彎中甩尾集氣，出彎就能追回來。';$('rNext').textContent='再挑戰 ▶';}
+    $('rRetry').classList.remove('hide');$('rNext').textContent=last?'回主選單':chEnd?'前往'+CHN[STAGES[selRiv].ch+1]+' ▶':'挑戰下一關 ▶';}
+  else{$('rTitle').textContent='落敗…';$('rTitle').style.color='#ff6a5a';var gm=Math.max(1,Math.round(rv.s-pl.s)),gs=gm/Math.max(pl.v,8),TIPS=['髮夾彎前先點煞車，比撞護欄快得多。','甩尾時圓錶外圈變藍再放開，出彎會噴射加速。','甩尾角度夠用就好，甩太開會一直掉速。','擦到護欄很掉速，寧可早一點收油。','覺得車子轉不過去，可以到設定把轉向靈敏度調高。'],tip=TIPS[(save.tipI=((save.tipI|0)+1)%TIPS.length)];persist();
+    $('rText').innerHTML='被「'+r.name.split('　')[1]+'」（'+r.car+'）先衝過終點，差 '+gm+' 公尺（約 '+gs.toFixed(1)+' 秒）。'+(save.best[selRiv]?'<br><span class="rSub">本關最佳 '+fmt(save.best[selRiv])+'</span>':'')+'<br>提示：'+tip;$('rNext').textContent='再挑戰 ▶';$('rRetry').classList.add('hide');}
   show('result',true);state='done';sndQuiet();if(AC)SND.jingle(won?'win':'lose');}
 /* ---------- 視覺懸吊（彈簧，約 2.5Hz、阻尼 0.5；只影響畫面） ---------- */
 function newSus(){return {p:0,r:0,y:0,vp:0,vr:0,vy:0};}
