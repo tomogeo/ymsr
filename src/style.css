@@ -124,6 +124,9 @@ body.tch.hsimple #mpNet{left:calc(114px + var(--sal));top:calc(52px + var(--sat)
 .gbar span{width:3em;flex:none}
 .gbar div{flex:1;height:8px;background:rgba(255,255,255,.14);border-radius:4px;overflow:hidden;transform:skewX(-14deg)}
 .gbar b{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffb800,#ffe14d);border-radius:4px;box-shadow:0 0 8px rgba(255,212,0,.6)}
+#gLock{margin-top:clamp(4px,1.2vh,10px);padding:clamp(6px,1.4vh,10px) 12px;border:1px solid rgba(255,212,0,.55);border-radius:8px;background:rgba(8,10,16,.7);font-size:clamp(12px,2vh,15px);font-weight:800;line-height:1.5}
+#gLock b{display:block;color:#ffd400}#gLock span{opacity:.92}
+#gBtns .go:disabled{opacity:.38;filter:grayscale(1)}
 #gTop{position:absolute;top:calc(10px + var(--sat));left:calc(min(34vw,340px) + 20px);right:calc(14px + var(--sar));display:flex;justify-content:center;align-items:center;gap:10px;pointer-events:none;font-size:13px;font-weight:800;letter-spacing:.1em}
 #gDots{display:flex;gap:6px}#gDots i{width:22px;height:5px;background:rgba(255,255,255,.25);border-radius:3px;transform:skewX(-20deg)}#gDots i.on{background:#ffd400}
 .gArr{position:absolute;top:50%;transform:translateY(-50%);width:clamp(46px,9vh,64px);height:clamp(46px,9vh,64px);border-radius:50%;background:rgba(10,13,20,.6);border:2px solid rgba(255,212,0,.8);color:#ffd400;font-size:22px;font-weight:900;font-family:inherit;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}

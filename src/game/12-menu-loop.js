@@ -45,9 +45,9 @@ function buildMenu(){var b0=curCh*3,n=nextStage(),cnt=0,h='',i;
   for(i=0;i<3;i++){var b=save.best[b0+i];h+='<div><small>'+CN[i]+'</small><b class="'+(b?'':'no')+'">'+(b?fmt(b):'— —')+'</b></div>';}
   $('mBest').innerHTML=h;
   $('mNext').textContent=(curCh?TRACKN[CHT[curCh]]+'　':'')+'下一關：'+CN[n%3]+'　'+rivName(n)+(save.diff?'（困難）':'');chTabs();diffUI();
-  var c=CARS[selCar],mp=function(v,a,b){return Math.round(35+(v-a)/(b-a)*65);};
+  var c=CARS[selCar];
   $('cCode').textContent=c.name;$('cSub').textContent=c.sub;
-  [mp(c.vmax,45,53),mp(c.acc,9.5,11.5),mp(c.grip,13.5,16.5)].forEach(function(v,k){$('cB'+k).style.width=v+'%';});
+  statPct(c).forEach(function(v,k){$('cB'+k).style.width=v+'%';});
   var r=rivalObj(n);$('cDia').style.background=hex(r.color);$('cDia').style.borderColor=(r.trim===0x222222||r.trim===0x111111)?'#fff':hex(r.trim);
   $('cRn').textContent=rivName(n);$('cRd').textContent='座車 '+r.car;
   if(page==='stages')buildStages();
@@ -74,7 +74,8 @@ $('title').addEventListener('click',function(){titleTap();});
 // 關卡海報
 // v9：海報配色跟著抽到的對手車
 var PST=[{g:'rgba(225,232,236,.5)',no:'#0b0b0b',cl:'#e8eef0',bg:'#1b2226'},{g:'rgba(200,32,42,.62)',no:'#ffffff',cl:'#ff5a4e',bg:'#2a1012'},{g:'rgba(31,95,208,.62)',no:'#ffffff',cl:'#5b9bff',bg:'#101a30'},
- {g:'rgba(242,194,0,.6)',no:'#0b0b0b',cl:'#f2c200',bg:'#2a2410'},{g:'rgba(122,63,196,.75)',no:'#ffffff',cl:'#a46cf0',bg:'#1c1230'},{g:'rgba(212,160,23,.6)',no:'#16181c',cl:'#d4a017',bg:'#16181c'}];
+ {g:'rgba(242,194,0,.6)',no:'#0b0b0b',cl:'#f2c200',bg:'#2a2410'},{g:'rgba(122,63,196,.75)',no:'#ffffff',cl:'#a46cf0',bg:'#1c1230'},{g:'rgba(212,160,23,.6)',no:'#16181c',cl:'#d4a017',bg:'#16181c'},
+ {g:'rgba(190,196,204,.55)',no:'#0b0b0b',cl:'#cfd3d8',bg:'#1a1d21'},{g:'rgba(110,118,128,.62)',no:'#ffffff',cl:'#9aa3ad',bg:'#14171b'},{g:'rgba(123,192,67,.6)',no:'#0b0b0b',cl:'#9be25a',bg:'#14200f'},{g:'rgba(240,226,176,.5)',no:'#0b0b0b',cl:'#f0e2b0',bg:'#1b1c1f'}];
 function posterImg(i){return posterCar(rivCar(i));}
 function posterCar(i){if(i in PIMG)return PIMG[i];var url=null,g=null,ps=null;
   try{var w=480,h=340,S=2,W2=w*S,H2=h*S,rt=new THREE.WebGLRenderTarget(W2,H2,{format:THREE.RGBAFormat,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter});rt.texture.encoding=THREE.sRGBEncoding;

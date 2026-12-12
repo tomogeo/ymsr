@@ -1,5 +1,6 @@
 /* ---------- 遊戲狀態 ---------- */
 var state='title',selCar=clamp(save.car|0,0,CARS.length-1),selRiv=0,curCh=0,raced={},night=!!save.night;
+if(!carUnlocked(selCar)){selCar=0;save.car=0;}   // v14：存檔指到還沒解鎖的車 → 退回 0 號
 var camOff=new THREE.Vector3(),camInit=false,sparkT=0;
 var pl={},rv={},raceT=0,cdT=0,cdN=0,endT=0,won=false,shake=0,camYaw=0,zoneShown=-1,vp=null,toastT=0,menuS=0,bumpCd=0,smokeT=0;
 function labels(){fsLabel();refreshSeg();
@@ -187,9 +188,10 @@ function collide(dt){var dsv=rv.s-pl.s,dd=rv.d-pl.d;bumpCd-=dt;
     if(bumpCd<=0){crash(.25);bumpCd=.4;shake=Math.max(shake,.12);}}}
 function finish(){show('pz',false);show('fsb',false);hudCv(false);show('touch',false);
   var r=rivalObj(selRiv),last=selRiv===NST-1,chEnd=selRiv%3===2&&!last;
-  if(won){var bt=save.best[selRiv];if(!bt||raceT<bt)save.best[selRiv]=raceT;if(save.diff===1){var bh=save.bestH[selRiv];if(!bh||raceT<bh)save.bestH[selRiv]=raceT;}save.unlocked=Math.max(save.unlocked,Math.min(NST,selRiv+2));persist();
+  if(won){var ub=[6,7,8,9].map(carUnlocked);var bt=save.best[selRiv];if(!bt||raceT<bt)save.best[selRiv]=raceT;if(save.diff===1){var bh=save.bestH[selRiv];if(!bh||raceT<bh)save.bestH[selRiv]=raceT;}save.unlocked=Math.max(save.unlocked,Math.min(NST,selRiv+2));persist();
     $('rTitle').textContent=save.diff?'勝利！（困難）':'勝利！';$('rTitle').style.color='#ffd400';
     $('rText').innerHTML='時間 '+fmt(raceT)+'　最佳 '+fmt(save.best[selRiv])+'<br>'+(last?'巴拉卡公路三位對手全部擊敗，你是陽明山最快的人！':chEnd?TRACKN[STAGES[selRiv].tr]+'三位對手全部擊敗！<br>'+CHN[STAGES[selRiv].ch+1]+'「'+TRACKN[CHT[STAGES[selRiv].ch+1]]+'」已解鎖。':'下一位對手已解鎖：'+(STAGES[selRiv+1].ch?TRACKN[STAGES[selRiv+1].tr]+' ':'')+STAGES[selRiv+1].name);
+    var nu=[6,7,8,9].filter(function(i,k){return !ub[k]&&carUnlocked(i);}).map(function(i){return CARS[i].name;});if(nu.length)$('rText').innerHTML+='<br><b style="color:#7fe08a">新車解鎖：'+nu.join('、')+'</b>';   // v14
     $('rRetry').classList.remove('hide');$('rNext').textContent=last?'回主選單':chEnd?'前往'+CHN[STAGES[selRiv].ch+1]+' ▶':'挑戰下一關 ▶';}
   else{$('rTitle').textContent='落敗…';$('rTitle').style.color='#ff6a5a';var gm=Math.max(1,Math.round(rv.s-pl.s)),gs=gm/Math.max(pl.v,8),TIPS=['髮夾彎前先點煞車，比撞護欄快得多。','甩尾時圓錶外圈變藍再放開，出彎會噴射加速。','甩尾角度夠用就好，甩太開會一直掉速。','擦到護欄很掉速，寧可早一點收油。','覺得車子轉不過去，可以到設定把轉向靈敏度調高。'],tip=TIPS[(save.tipI=((save.tipI|0)+1)%TIPS.length)];persist();
     $('rText').innerHTML='被「'+r.name.split('　')[1]+'」（'+r.car+'）先衝過終點，差 '+gm+' 公尺（約 '+gs.toFixed(1)+' 秒）。'+(save.best[selRiv]?'<br><span class="rSub">本關最佳 '+fmt(save.best[selRiv])+'</span>':'')+'<br>提示：'+tip;$('rNext').textContent='再挑戰 ▶';$('rRetry').classList.add('hide');}
@@ -227,8 +229,8 @@ function render(dt,time){
   if(racing&&pCar){
     interp(alphaT);var P=IP,Q=IR;
     wpos(P.s,P.d,o1);var sl=-Math.atan(slopeAt(P.s)),yaw=o1.th+P.a+P.slip;
-    place(pCar,o1,yaw,sl,0);carPose(pCar,P,P.dist,P.wa);pCar.visible=true;var pu=pCar.userData,brk=(key.b||pl.fin||pl.brk>0);pu.bl+=((brk?1:0)-pu.bl)*(1-Math.exp(-dt*14));var bl=pu.bl;pu.tail.color.setRGB(pu.tk+(7-pu.tk)*bl,pu.tk*.02+(.6-pu.tk*.02)*bl,pu.tk*.018+(.45-pu.tk*.018)*bl);pu.tg.forEach(function(t){t.scale.setScalar(.34+.46*bl);});
-    wpos(Q.s,Q.d,o2);var ra=MPA?Q.a:clamp(Q.dv*.03,-.3,.3);place(rCar,o2,o2.th+ra+slipFit(Q.d,ra,Q.slip,rv.c&&rv.c.type),-Math.atan(slopeAt(Q.s)),0);carPose(rCar,Q,Q.dist,MPA?Q.wa:rivWA(Q));rCar.visible=true;if(MPA)mpRenderFx();
+    place(pCar,o1,yaw,sl,0);carPose(pCar,P,P.dist,P.wa);pCar.visible=true;if(pCar.userData.noz)jetStep(pCar,P,P.wa,state==='race'&&pl.thr>.9,dt,yaw);var pu=pCar.userData,brk=(key.b||pl.fin||pl.brk>0);pu.bl+=((brk?1:0)-pu.bl)*(1-Math.exp(-dt*14));var bl=pu.bl;pu.tail.color.setRGB(pu.tk+(7-pu.tk)*bl,pu.tk*.02+(.6-pu.tk*.02)*bl,pu.tk*.018+(.45-pu.tk*.018)*bl);pu.tg.forEach(function(t){t.scale.setScalar(.34+.46*bl);});
+    wpos(Q.s,Q.d,o2);var ra=MPA?Q.a:clamp(Q.dv*.03,-.3,.3);place(rCar,o2,o2.th+ra+slipFit(Q.d,ra,Q.slip,rv.c&&rv.c.type),-Math.atan(slopeAt(Q.s)),0);carPose(rCar,Q,Q.dist,MPA?Q.wa:rivWA(Q));rCar.visible=true;if(rCar.userData.noz)jetStep(rCar,Q,MPA?Q.wa:rivWA(Q),state==='race'?null:false,dt,o2.th);if(MPA)mpRenderFx();
     // 相機：彈簧臂（相對車子的位移做指數平滑，跟幀率無關）
     var kf=function(k){return 1-Math.exp(-k*dt);};
     var ty=o1.th+P.a*.55+P.slip*.3;if(!camInit)camYaw=ty;camYaw+=(ty-camYaw)*kf(5);
@@ -254,6 +256,7 @@ function render(dt,time){
     followSun(o1.x+Math.cos(o1.th)*25,o1.y,o1.z+Math.sin(o1.th)*25);setFade(0);if(cam.view&&cam.view.enabled){cam.clearViewOffset();aOff=0;}
   }else{renderAttract(dt);}
   for(var i=0;i<steam.length;i++){var s=steam[i],u=s.userData,ph=(time*.18+u.ph)%1;var kq=u.k||1;s.position.set(u.x+Math.sin(ph*5+i)*1.5*kq,u.y+ph*16*kq,u.z);var sc=(3+ph*11)*kq;s.scale.set(sc,sc,1);s.material.opacity=.42*(1-ph)*Math.min(1,ph*6);}
+  jetUpd(dt);
   for(i=0;i<smoke.length;i++){var m=smoke[i],U=m.userData;if(U.life>0){U.life-=dt;var l=Math.max(0,U.life/U.max);
     if(U.spk){var sc3=.5+.45*l;m.scale.set(sc3,sc3,1);m.position.x+=U.vx*dt;m.position.z+=U.vz*dt;U.vy-=9*dt;m.position.y+=U.vy*dt;m.material.opacity=l;}
     else{var sc2=1+(1-l)*3.2;m.scale.set(sc2,sc2,1);m.position.y+=dt*1.2;m.material.opacity=.5*l;}
