@@ -1,5 +1,6 @@
 /* ---------- Three 場景 ---------- */
-var renderer=new THREE.WebGLRenderer({canvas:$('gl'),antialias:true,powerPreference:'high-performance'});
+// v13.2：有 Bloom 後製時畫面平滑由後製處理（MSAA 或 FXAA），畫布本身不再開抗鋸齒（以前兩邊都做，白費效能）
+var renderer=new THREE.WebGLRenderer({canvas:$('gl'),antialias:save.quality==='low'||!(THREE.EffectComposer&&THREE.UnrealBloomPass),powerPreference:'high-performance'});
 renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1;
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 
@@ -53,20 +54,26 @@ function buildFx(q){var w=window.innerWidth,h=window.innerHeight,pw=Math.max(2,M
   useFx=true;}
 // v10：自動解析度 — FPS 連續 3 秒低於 45 才降一階（×0.85，最低 0.6 倍），降完鎖 8 秒；
 // 降了沒變快（例如螢幕本來就 30Hz）就還原並停用；連續 10 秒 >57 再慢慢升回來。
-var AR={on:true,scale:1,acc:0,n:0,last:-1,low:0,high:0,lock:0,chk:0,fps0:0,stop:false,fps:0};
+var AR={on:true,scale:1,acc:0,n:0,last:-1,low:0,high:0,lock:0,chk:0,fps0:0,stop:false,fps:0,cut:0,cutStop:false};
+// v13.2：解析度降到最低（0.6 倍）還是低於 45 FPS → 第 1 步關光暈、第 2 步陰影貼圖減半＋陰影距離縮短；降了沒變快就還原並停止。換畫質時重來
+function fxState(){var q=QS[save.quality]||QS.high,dayT=(typeof isTouch!=='undefined'&&isTouch)&&!night;
+  if(bloomP)bloomP.enabled=!(AR.cut>=1||dayT);   // 手機白天光暈幾乎看不到 → 直接關（省 Bloom 的多次模糊）
+  if(q.csm)csmApply(AR.cut>=2?{csm:q.csm,shadow:Math.max(512,q.shadow/2),csmFar:Math.round(q.csmFar*.7)}:q);}
 function applyPR(){var q=QS[save.quality]||QS.high;PR=Math.min(window.devicePixelRatio||1,q.pr)*AR.scale;resize();}
 function arTick(ms){if(AR.last<0){AR.last=ms;return;}var d=(ms-AR.last)/1000;AR.last=ms;if(!AR.on||d<=0||d>.4||document.hidden)return;
   AR.acc+=d;AR.n++;if(AR.acc<.5)return;var fps=AR.n/AR.acc;AR.fps=fps;AR.acc=0;AR.n=0;
-  if(AR.lock>0){AR.lock-=.5;if(AR.lock<=0&&AR.chk){if(fps<AR.fps0*1.08&&AR.chk<0){AR.scale=Math.min(1,AR.scale/.85);AR.stop=true;applyPR();}AR.chk=0;}return;}
+  if(AR.lock>0){AR.lock-=.5;if(AR.lock<=0&&AR.chk){if(AR.chk===-2){if(fps<AR.fps0*1.08){AR.cut--;AR.cutStop=true;fxState();}}else if(fps<AR.fps0*1.08&&AR.chk<0){AR.scale=Math.min(1,AR.scale/.85);AR.stop=true;applyPR();}AR.chk=0;}return;}
   if(state==='garage')return;
-  if(fps<45){AR.low+=.5;AR.high=0;if(AR.low>=3&&!AR.stop&&AR.scale>.61){AR.fps0=fps;AR.scale=Math.max(.6,AR.scale*.85);AR.low=0;AR.lock=8;AR.chk=-1;applyPR();}}
+  if(fps<45){AR.low+=.5;AR.high=0;if(AR.low>=3&&!AR.stop&&AR.scale>.61){AR.fps0=fps;AR.scale=Math.max(.6,AR.scale*.85);AR.low=0;AR.lock=8;AR.chk=-1;applyPR();}
+    else if(AR.low>=3&&!AR.stop&&AR.scale<=.61&&AR.cut<2&&!AR.cutStop&&save.quality!=='low'){AR.fps0=fps;AR.cut++;AR.low=0;AR.lock=8;AR.chk=-2;fxState();}}
   else if(fps>57){AR.high+=.5;AR.low=0;if(AR.high>=10&&AR.scale<1){AR.scale=Math.min(1,AR.scale/.85);AR.high=0;AR.lock=8;AR.chk=0;applyPR();}}
   else{AR.low=0;AR.high=0;}}
 
 // v10b：分層陰影（CSM）。高畫質 3 層（2048）、中畫質 2 層（1024）、低畫質維持原本設定。
 // 有 CSM 時原本的 sun 隱藏，改由 CSM 的方向光照明＋投影；Lambert 材質只吃第一盞（避免重複加亮）。
 QS.high.csm=3;QS.mid.csm=2;QS.low.csm=0;
-(function(){var c=(window.matchMedia&&matchMedia('(pointer:coarse)').matches)||('ontouchstart' in window);if(c&&Math.min(screen.width||9999,screen.height||9999)<600)QS.mid.pr=1.25;})();   // v13.1：手機中畫質輕一點QS.high.csmFar=260;QS.mid.csmFar=170;
+QS.high.csmFar=260;QS.mid.csmFar=170;   // v13.2：13.1 這行被上一行的註解吃掉，陰影遠距設定失效，移回來
+(function(){var c=(window.matchMedia&&matchMedia('(pointer:coarse)').matches)||('ontouchstart' in window);if(c&&Math.min(screen.width||9999,screen.height||9999)<600)QS.mid.pr=1.25;})();   // v13.1：手機中畫質輕一點
 (function(){var c=THREE.ShaderChunk.lights_lambert_vertex,k=c.indexOf('i < NUM_DIR_LIGHTS; i ++ ) {'),e=k<0?-1:c.indexOf('\n',k),f=e<0?-1:c.indexOf('#pragma unroll_loop_end',e),g=f<0?-1:c.lastIndexOf('}',f);
   if(g>e&&e>0){THREE.ShaderChunk.lights_lambert_vertex=c.slice(0,e+1)+'#if !defined( CSM_L1 ) || UNROLLED_LOOP_INDEX == 0\n'+c.slice(e+1,g)+'#endif\n'+c.slice(g);}
   else console.warn('CSM：Lambert 區塊格式不同，Lambert 材質會吃到多盞光');})();
@@ -88,13 +95,13 @@ function csmApply(q){var n=q.csm||0;if(n===csmN&&(!csm||csm.shadowMapSize===q.sh
 function csmFrame(){csmScan();if(!csm)return;
   if(Math.abs(cam.fov-csmFov)>.3||cam.aspect!==csmAsp){csmFov=cam.fov;csmAsp=cam.aspect;csm.updateFrustums();csm.getExtendedBreaks(CSMU.c.value);}
   cam.updateMatrixWorld();csm.update();for(var i=0;i<csm.lights.length;i++){var l=csm.lights[i];l.color.copy(sun.color);l.intensity=sun.intensity;}}
-function applyQuality(){var q=QS[save.quality]||QS.high;csmApply(q);PR=Math.min(window.devicePixelRatio||1,q.pr)*AR.scale;
+function applyQuality(){var q=QS[save.quality]||QS.high;AR.cut=0;AR.cutStop=false;csmApply(q);PR=Math.min(window.devicePixelRatio||1,q.pr)*AR.scale;
   sun.castShadow=q.shadow>0;
   if(q.shadow&&sun.shadow.mapSize.x!==q.shadow){sun.shadow.mapSize.set(q.shadow,q.shadow);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null;}}
   spot.castShadow=q.spot&&night;
   disposeFx();
   if(q.bloom&&fxOK){try{buildFx(q);}catch(e){console.warn('bloom 後製無法啟用，改用一般繪圖',e);disposeFx();}}
-  resize();applySky();for(var sk in SCN)if(SCN[sk].quality)SCN[sk].quality(save.quality);}
+  resize();applySky();for(var sk in SCN)if(SCN[sk].quality)SCN[sk].quality(save.quality);fxState();}
 function resize(){var w=window.innerWidth,h=window.innerHeight;renderer.setPixelRatio(PR);renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();
   if(composer){var pw=Math.max(2,Math.floor(w*PR)),ph=Math.max(2,Math.floor(h*PR));composer.setSize(pw,ph);if(fxaaP)fxaaP.uniforms.resolution.value.set(1/pw,1/ph);}
   sizeRadar();checkRot();garageLayout();}

@@ -10,7 +10,22 @@ function nextStage(ch){if(ch===undefined)ch=curCh;var b=ch*3;return clamp(Math.m
 function rivName(i){var a=STAGES[i].name.split('　');return a[1]||a[0];}
 function rivDesc(i){return STAGES[i].desc+'　座車 '+CARS[rivCar(i)].name;}
 // 章節：主選單與關卡頁共用
-function syncTrack(){if(useTrack(STAGES[selRiv].tr)){attractReset(14);if(A.mode==='shots')startShot('A');}}
+function syncTrack(){var tr=STAGES[selRiv].tr;if(LD.busy){LD.again=true;return;}
+  if(!SCN[tr]){ensureTrack(tr,function(){if(A.mode==='shots')startShot('A');});return;}
+  if(useTrack(tr)){attractReset(14);if(A.mode==='shots')startShot('A');}}
+// v13.2：第一次進某條賽道要蓋景物（會停住一下）→ 先跳讀取畫面＋進度條，蓋完再把整個場景預先編譯，開賽才不會頓
+var LD={busy:false,again:false,warm:{}};
+function ldSet(p,t){$('ldI').style.width=Math.round(p*100)+'%';if(t)$('ldS').textContent=t;}
+function nextPaint(f){requestAnimationFrame(function(){requestAnimationFrame(f);});}   // 等兩幀，確定讀取畫面已經畫上去
+function warmUp(){try{csmScan();renderer.compile(scene,cam);}catch(e){console.warn('預先編譯失敗（不影響遊戲）',e);}}
+function ensureTrack(id,cb){if(SCN[id]){cb();return;}if(LD.busy)return;LD.busy=true;
+  $('ldT').textContent='讀取　'+TRACKN[id];ldSet(.06,'建立景物…');show('ld',true);
+  nextPaint(function(){try{if(useTrack(id))attractReset(14);}catch(e){console.error(e);}
+    if(!SCN[id]){show('ld',false);LD.busy=false;LD.again=false;toast('賽道讀取失敗，請重新整理');return;}
+    ldSet(.55,'準備陰影與材質…');
+    nextPaint(function(){try{csmScan();}catch(e){}ldSet(.75,'預先編譯畫面…');
+      nextPaint(function(){warmUp();LD.warm[id]=1;ldSet(1,'完成');
+        setTimeout(function(){show('ld',false);LD.busy=false;cb();if(LD.again){LD.again=false;syncTrack();}},200);});});});}
 function chTabs(){var L2=document.querySelectorAll('[data-ch]');for(var i=0;i<L2.length;i++){var c=+L2[i].dataset.ch;L2[i].classList.toggle('on',c===curCh);L2[i].classList.toggle('lk',!chUnlocked(c));}}
 function setCh(ch,snd){ch=clamp(ch|0,0,2);if(!chUnlocked(ch)){fsMsg('打贏'+TRACKN[CHT[ch-1]]+'三關，就會解鎖'+CHN[ch]+'「'+TRACKN[CHT[ch]]+'」');return;}
   if(ch!==curCh&&snd)uiTick();curCh=ch;save.ch=ch;persist();selRiv=nextStage(ch);syncTrack();buildMenu();}

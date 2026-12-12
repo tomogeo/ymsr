@@ -92,6 +92,13 @@ body.tch.hsimple #mpNet{left:calc(114px + var(--sal));top:calc(52px + var(--sat)
 .btns{display:flex;gap:8px;flex-wrap:wrap}
 #result .panel{background:rgba(8,11,18,.9);border:1px solid rgba(255,255,255,.16);border-top:3px solid #ffd400;padding:16px 20px}
 #result .rSub{font-size:13px;opacity:.75}
+/* v13.2：切換賽道讀取畫面 */
+#ld{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:rgba(4,6,12,.86)}
+#ld .ldBox{width:min(420px,78vw);transform:skewX(-6deg)}
+#ld .ldT{font-size:clamp(18px,4.2vw,28px);font-weight:900;font-style:italic;letter-spacing:.06em;margin-bottom:10px}
+#ld .ldBar{height:10px;border-radius:5px;background:rgba(255,255,255,.14);overflow:hidden;border:1px solid rgba(255,255,255,.2)}
+#ld .ldBar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffb000,#ffd400);transition:width .25s ease-out}
+#ld .ldS{margin-top:8px;font-size:12px;opacity:.75;letter-spacing:.08em}
 #rot{z-index:30;text-align:center;font-size:18px;line-height:1.8}
 
 .carsel{display:flex;align-items:center;gap:10px;cursor:pointer;min-height:64px;padding:8px 10px 8px 12px}

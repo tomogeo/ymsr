@@ -28,6 +28,14 @@ var key={l:0,r:0,g:0,b:0,d:0};
 var KM={ArrowLeft:'l',KeyA:'l',ArrowRight:'r',KeyD:'r',ArrowUp:'g',KeyW:'g',ArrowDown:'b',KeyS:'b',Space:'d',ShiftLeft:'d',ShiftRight:'d'};
 window.addEventListener('keydown',function(e){if(KM[e.code]){key[KM[e.code]]=1;e.preventDefault();}if((e.code==='KeyP'||e.code==='Escape')&&(state==='race'||state==='paused'))togglePause();if(e.code==='KeyM'&&typeof radToggle==='function'&&(state==='race'||state==='countdown'))radToggle();});
 window.addEventListener('keyup',function(e){if(KM[e.code])key[KM[e.code]]=0;});
+// v13.2：切到別的視窗／App 時放開所有按鍵（以前 keyup 收不到，回來方向鍵會卡住）
+function keyReset(){for(var k in key)key[k]=0;['bL','bR','bD','bB','bG'].forEach(function(id){var e=$(id);if(e)e.classList.remove('dn');});}
+window.addEventListener('blur',keyReset);
+// v13.2：iPhone 從背景回來聲音會停住（AudioContext 變 suspended／interrupted）→ 回前景、或下一次點畫面時喚醒
+function audioWake(){if(AC&&AC.state!=='running'){try{AC.resume();}catch(e){}}}
+document.addEventListener('visibilitychange',function(){if(document.hidden)keyReset();else audioWake();});
+window.addEventListener('pageshow',audioWake);window.addEventListener('focus',audioWake);
+['pointerdown','touchend','keydown'].forEach(function(ev){document.addEventListener(ev,audioWake,true);});
 [['bL','l'],['bR','r'],['bD','d'],['bB','b'],['bG','g']].forEach(function(p){var el=$(p[0]);
   function dn(e){e.preventDefault();key[p[1]]=1;el.classList.add('dn');try{el.setPointerCapture(e.pointerId);}catch(x){}}
   function up(e){e.preventDefault();key[p[1]]=0;el.classList.remove('dn');}

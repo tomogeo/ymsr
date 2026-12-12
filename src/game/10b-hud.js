@@ -8,7 +8,9 @@ function hudCv(on){show('radar',on);show('gauge',on);}
 rad.addEventListener('pointerdown',function(e){e.stopPropagation();radToggle();});
 function offC(w,h){var c=document.createElement('canvas');c.width=Math.max(1,Math.round(w*HUD.dpr));c.height=Math.max(1,Math.round(h*HUD.dpr));var g=c.getContext('2d');g.setTransform(HUD.dpr,0,0,HUD.dpr,0,0);return c;}
 function cvSize(c,g,w,h){c.width=Math.round(w*HUD.dpr);c.height=Math.round(h*HUD.dpr);c.style.width=w+'px';c.style.height=h+'px';g.setTransform(HUD.dpr,0,0,HUD.dpr,0,0);}
-function hTxt(g,s,x,y,sz,col,al,wt,it){g.font=(it?'italic ':'')+(wt||900)+' '+sz+'px '+HFONT;g.textAlign=al||'left';g.textBaseline='alphabetic';g.fillStyle=col;g.shadowColor='rgba(0,0,0,.75)';g.shadowBlur=6;g.fillText(s,x,y);g.shadowBlur=0;}
+function hTxt(g,s,x,y,sz,col,al,wt,it){g.font=(it?'italic ':'')+(wt||900)+' '+sz+'px '+HFONT;g.textAlign=al||'left';g.textBaseline='alphabetic';
+  if(g===rg||g===gg){g.fillStyle='rgba(0,0,0,.7)';g.fillText(s,x+1,y+1.2);g.fillStyle=col;g.fillText(s,x,y);return;}   // v13.2：每幀畫的字不用 shadowBlur
+  g.fillStyle=col;g.shadowColor='rgba(0,0,0,.75)';g.shadowBlur=6;g.fillText(s,x,y);g.shadowBlur=0;}
 function hRR(g,x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath();}
 function setT(id,v){if(HUD.txt[id]!==v){HUD.txt[id]=v;$(id).textContent=v;}}
 function setCl(id,c,on){var k=id+'#'+c;if(HUD.txt[k]!==on){HUD.txt[k]=on;$(id).classList.toggle(c,on);}}
@@ -22,11 +24,11 @@ function hudMode(){var t=!!(isTouch||window.innerHeight<480),sm=save.hud==='simp
   // 圓錶位置：桌機右下（圓心離右 26＋R、離下 22＋R）；觸控版右上、在暫停／全螢幕那一欄左邊（間隔 8）
   if(t){gac.style.right='calc('+(52-HUD.gp)+'px + var(--sar))';gac.style.top='calc('+(10-HUD.gp)+'px + var(--sat))';gac.style.bottom='auto';}
   else{gac.style.right='calc('+(26-HUD.gp)+'px + var(--sar))';gac.style.bottom='calc('+(22-HUD.gp)+'px + var(--sab))';gac.style.top='auto';}
-  HUD.mapKey=HUD.gauKey=HUD.radKey='';HUD.acc=1;}
+  HUD.mapKey=HUD.gauKey=HUD.radKey='';HUD.gauLast=HUD.radLast=HUD.radLastK='';HUD.acc=1;}
 function sizeRadar(){hudMode();}
 // 每場開始重設（分段計時、檔位）
 function hudReset(){HUD.secs=marks.filter(function(m){return m.s>0&&!m.np;});HUD.secI=0;HUD.rvT={};HUD.spT=0;$('split').classList.remove('on');
-  HUD.gear=1;HUD.rpm=HUD.ndl=.9;HUD.acc=1;HUD.txt={};}
+  HUD.gear=1;HUD.rpm=HUD.ndl=.9;HUD.acc=1;HUD.txt={};HUD.gauLast=HUD.radLast=HUD.radLastK='';}
 
 /* ---- 分段計時：玩家經過地標跳出 3 秒 ---- */
 function splitStep(dt){var S=HUD.secs,k,hit=-1;
@@ -88,9 +90,14 @@ function radRing(g,C,R){var F=CT.FIN||1,rr=R+RP*.5,lw=HUD.tch?5:7,a0=-Math.PI/2,
   var q=k?3:4;for(var u=0;u<2;u++)for(var v=0;v<2;v++){g.fillStyle=(u+v)%2?'#000':'#fff';g.fillRect(C-q+u*q,C-rr-q+v*q,q,q);}
   var dot=function(f,c){var t=A(f);g.beginPath();g.arc(C+Math.cos(t)*rr,C+Math.sin(t)*rr,k?3.6:5,0,6.2832);g.fillStyle=c;g.fill();g.lineWidth=1.5;g.strokeStyle='#000';g.stroke();};
   dot(pf,'#fff');}
-function radToggle(){save.rmode=save.rmode==='full'?'loc':'full';persist();}
+function radToggle(){save.rmode=save.rmode==='full'?'loc':'full';persist();HUD.radLast=HUD.radLastK='';}
 function drawRadar(px,pz,th,pi,rx,rz,pa){
   if(HUD.radKey!==RS+'_'+HUD.dpr)radStatic();
+  // v13.2：數值沒變就不重畫（全程圖：兩台車的點＋進度％）；局部雷達在觸控裝置上限 30 次／秒
+  var nowR=performance.now(),rk0=save.rmode+'|'+RS+'|'+CT.id+'|'+Math.round(clamp(pl.s/(CT.FIN||1),0,1)*400);
+  if(save.rmode==='full'){rk0+='|'+pi+'|'+Math.round(rv.s/DS);if(rk0===HUD.radLast)return;}
+  else{var mk=save.rmode+'|'+RS+'|'+CT.id;if(HUD.tch&&mk===HUD.radLastK&&nowR-(HUD.radT||0)<30)return;HUD.radLastK=mk;}
+  HUD.radLast=rk0;HUD.radT=nowR;
   var g=rg,S=RS,R=S/2,O=radOuter(),C=O/2,k=HUD.tch,full=save.rmode==='full',i,x,y,dx,dz;
   // 依車速自動縮放：60 km/h 以下 200 m、140 km/h 以上 400 m，平滑變化
   var kmh=Math.max(0,pl.v)*3.6,tg=200+clamp((kmh-60)/80,0,1)*200;HUD.rng=HUD.rng?HUD.rng+(tg-HUD.rng)*.04:tg;
@@ -141,14 +148,17 @@ function gauStatic(){var R=HUD.gr,P=HUD.gp,S=2*(R+P),cx=S/2,cy=S/2,k=HUD.tch,sm=
   HUD.gauC=c;HUD.gauKey=R+'_'+P+'_'+k+'_'+HUD.dpr;}
 function drawGauge(){var R=HUD.gr,P=HUD.gp,S=2*(R+P),cx=S/2,cy=S/2,k=HUD.tch,sm=R<60,g=gg;
   if(HUD.gauKey!==R+'_'+P+'_'+k+'_'+HUD.dpr)gauStatic();
-  g.clearRect(0,0,S,S);g.drawImage(HUD.gauC,0,0,S,S);
   // 甩尾量表（數值與顏色沿用 v12 的 #dr）
   var dv=pl.drift?clamp(pl.charge/2,0,1):(pl.boost>0?clamp(pl.boost/1.7,0,1):0),col=pl.boost>0?'#ffd400':(pl.charge>.45?'#6fd3ff':'#9aa');
-  if(dv>.002){g.beginPath();g.arc(cx,cy,R+(sm?4:6),GA0,GA0+(GA1-GA0)*dv);g.lineWidth=sm?4:6;g.strokeStyle=col;g.shadowColor=col;g.shadowBlur=10;g.stroke();g.shadowBlur=0;}
+  var gk=HUD.gauKey+'|'+Math.round(Math.max(0,pl.v)*3.6)+'|'+HUD.gear+'|'+Math.round(clamp(HUD.ndl,0,GMX)*60)+'|'+Math.round(dv*120)+'|'+col;   // v13.2：沒變就不重畫
+  if(gk===HUD.gauLast)return;HUD.gauLast=gk;
+  g.clearRect(0,0,S,S);g.drawImage(HUD.gauC,0,0,S,S);
+  if(dv>.002){var ae=GA0+(GA1-GA0)*dv;g.beginPath();g.arc(cx,cy,R+(sm?4:6),GA0,ae);g.strokeStyle=col;g.globalAlpha=.3;g.lineWidth=(sm?4:6)+6;g.stroke();g.globalAlpha=1;g.lineWidth=sm?4:6;g.stroke();}
   var gb=R*.3;hTxt(g,String(HUD.gear),cx,cy+R*.18+gb*.86,gb*.9,'#ffd400','center',900,true);
   var big=R>=80,kmh=String(Math.round(Math.max(0,pl.v)*3.6));
   hTxt(g,kmh,cx+R*.08,cy+R*.82,R*(big?.357:.4),'#fff','center',900,true);if(!k)hTxt(g,'km/h',cx+R*.62,cy+R*.82,R*.098,'rgba(255,255,255,.7)','left',800,true);
-  var t=gAng(clamp(HUD.ndl,0,GMX));g.save();g.translate(cx,cy);g.rotate(t);g.beginPath();g.moveTo(-R*.12,-2.5);g.lineTo(R*.88,0);g.lineTo(-R*.12,2.5);g.closePath();g.fillStyle='#ff3030';g.shadowColor='#f00';g.shadowBlur=8;g.fill();g.shadowBlur=0;
+  var t=gAng(clamp(HUD.ndl,0,GMX));g.save();g.translate(cx,cy);g.rotate(t);g.beginPath();g.moveTo(-R*.14,-5);g.lineTo(R*.9,0);g.lineTo(-R*.14,5);g.closePath();g.fillStyle='rgba(255,0,0,.28)';g.fill();   // v13.2：指針光暈改成半透明寬指針（不用 shadowBlur）
+  g.beginPath();g.moveTo(-R*.12,-2.5);g.lineTo(R*.88,0);g.lineTo(-R*.12,2.5);g.closePath();g.fillStyle='#ff3030';g.fill();
   g.rotate(-t);g.beginPath();g.arc(0,0,R*.08,0,6.2832);g.fillStyle='#222';g.fill();g.strokeStyle='#888';g.lineWidth=1.5;g.stroke();g.restore();}
 // 每幀：圓錶每幀畫；全程圖約 10 Hz
 function hudDraw(dt){drawGauge();}
