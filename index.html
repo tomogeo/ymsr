@@ -7427,11 +7427,16 @@ function radStatic(){var S=RS,R=S/2,O=radOuter(),C=O/2,bg=offC(O,O),fg=offC(O,O)
 // 全程圖（固定方向：screen x＝PZ、y＝−PX）縮進圓裡；每條賽道／尺寸預先畫好
 function fullStatic(){var S=RS,R=S/2,O=radOuter(),C=O/2,k=HUD.tch,a=1e9,b=-1e9,c=1e9,d=-1e9,i,X,Y;
   for(i=0;i<N;i++){X=PZ[i];Y=-PX[i];if(X<a)a=X;if(X>b)b=X;if(Y<c)c=Y;if(Y>d)d=Y;}
-  var span=Math.max(1,Math.hypot(b-a,d-c)),sc=(S*.84)/span,ox=C-(a+b)/2*sc,oy=C-(c+d)/2*sc;
+  var span=Math.max(1,Math.hypot(b-a,d-c)),sc=(S*.74)/span,ox=C-(a+b)/2*sc,oy=C-(c+d)/2*sc+(k?3:5);
   var SX=new Float32Array(N),SY=new Float32Array(N);for(i=0;i<N;i++){SX[i]=ox+PZ[i]*sc;SY[i]=oy-PX[i]*sc;}
   var base=offC(O,O),g=base.getContext('2d');g.lineJoin=g.lineCap='round';
-  g.beginPath();for(i=0;i<N;i++){if(i)g.lineTo(SX[i],SY[i]);else g.moveTo(SX[i],SY[i]);}g.strokeStyle='rgba(255,255,255,.35)';g.lineWidth=k?3:4;g.stroke();
-  marks.forEach(function(m){if(m.s<=0||m.np)return;var j=clamp(Math.round(m.s/DS),0,N-1);g.beginPath();g.arc(SX[j],SY[j],k?2:2.8,0,6.2832);g.fillStyle='#fff';g.fill();g.lineWidth=1;g.strokeStyle='#000';g.stroke();});
+  g.beginPath();for(i=0;i<N;i++){if(i)g.lineTo(SX[i],SY[i]);else g.moveTo(SX[i],SY[i]);}g.strokeStyle='rgba(0,0,0,.45)';g.lineWidth=k?4.5:6;g.stroke();g.strokeStyle='#ffd400';g.lineWidth=k?2.2:3;g.stroke();
+  var fs=k?8:11;g.font='800 '+fs+'px '+HFONT;
+  marks.forEach(function(m){if(m.s<=0||m.np)return;var j=clamp(Math.round(m.s/DS),0,N-1),p=SX[j],q=SY[j];g.beginPath();g.arc(p,q,k?2:2.8,0,6.2832);g.fillStyle='#fff';g.fill();g.lineWidth=1;g.strokeStyle='#000';g.stroke();
+    var tw=g.measureText(m.name).width,off=k?3:5,al='left',lx=p+off,ly=q+fs*.35;   // 文字放路線右邊；超出圓就改放左邊
+    if(Math.hypot(lx+tw-C,ly-C)>R-3)lx=p-off-tw;
+    var hw=Math.sqrt(Math.max(0,(R-3)*(R-3)-(ly-fs*.35-C)*(ly-fs*.35-C)));lx=clamp(lx,C-hw+2,Math.max(C-hw+2,C+hw-2-tw));
+    hTxt(g,m.name,lx,ly,fs,'#fff',al,800);});
   g.fillStyle='#5fe07a';g.fillRect(SX[0]-3,SY[0]-3,6,6);var e=N-1;
   for(var u=0;u<2;u++)for(var v=0;v<2;v++){g.fillStyle=(u+v)%2?'#000':'#fff';g.fillRect(SX[e]-4+u*4,SY[e]-4+v*4,4,4);}
   HUD.fB=base;HUD.fSX=SX;HUD.fSY=SY;HUD.mapKey=CT.id+'_'+S+'_'+HUD.dpr;}
@@ -7442,7 +7447,7 @@ function radRing(g,C,R){var F=CT.FIN||1,rr=R+RP*.5,lw=HUD.tch?5:7,a0=-Math.PI/2,
   marks.forEach(function(m){if(m.s<=0||m.np)return;var t=A(m.s/F),r1=rr-lw*.75,r2=rr+lw*.75;g.beginPath();g.moveTo(C+Math.cos(t)*r1,C+Math.sin(t)*r1);g.lineTo(C+Math.cos(t)*r2,C+Math.sin(t)*r2);g.stroke();});
   var q=k?3:4;for(var u=0;u<2;u++)for(var v=0;v<2;v++){g.fillStyle=(u+v)%2?'#000':'#fff';g.fillRect(C-q+u*q,C-rr-q+v*q,q,q);}
   var dot=function(f,c){var t=A(f);g.beginPath();g.arc(C+Math.cos(t)*rr,C+Math.sin(t)*rr,k?3.6:5,0,6.2832);g.fillStyle=c;g.fill();g.lineWidth=1.5;g.strokeStyle='#000';g.stroke();};
-  dot(rv.s/F,'#ff3b30');dot(pf,'#fff');}
+  dot(pf,'#fff');}
 function radToggle(){save.rmode=save.rmode==='full'?'loc':'full';persist();}
 function drawRadar(px,pz,th,pi,rx,rz,pa){
   if(HUD.radKey!==RS+'_'+HUD.dpr)radStatic();
@@ -7454,8 +7459,7 @@ function drawRadar(px,pz,th,pi,rx,rz,pa){
   g.save();g.beginPath();g.arc(C,C,R-2,0,6.2832);g.clip();
   if(full){if(HUD.mapKey!==CT.id+'_'+S+'_'+HUD.dpr)fullStatic();
     var SX=HUD.fSX,SY=HUD.fSY,ri=clamp(Math.round(rv.s/DS),0,N-1);g.drawImage(HUD.fB,0,0,O,O);
-    if(pi>0){g.lineJoin=g.lineCap='round';g.beginPath();g.moveTo(SX[0],SY[0]);for(i=2;i<pi;i+=2)g.lineTo(SX[i],SY[i]);g.lineTo(SX[pi],SY[pi]);g.strokeStyle='#ffd400';g.lineWidth=k?2.5:3;g.stroke();}
-    var fd=function(j,c){g.beginPath();g.arc(SX[j],SY[j],k?3.6:5,0,6.2832);g.fillStyle=c;g.fill();g.lineWidth=1.5;g.strokeStyle='#000';g.stroke();};fd(ri,'#ff3b30');fd(pi,'#fff');
+        var fd=function(j,c){g.beginPath();g.arc(SX[j],SY[j],k?3.6:5,0,6.2832);g.fillStyle=c;g.fill();g.lineWidth=1.5;g.strokeStyle='#000';g.stroke();};fd(ri,'#ff3b30');fd(pi,'#fff');
     g.restore();g.drawImage(HUD.radFg,0,0,O,O);hTxt(g,'全程',C,C+R-(k?6:9),k?8:10,'rgba(255,255,255,.7)','center',800);}
   else{
     g.strokeStyle='rgba(255,255,255,.12)';g.lineWidth=1;g.beginPath();g.arc(C,C,R*.5,0,6.2832);g.stroke();g.beginPath();g.moveTo(C,C-R);g.lineTo(C,C+R);g.moveTo(C-R,C);g.lineTo(C+R,C);g.stroke();
