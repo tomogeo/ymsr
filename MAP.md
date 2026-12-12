@@ -32,7 +32,7 @@
 | `07-garage.js` | 3D 車庫選車 |
 | `08-music.js` | `SND` 模組：Eurobeat 即時合成、動態 4 層、甩尾聲（旋律每小節剛好 16 格！） |
 | `09-sound-input.js` | `audioInit`、`musFor`、音量、按鍵 `key`／`KM`、觸控判斷 |
-| `10-race.js` | 遊戲狀態、`startRace`、全螢幕、**物理 `updPlayer`／`updRival`／`rivDrift`／`collide`**、`finish`、懸吊、`update`、`render` |
+| `10-race.js` | 遊戲狀態、`startRace`、全螢幕、**物理 `updPlayer`／`updRival`／`rivDrift`／`collide`**、`finish`、懸吊、`update`、`render`。v13.3：甩尾循彎（`DR_*` 常數：放開＝沿彎、往內收緊、反打放寬、超過極限刮速、靠近彎內護欄收緊漸消）；車身四角碰護欄 `slipFit`（`RAIL=5.38`，外側角穿過就把甩尾角 slip 推小，`p.rub` 輕微掉速 `RUB_DRAG`＋車尾火花；對手／連線對方車在 render 套同一函式） |
 | `10b-hud.js` | v13 HUD（只讀不改物理）：`hudMode`（body.tch 觸控版／body.hsimple 簡易）、名次差距計時 `hudFrame`、分段計時 `splitStep`、轉速檔位 `gearStep`（只顯示）、雷達 `drawRadar`（內圈＝整條路線以車為中心、車頭朝上、依車速 200→400 m；**只用直線距離篩點，不可用里程前後一段**；外環＝自己的全程進度；點一下／M 鍵切全程圖 `save.rmode`）、圓錶 `drawGauge`（外圈＝甩尾量表） |
 | `11-attract-title.js` | 主選單背景示範運鏡、`demoDrive`（也是測試機器人）、片頭 |
 | `12-menu-loop.js` | 主選單、關卡海報、設定頁 `SROWS`、教學、`frame`／`loop` |
@@ -44,6 +44,7 @@
 ## 測試工具（`tools/`，都只印結論）
 - `bash tools/setup.sh`：一次裝好 three／peerjs／mqtt（npm）＋確認 Playwright
 - `node tools/race.js [--stages 0,1,2,3,4,5,6,7,8] [--car 0] [--diff 0] [--mode auto|manual]`：機器人跑關，印贏輸與差秒（亂數固定，可重現）
+- `node tools/drift.js [--car 5] [--assist off|weak|strong] [--file x.html]`：v13.3 甩尾過彎測試。每條賽道最急 4 個彎，外側車道 72／90 km/h 進彎、往內打／放開兩種，印往外偏多少、車身穿入護欄（含甩尾角造成的部分）、中心貼牆秒數、出彎速度。v13.3 基準：48 種全部 往外0m、穿入0m
 - `node tools/scan.js [--track yj|yd|both]`：路面淨空掃描（約 4 分鐘，Bash timeout 開 600000）
 - `node tools/shot.js --track yj --s 1349,1470 [--d -3] [--yaw 0.3] [--night] [--w 890 --h 268]`：截圖，印出 JPG 路徑
   - v13 選項：`--touch` 觸控版面、`--manual` 手動油門、`--simple` 簡易顯示、`--split` 拍分段計時框、`--full` 雷達切全程圖

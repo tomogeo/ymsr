@@ -80,6 +80,14 @@ var SENS={low:{r:.8,g:1.2},mid:{r:1,g:1},high:{r:1.25,g:.82}};
 // 智慧油門／煞車／甩尾角度參數
 // v11a：甩尾輔助強度（弱／強）、作用範圍（離牆公尺）、修正時的輪胎刷速；擦牆摩擦係數與接觸阻力
 var ASSIST_K={off:0,weak:1.4,strong:2.2},ASSIST_ZONE=3,ASSIST_T=.7,ASSIST_TAU=.35,ASSIST_MAX=1.1,ASSIST_SCRUB=2,WALL_MU=2.5,WALL_DRAG=20,WALL_HMU=1,WALL_HMAX=.15;
+// v13.3 甩尾循彎：往內打收緊（×抓地力/車速）、反打放寬、刮速係數與上限（m/s²）、放開方向時車頭回正、往外偏時拉回
+var DR_IN=.3,DR_OUT=.4,DR_SCRUB=.8,DR_SCRUBMAX=25,DR_HOLD=1.5,DR_CATCH=3;
+// v13.3 車身四角碰護欄：護欄內面（離中心線公尺）、車尾貼欄時的摩擦減速（m/s²）
+var RAIL=5.38,RUB_DRAG=3;
+// 車身（含甩尾角度）不穿過護欄時，甩尾角度最多能多大；穿過就把甩尾角度推小（車尾推正）
+function slipFit(d,a,slip,ti){var T0=TYPES[ti|0]||TYPES[0],hl=T0.Ln/2,hw=T0.W/2,psi=a+slip,m=RAIL-Math.abs(d),e=hl*Math.abs(Math.sin(psi))+hw*Math.cos(psi);
+  if(e<=m)return slip;var r=Math.hypot(hl,hw),pm=m>=r?Math.PI/2:(m<=hw?0:Math.asin(m/r)-Math.atan2(hw,hl));
+  if(Math.abs(a)>=pm)return 0;return (psi<0?-1:1)*pm-a;}
 var SMART_LOOK=60,SMART_K=1.35,SMART_DEC=6,SMART_BAND=2.5,DRIFT_THR=.7,THR_RATE=5,BRK_T=.4,BRK_MIN=.3,DA0=.55,DA_MIN=.1,DA_RATE=1.1;
 // 往前看 SMART_LOOK 公尺，用玩家自己車子的過彎極限（含甩尾抓地加成）算出建議車速
 function smartVrec(p,c){var i0=Math.floor(p.s/DS),vr=c.vmax*1.2,g=c.grip*SMART_K,n=Math.ceil(SMART_LOOK/DS);
@@ -114,8 +122,14 @@ function updPlayer(dt){var p=pl,c=p.c,si=key.r-key.l,Tc=samp(T,p.s),SS=SENS[save
   // 甩尾進入約 0.25 秒、退出約 0.4 秒漸變（smoothstep，收車比較柔順）
   p.db=clamp(p.db+(p.drift?dt/.25:-dt/.4),0,1);var db=p.db*p.db*(3-2*p.db);p.dbs=db;
   var grip=c.grip*(1+.4*db),wmax=Math.min(1.7,grip/Math.max(p.v,7));
-  var se=seff*(1-db)+clamp(p.dir*(.15+.85*p.da)+st*.3,-1,1)*db;
-  p.a+=(se*wmax-p.v*Tc)*dt;
+  var se=seff*(1-db)+clamp(p.dir*(.15+.85*p.da)+st*.3,-1,1)*db,wy=se*wmax;
+  // v13.3 甩尾循彎：放開方向＝剛好沿著彎走；往彎內打＝更緊；反打＝放寬。超過甩尾極限時，多出來的側向力換成減速（輪胎刮掉速度），不往外滑
+  if(db>0){var kk=st*p.dir,sT=Math.abs(Tc)<.003?p.dir:(Tc>0?1:-1),gin=p.d*sT>0?WALL-Math.abs(p.d):9,gk=clamp((gin-1.2)/2,0,1),   // gk：靠近彎內護欄時，往內收緊漸漸取消
+      wc=p.v*Tc+p.dir*(kk>0?DR_IN*gk:DR_OUT)*kk*c.grip/Math.max(p.v,7),al=p.v*Math.abs(wc);
+    if(al>grip)p.v-=Math.min(DR_SCRUBMAX,DR_SCRUB*(al-grip))*dt*db;
+    if(Math.abs(kk)<.1)wc-=p.a*DR_HOLD;if(p.a*sT<0&&kk>-.1)wc-=p.a*DR_CATCH;if(kk>0&&p.a*sT>0)wc-=p.a*DR_CATCH*(1-gk);
+    wy=se*wmax*(1-db)+wc*db;}
+  p.a+=(wy-p.v*Tc)*dt;
   if(Math.abs(si)<.1&&!p.drift)p.a-=p.a*Math.min(1,dt*1.6)*(1-db);
   // v11a 甩尾輔助：甩尾中或高速過彎時靠近護欄，依離牆距離與朝牆橫向速度，把行進方向輕輕往路中間修（玩家往牆打就幾乎不介入）
   p.ast=0;var AK=ASSIST_K[save.assist]||0;
@@ -139,6 +153,7 @@ function updPlayer(dt){var p=pl,c=p.c,si=key.r-key.l,Tc=samp(T,p.s),SS=SENS[save
     if(p.v>4)p.scrape=.12;}
   if(p.scrape>0){var vw1=p.v;if(p.v>4)p.v=Math.max(4,p.v-WALL_DRAG*dt);p.wl=(p.wl||0)+vw1-p.v;p.scrape-=dt;}   // v11a：擦牆後 0.12 秒內持續摩擦減速（貼著牆磨＝一直減速）
   p.slip+=((st*.1)*(1-db)+p.dir*(.25+.45*p.da)*db-p.slip)*Math.min(1,dt*7);
+  var sfit=slipFit(p.d,p.a,p.slip,c.type);p.rub=0;if(sfit!==p.slip){p.slip=sfit;p.rub=1;if(p.v>4)p.v=Math.max(4,p.v-RUB_DRAG*dt);}   // v13.3 車尾碰護欄：推正＋輕微掉速
   // 前輪角度（甩尾時反打，角度越大反打越多）
   p.wa=.44*((1-db)*st+db*clamp(-p.dir*(.3+.5*p.da)+st*.15,-1,1));
   p.ax=(p.v-v0)/dt;p.ay=p.v*(p.v*Tc+clamp((p.a-a0)/dt,-2,2));
@@ -205,7 +220,7 @@ function render(dt,time){
     interp(alphaT);var P=IP,Q=IR;
     wpos(P.s,P.d,o1);var sl=-Math.atan(slopeAt(P.s)),yaw=o1.th+P.a+P.slip;
     place(pCar,o1,yaw,sl,0);carPose(pCar,P,P.dist,P.wa);pCar.visible=true;var pu=pCar.userData,brk=(key.b||pl.fin||pl.brk>0);pu.bl+=((brk?1:0)-pu.bl)*(1-Math.exp(-dt*14));var bl=pu.bl;pu.tail.color.setRGB(pu.tk+(7-pu.tk)*bl,pu.tk*.02+(.6-pu.tk*.02)*bl,pu.tk*.018+(.45-pu.tk*.018)*bl);pu.tg.forEach(function(t){t.scale.setScalar(.34+.46*bl);});
-    wpos(Q.s,Q.d,o2);place(rCar,o2,o2.th+(MPA?Q.a:clamp(Q.dv*.03,-.3,.3))+Q.slip,-Math.atan(slopeAt(Q.s)),0);carPose(rCar,Q,Q.dist,MPA?Q.wa:rivWA(Q));rCar.visible=true;if(MPA)mpRenderFx();
+    wpos(Q.s,Q.d,o2);var ra=MPA?Q.a:clamp(Q.dv*.03,-.3,.3);place(rCar,o2,o2.th+ra+slipFit(Q.d,ra,Q.slip,rv.c&&rv.c.type),-Math.atan(slopeAt(Q.s)),0);carPose(rCar,Q,Q.dist,MPA?Q.wa:rivWA(Q));rCar.visible=true;if(MPA)mpRenderFx();
     // 相機：彈簧臂（相對車子的位移做指數平滑，跟幀率無關）
     var kf=function(k){return 1-Math.exp(-k*dt);};
     var ty=o1.th+P.a*.55+P.slip*.3;if(!camInit)camYaw=ty;camYaw+=(ty-camYaw)*kf(5);
@@ -219,14 +234,14 @@ function render(dt,time){
     var hx=Math.cos(yaw),hz=Math.sin(yaw);spot.position.set(o1.x+hx*1.5,o1.y+1.3,o1.z+hz*1.5);spotT.position.set(o1.x+hx*30,o1.y-3,o1.z+hz*30);
     smokeT-=dt;if((P.db>.35||pl.boost>0)&&smokeT<=0&&state==='race'){smokeT=.04/Math.max(.35,pl.boost>0?1:P.db);puff(o1.x-hx*1.6+(Math.random()-.5),o1.y+.3,o1.z-hz*1.6+(Math.random()-.5),pl.boost>0?0x6fd3ff:0xdddddd);}
     rivFx(rv,o2,dt,state==='race');
-    sparkT-=dt;if(pl.scrape>0&&pl.v>4&&sparkT<=0&&state==='race'){sparkT=.03;var ws=pl.d>0?1:-1,fx=o1.x+hx*(.6+Math.random()*1.2)-hz*ws*.95,fz=o1.z+hz*(.6+Math.random()*1.2)+hx*ws*.95;
+    sparkT-=dt;if((pl.scrape>0||pl.rub)&&pl.v>4&&sparkT<=0&&state==='race'){sparkT=.03;var ws=pl.d>0?1:-1,fo=pl.scrape>0?.6+Math.random()*1.2:-(TYPES[pl.c.type|0].Ln/2-.3),fx=o1.x+hx*fo-hz*ws*.95,fz=o1.z+hz*fo+hx*ws*.95;
       spark(fx,o1.y+.35+Math.random()*.3,fz,Math.random()<.5?0xffb030:0xffe060,-hx*pl.v*.35,-hz*pl.v*.35);}
     // HUD
     hudFrame(dt);
     pcx=o1.x;pcz=o1.z;pth=o1.th;rvx=o2.x;rvz=o2.z;updTurn(pl.s,pl.v);
     if(AC&&state==='race'){var G=[13,23,33,43,70],g=0;while(pl.v>G[g])g++;var lo=g?G[g-1]:0,fr=(pl.v-lo)/(G[g]-lo),f=62+g*9+fr*95;
       eng1.frequency.setTargetAtTime(f,AC.currentTime,.05);eng2.frequency.setTargetAtTime(f*.5,AC.currentTime,.05);engF.frequency.setTargetAtTime(500+fr*1400,AC.currentTime,.05);engG.gain.setTargetAtTime(.1,AC.currentTime,.1);
-      SND.update(dt,{v:pl.v,drift:pl.drift,da:pl.da,dir:pl.dir,cornering:Math.abs(pl.a)>.25&&pl.v>15,scrape:pl.scrape>0});}
+      SND.update(dt,{v:pl.v,drift:pl.drift,da:pl.da,dir:pl.dir,cornering:Math.abs(pl.a)>.25&&pl.v>15,scrape:pl.scrape>0||!!pl.rub});}
     else if(AC&&state==='done'){engG.gain.setTargetAtTime(0,AC.currentTime,.3);SND.update(dt,{v:0});}
     followSun(o1.x+Math.cos(o1.th)*25,o1.y,o1.z+Math.sin(o1.th)*25);setFade(0);if(cam.view&&cam.view.enabled){cam.clearViewOffset();aOff=0;}
   }else{renderAttract(dt);}
