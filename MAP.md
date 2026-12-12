@@ -29,6 +29,7 @@
 | `05-scenery-yd.js` | `sceneryYD`（仰德全線、建築外牆、地標）＋**切換賽道 `useTrack`**（最後 10 行） |
 | `05b-scenery-bl.js` | `sceneryBL`（v12b 第三章巴拉卡公路暫用景物：由 sceneryYD 精簡，保留路面／護欄／地形／樹林／路燈／導標，拿掉房屋與地標；完整景觀之後再做） |
 | `06-cars.js` | 車子程序模型 `TYPES`、`buildCarGeo`、輪子、`makeCar`、車燈 `carGlow`、`carPose` |
+| `06b-lux.js` | v14r3 高級車 6～9 號：`LUX[ti].S` 斷面表（欄位 `LXK`）→ `buildLux` 多斷面曲面（loft）車身＋窗＋輪拱；`lxRecess` 嵌入式燈組／凹槽（規格寫在 `LUX_EL[ti]`，同軸一次挖洞 `cut`）；`luxCommon` 後視鏡／門縫／前下巴 |
 | `07-garage.js` | 3D 車庫選車 |
 | `08-music.js` | `SND` 模組：Eurobeat 即時合成、動態 4 層、甩尾聲（旋律每小節剛好 16 格！） |
 | `09-sound-input.js` | `audioInit`、`musFor`、音量、按鍵 `key`／`KM`、觸控判斷 |
@@ -44,6 +45,7 @@
 ## 測試工具（`tools/`，都只印結論）
 - `bash tools/setup.sh`：一次裝好 three／peerjs／mqtt（npm）＋確認 Playwright
 - `node tools/race.js [--stages 0,1,2,3,4,5,6,7,8] [--car 0] [--diff 0] [--mode auto|manual]`：機器人跑關，印贏輸與差秒（亂數固定，可重現）
+- `node tools/perf-cars.js`：列 0、5、6～9 號車面數／mesh 數／建模 ms（`Q=high,mid,low node tools/perf-cars.js` 可選畫質）
 - `node tools/drift.js [--car 5] [--assist off|weak|strong] [--file x.html]`：v13.3 甩尾過彎測試。每條賽道最急 4 個彎，外側車道 72／90 km/h 進彎、往內打／放開兩種，印往外偏多少、車身穿入護欄（含甩尾角造成的部分）、中心貼牆秒數、出彎速度。v13.3 基準：48 種全部 往外0m、穿入0m
 - `node tools/scan.js [--track yj|yd|both]`：路面淨空掃描（約 4 分鐘，Bash timeout 開 600000）
 - `node tools/shot.js --track yj --s 1349,1470 [--d -3] [--yaw 0.3] [--night] [--w 890 --h 268]`：截圖，印出 JPG 路徑

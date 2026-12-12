@@ -1,7 +1,7 @@
 // 車子面數／建模時間：node tools/perf-cars.js（mid、low 兩種畫質，列 0、5、6～9 號車）
 const { open } = require('./lib');
 (async () => {
-  for (const q of ['mid','low']) {
+  for (const q of (process.env.Q||'mid,low').split(',')) {
   const { browser, page } = await open({ quality: q });
   const r = await page.evaluate(() => {
     const out = [];
