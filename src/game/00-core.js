@@ -40,7 +40,7 @@ var CARS=[
  {name:'RD28',sub:'電動超跑',desc:'三馬達電動四驅，主動尾翼；起步與出彎噴出白氣',stat:'極速★★★★★ 加速★★★★★ 過彎★★★★★',type:9,color:0xe4e6e8,trim:0x101214,vmax:57.5,acc:13.8,grip:17.3,lock:'困難模式 9 關全破解鎖'}
 ];
 // v14：新車解鎖條件（破第一／二／三章＝贏了關卡 2／5／8；RD28＝困難模式 9 關全破）。UNLOCK_ALL 是測試開關
-var UNLOCK_ALL=false;try{if(/unlockall/.test(location.hash))UNLOCK_ALL=true;}catch(e){}   // 試作測試：網址加 #unlockall 就全部解鎖（不存檔）
+var UNLOCK_ALL=false;   // 測試用：__game.unlockAll(true)（正式版拿掉網址 #unlockall）
 function carUnlocked(i){var b=save.best||{},h=save.bestH||{};
   if(UNLOCK_ALL||i<6)return true;
   if(i===6)return !!b[2];if(i===7)return !!b[5];if(i===8)return !!b[8];

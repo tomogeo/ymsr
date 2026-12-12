@@ -476,7 +476,7 @@ function release() {
 function build(c) {
   if (!AC || !sfxG || X.eng || X.building || X.fails > 2) return;
   var sc = SC[c.name]; if (!sc || volK() === 0) return;
-  var gen = ++X.gen; X.building = true;
+  var gen = ++X.gen; X.building = true; X.bName = c.name;
   function go() {
     if (gen !== X.gen || !AC) return; X.building = false;
     try {
@@ -494,7 +494,8 @@ function applyState(eng, o, t) {
   if (o.shift) eng.shift(t);
 }
 var ENG = {
-  start: function (car) { clearTimeout(X.rel); X.rel = 0; if (X.eng && car && X.name !== car.name) release(); X.fails = 0; if (car) build(car); },
+  start: function (car) { clearTimeout(X.rel); X.rel = 0; if (X.eng && car && X.name !== car.name) release(); if (X.building && car && X.bName !== car.name) { X.gen++; X.building = false; }   // 還在建立別台車的聲音：取消舊的，改建這台
+    X.fails = 0; if (car) build(car); },
   /* 結束／暫停／回主選單：淡出靜音；1.2 秒內沒恢復就釋放節點（恢復時 frame 會重建） */
   stop: function () {
     if (X.out && AC) { try { X.out.gain.cancelScheduledValues(AC.currentTime); X.out.gain.setTargetAtTime(0, AC.currentTime, 0.05); } catch (e) { } }
