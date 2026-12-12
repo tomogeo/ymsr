@@ -192,7 +192,7 @@ function buildCarGeo(ti,lvl){
   if(ti>=6)return buildLux(ti,lvl);   // v14r3：高級車改用多斷面曲面（06b-lux.js）
   var low=lvl===0,md=lvl>=1,hi=lvl===2;   // v8：0＝低（同 v7.1）1＝中 2＝高
   var T=TYPES[ti],Ln=T.Ln,W=T.W,R=T.R,cl=T.cl,i;
-  var P={body:[],roof:[],black:[],glass:[],trim:[],head:[],tail:[],tire:[],rim:[],cal:[],chrome:[],lens:[],red:[],mesh:[],ti:[]},nw=ti>=6;   // nw＝v14 高級車（有自己的燈組與細節）
+  var P={body:[],roof:[],black:[],glass:[],trim:[],head:[],beam:[],tail:[],tire:[],rim:[],cal:[],chrome:[],lens:[],red:[],mesh:[],ti:[]},nw=ti>=6;   // nw＝v14 高級車（有自己的燈組與細節）
   var ER=new THREE.Euler(),M4=new THREE.Matrix4();
   function add(k,geo,x,y,z,rx,ry,rz){ER.set(rx||0,ry||0,rz||0);M4.makeRotationFromEuler(ER);M4.setPosition(x,y,z);P[k].push([geo,M4.clone()]);}
   function bx(k,w,h,d,x,y,z,rz,ry){add(k,new THREE.BoxGeometry(w,h,d),x,y,z,0,ry||0,rz||0);}
@@ -375,12 +375,13 @@ function buildCarGeo(ti,lvl){
   var LO={hous:.002,refl:.0048,red:.0045,ring:.0058,pdark:.0064,core:.0072,led:.0082,lens:.0118};
   function lampUnit(O,rear,fill,items,glow){var SO=O.strip?O:null;
     function lay(key,gr,off){if(SO)plateStrip(key,SO.strip,SO.w+gr*2,off,rear);else plate(key,pS(gr?grow(O,gr):O),off,rear,key==='lens'?(hi?.04:.055):0);}
-    if(low){lay(rear?'tail':'head',0,.004);}
-    else{lay('black',.006,LO.hous);lay(fill,0,fill==='red'?LO.red:LO.hous+.0008);
+    if(low){if(rear)lay('tail',0,.004);else{lay('black',0,.004);   // v14：低畫質前燈＝深色燈殼＋LED 線（白天）＋投射燈（夜晚才亮），不再整片白
+      items.forEach(function(it){if(it[0]==='led')plateStrip('head',it[1],it[2],.006,false);else if(it[0]==='proj')plate('beam',pS(circ(it[1],it[2],it[3]*.5,8)),.006,false);});}}
+    else{lay('black',.003,LO.hous);lay(fill,0,fill==='red'?LO.red:LO.hous+.0008);
       items.forEach(function(it){var t=it[0];
         if(t==='led')plateStrip(rear?'tail':'head',it[1],it[2],LO.led,rear);
         else if(t==='poly')plate(it[1],pS(it[2]),it[3]||LO.refl,rear);
-        else if(t==='proj'){var z=it[1],y=it[2],r=it[3];plate('chrome',ringS(z,y,r*.62,r),LO.ring,rear);plate('black',pS(circ(z,y,r*.64)),LO.pdark,rear);plate(rear?'tail':'head',pS(circ(z,y,r*.24,hi?10:8)),LO.core,rear);}
+        else if(t==='proj'){var z=it[1],y=it[2],r=it[3];plate('chrome',ringS(z,y,r*.62,r),LO.ring,rear);plate('black',pS(circ(z,y,r*.64)),LO.pdark,rear);plate(rear?'tail':'beam',pS(circ(z,y,r*.24,hi?10:8)),LO.core,rear);}
         else if(t==='bowl')plate('chrome',pS(circ(it[1],it[2],it[3])),LO.refl,rear);
         else if(t==='ring')plate(it[1],ringS(it[2],it[3],it[4],it[5],it[7]),it[6]||LO.ring,rear);});
       lay('lens',.007,LO.lens);}
@@ -537,7 +538,7 @@ function buildCarGeo(ti,lvl){
     if(ti===3||ti===0)both(function(s){var yv=cl+(ti===0?.2:.3),fv=fxs(yv);bx('black',.03,.11,.15,fv-.006,yv,s*(halfW(fv,yv)-.15));bx('black',.012,.008,.13,fv+.01,yv,s*(halfW(fv,yv)-.15));});
     // 霧燈：黑框＋鍍鉻反射杯＋小燈泡
     if(ti!==1&&ti!==5&&!nw)both(function(s){var yf=cl+.12,ff=Math.max(fxs(yf),fxl+.013),zf=fwb-.2;
-      add('black',cyl(.06,.066,.03,hi?14:10),ff,yf,s*zf);add('chrome',cyl(.045,.045,.012,hi?14:10),ff+.012,yf,s*zf);add('head',cyl(.018,.018,.01,8),ff+.018,yf,s*zf);
+      add('black',cyl(.06,.066,.03,hi?14:10),ff,yf,s*zf);add('chrome',cyl(.045,.045,.012,hi?14:10),ff+.012,yf,s*zf);add('beam',cyl(.018,.018,.01,8),ff+.018,yf,s*zf);
       add('lens',cyl(.05,.05,.016,hi?14:10),ff+.016,yf,s*zf);});
     // 後擴散器＋導流鰭
     if(!nw){bx('black',.14,.03,(rwb-BT)*2-.14,rxl+.0,cl+.025,0);
