@@ -7454,7 +7454,7 @@ function drawRadar(px,pz,th,pi,rx,rz,pa){
   var g=rg,S=RS,R=S/2,O=radOuter(),C=O/2,k=HUD.tch,full=save.rmode==='full',i,x,y,dx,dz;
   // 依車速自動縮放：60 km/h 以下 200 m、140 km/h 以上 400 m，平滑變化
   var kmh=Math.max(0,pl.v)*3.6,tg=200+clamp((kmh-60)/80,0,1)*200;HUD.rng=HUD.rng?HUD.rng+(tg-HUD.rng)*.04:tg;
-  var rng=HUD.rng,sc=(R-4)/rng,co=Math.cos(th),si=Math.sin(th),w=Math.ceil(rng/DS)+4,i0=Math.max(0,pi-w),i1=Math.min(N-1,pi+w);
+  var rng=HUD.rng,sc=(R-4)/rng,co=Math.cos(th),si=Math.sin(th),i0=0,i1=N-1,st=2;   // v13d：整條路線都畫（不再只畫車子前後一段），所以路不會「長出來」
   g.clearRect(0,0,O,O);g.drawImage(HUD.radBg,0,0,O,O);
   g.save();g.beginPath();g.arc(C,C,R-2,0,6.2832);g.clip();
   if(full){if(HUD.mapKey!==CT.id+'_'+S+'_'+HUD.dpr)fullStatic();
@@ -7464,13 +7464,17 @@ function drawRadar(px,pz,th,pi,rx,rz,pa){
   else{
     g.strokeStyle='rgba(255,255,255,.12)';g.lineWidth=1;g.beginPath();g.arc(C,C,R*.5,0,6.2832);g.stroke();g.beginPath();g.moveTo(C,C-R);g.lineTo(C,C+R);g.moveTo(C-R,C);g.lineTo(C+R,C);g.stroke();
     g.lineJoin='round';g.lineCap='round';g.beginPath();
-    for(i=i0;i<=i1;i++){dx=PX[i]-px;dz=PZ[i]-pz;x=C+(-dx*si+dz*co)*sc;y=C-(dx*co+dz*si)*sc;if(i===i0)g.moveTo(x,y);else g.lineTo(x,y);}
+    var lim=(rng*1.25+30)*(rng*1.25+30),pen2=false;   // 只畫圓框附近（用直線距離篩，不是用里程，所以不會「長出來」）
+    for(i=i0;i<=i1;i+=st){dx=PX[i]-px;dz=PZ[i]-pz;if(dx*dx+dz*dz>lim){pen2=false;continue;}x=C+(-dx*si+dz*co)*sc;y=C-(dx*co+dz*si)*sc;if(pen2)g.lineTo(x,y);else{g.moveTo(x,y);pen2=true;}}
     g.strokeStyle='rgba(0,0,0,.35)';g.lineWidth=S*.095;g.stroke();
     g.strokeStyle='rgba(255,255,255,.25)';g.lineWidth=S*.075;g.stroke();
     g.strokeStyle='rgba(235,240,248,.95)';g.lineWidth=S*.03;g.stroke();
     g.strokeStyle='#ff9524';g.lineWidth=S*.035;g.beginPath();var pen=false;
-    for(i=Math.max(i0,pi);i<=i1;i++){if(HARD[i]){dx=PX[i]-px;dz=PZ[i]-pz;x=C+(-dx*si+dz*co)*sc;y=C-(dx*co+dz*si)*sc;if(pen)g.lineTo(x,y);else{g.moveTo(x,y);pen=true;}}else pen=false;}
+    for(i=i0;i<=i1;i++){dx=PX[i]-px;dz=PZ[i]-pz;if(HARD[i]&&dx*dx+dz*dz<=lim){x=C+(-dx*si+dz*co)*sc;y=C-(dx*co+dz*si)*sc;if(pen)g.lineTo(x,y);else{g.moveTo(x,y);pen=true;}}else pen=false;}
     g.stroke();
+    var lfs=k?8:11;marks.forEach(function(m){if(m.np)return;var j=clamp(Math.round(m.s/DS),0,N-1),ex=PX[j]-px,ez=PZ[j]-pz,mx=C+(-ex*si+ez*co)*sc,my=C-(ex*co+ez*si)*sc;
+      if(Math.hypot(mx-C,my-C)>R+40)return;g.beginPath();g.arc(mx,my,k?2.4:3.2,0,6.2832);g.fillStyle='#fff';g.fill();g.lineWidth=1;g.strokeStyle='#000';g.stroke();
+      g.font='800 '+lfs+'px '+HFONT;var tw=g.measureText(m.name).width,rt=mx>C;hTxt(g,m.name,mx+(rt?-1:1)*(k?4:6),my+lfs*.35,lfs,'#fff',rt?'right':'left',800);});
     dx=rx-px;dz=rz-pz;x=(-dx*si+dz*co)*sc;y=-(dx*co+dz*si)*sc;var dd=Math.sqrt(x*x+y*y);
     if(dd<R-7){g.beginPath();g.arc(C+x,C+y,S*.035,0,6.2832);g.fillStyle='#ff3b30';g.fill();g.lineWidth=1.5;g.strokeStyle='#000';g.stroke();
       var lt=Math.round(Math.abs(pl.s-rv.s))+'m',fs=k?9:11,rt=x>R*.3;hTxt(g,lt,C+x+(rt?-1:1)*S*.05,C+y+4,fs,'#ff8a80',rt?'right':'left',900);}
