@@ -22,8 +22,9 @@ delete save.trail;   // v12：尾燈光痕已移除，清掉舊存檔欄位
 function persist(){try{localStorage.setItem('ymsRace',JSON.stringify(save));}catch(e){}}
 // v9：舊存檔（v8 以前只有三關）→ 打贏過第三關就直接解鎖第二章；進度不會掉
 if(!(save.ver>=9)){if(!save.best||typeof save.best!=='object')save.best={};if(save.best[2]||save.best['2'])save.unlocked=Math.max(save.unlocked|0,4);save.ver=9;try{if(localStorage.getItem('ymsRace'))persist();}catch(e){}}
-save.unlocked=Math.max(1,Math.min(9,save.unlocked|0||1));   // v12b：第三章 巴拉卡公路（關卡 6–8）；舊存檔 unlocked≤6 不用改，打贏仰德第三關後自動解鎖第 7 關
-function unl(){return UNLOCK_ALL?9:save.unlocked;}   // v14.2d：試作版（UNLOCK_ALL）全部關卡都能選，但不寫進存檔
+save.unlocked=Math.max(1,Math.min(12,save.unlocked|0||1));   // v12b：第三章 巴拉卡公路（關卡 6–8）；v15：第四章陽投公路（9–11），上限＝關卡總數 NST（12；STAGES 在後面才定義，這裡先寫死 12）；舊存檔 unlocked≤6 不用改，打贏仰德第三關後自動解鎖第 7 關
+for(var mi=0;mi<12;mi++)if(save.best&&save.best[mi])save.unlocked=Math.max(save.unlocked,Math.min(12,mi+2));   // v15：舊存檔已打贏關卡 8（unlocked 停在 9）→ 補成 10，第四章直接解鎖
+function unl(){return UNLOCK_ALL?NST:save.unlocked;}   // v14.2d：試作版（UNLOCK_ALL）全部關卡都能選，但不寫進存檔
 
 /* ---------- 資料 ---------- */
 // v9：車庫 6 台（後三台＝原本的對手車型，開放給玩家開）
@@ -45,12 +46,12 @@ var UNLOCK_ALL=false;   // 測試用：__game.unlockAll(true)（正式版拿掉�
 function carUnlocked(i){var b=save.best||{},h=save.bestH||{};
   if(UNLOCK_ALL||i<6)return true;
   if(i===6)return !!b[2];if(i===7)return !!b[5];if(i===8)return !!b[8];
-  if(i===9){for(var k=0;k<9;k++)if(!h[k])return false;return true;}
+  if(i===9){for(var k=0;k<9;k++)if(!h[k])return false;return true;}   // v15：RD28＝困難「前 9 關（關卡 0–8，前三章）」全破，不隨 NST 變 12 而改（第四章不算）
   return true;}
 // 車庫／選單的性能條（0～100）：極速 45～62.5、加速 9.5～15、過彎 13.5～18.2
 function statPct(c){var mp=function(v,a,b){return Math.max(8,Math.min(100,Math.round(25+(v-a)/(b-a)*75)));};return [mp(c.vmax,45,62.5),mp(c.acc,9.5,15),mp(c.grip,13.5,18.2)];}
 // v9：關卡（對手強度只看關卡；對手的車每關從已解鎖的車隨機抽，不會跟玩家同一台）
-// 0～2＝第一章 陽金公路（數值同 v8）；3～5＝第二章 仰德大道；6～8＝第三章 巴拉卡公路（v12b）
+// 0～2＝第一章 陽金公路（數值同 v8）；3～5＝第二章 仰德大道；6～8＝第三章 巴拉卡公路（v12b）；9～11＝第四章 陽投公路（v15）
 var STAGES=[
  {tr:'yj',ch:0,name:'第一關　小油坑新手',desc:'彎道很保守',vmax:40,acc:8,grip:9.5},
  {tr:'yj',ch:0,name:'第二關　馬槽橋常客',desc:'直線很兇',vmax:46,acc:10,grip:11.5},
@@ -60,10 +61,13 @@ var STAGES=[
  {tr:'yd',ch:1,name:'第三關　仰德之王',desc:'整條路閉著眼都會開',vmax:49.5,acc:10.8,grip:12.2},
  {tr:'bl',ch:2,name:'第一關　鞍部霧中人',desc:'白霧裡也敢全油門',vmax:46.5,acc:10.3,grip:11.3},
  {tr:'bl',ch:2,name:'第二關　十八彎夜鷹',desc:'髮夾彎一個接一個',vmax:49,acc:10.7,grip:11.9},
- {tr:'bl',ch:2,name:'第三關　巴拉卡之神',desc:'下山路每個彎都背得出來',vmax:51,acc:11,grip:12.45}
+ {tr:'bl',ch:2,name:'第三關　巴拉卡之神',desc:'下山路每個彎都背得出來',vmax:51,acc:11,grip:12.45},
+ {tr:'yt',ch:3,name:'第一關　竹子湖的幽靈',desc:'濃霧裡只看得到他的尾燈',vmax:47.5,acc:10.5,grip:11.6},
+ {tr:'yt',ch:3,name:'第二關　硫磺谷白煙',desc:'白煙一飄就消失在彎道裡',vmax:50,acc:10.9,grip:12.15},
+ {tr:'yt',ch:3,name:'第三關　北投湯之王',desc:'每天泡完湯才下山',vmax:52,acc:11.2,grip:12.7}
 ];
 var RIVALS=STAGES,NST=STAGES.length;
-var TRACKN={yj:'陽金公路',yd:'仰德大道',bl:'巴拉卡公路'},ROUTE={yj:'小油坑 → 金山',yd:'陽明山 → 士林',bl:'陽金路口 → 北新莊'},CHN=['第一章','第二章','第三章'],CHT=['yj','yd','bl'];
+var TRACKN={yj:'陽金公路',yd:'仰德大道',bl:'巴拉卡公路',yt:'陽投公路'},ROUTE={yj:'小油坑 → 金山',yd:'陽明山 → 士林',bl:'陽金路口 → 北新莊',yt:'竹子湖 → 新北投'},CHN=['第一章','第二章','第三章','第四章'],CHT=['yj','yd','bl','yt'];
 var rivPick=[];
 function randCar(not1,not2){var a=[];for(var k=0;k<CARS.length;k++)if(k!==not1&&k!==not2&&carUnlocked(k))a.push(k);return a[Math.floor(Math.random()*a.length)];}
 function rivUsed(i){var b=i-i%3,u=[selCar];for(var j=b;j<b+3;j++)if(j!==i&&rivPick[j]!==undefined)u.push(rivPick[j]);return u;}
@@ -71,7 +75,7 @@ function randCarX(ex,prev){var a=[],k;for(k=0;k<CARS.length;k++)if(ex.indexOf(k)
 function rivCar(i){var r=rivPick[i],u=rivUsed(i);if(r===undefined||u.indexOf(r)>=0){r=randCarX(u,r);rivPick[i]=r;}return r;}
 function rerollRival(i){rivPick[i]=randCarX(rivUsed(i),rivPick[i]);}
 // v11a：對手強度＝關卡數值×難度倍率（grip＝彎道速度上限、vmax＝極速、acc＝加速）；一般模式也比 v10c.1 快一點
-var RIVK={0:{g:[1.06,1.05,1.035,1.05,1.04,1.03,1.035,1.03,1.03],v:[1,1,1,1,1,1,1,1,1],a:[1,1,1,1,1,1,1,1,1]},1:{g:[1.12,1.10,1.085,1.12,1.11,1.10,1.105,1.10,1.095],v:[1.02,1.02,1.02,1.03,1.03,1.03,1.03,1.03,1.03],a:[1.04,1.04,1.04,1.04,1.04,1.04,1.04,1.04,1.04]}};
+var RIVK={0:{g:[1.06,1.05,1.035,1.05,1.04,1.03,1.035,1.03,1.03,1.03,1.03,1.025],v:[1,1,1,1,1,1,1,1,1,1,1,1],a:[1,1,1,1,1,1,1,1,1,1,1,1]},1:{g:[1.12,1.10,1.085,1.12,1.11,1.10,1.105,1.10,1.095,1.095,1.09,1.09],v:[1.02,1.02,1.02,1.03,1.03,1.03,1.03,1.03,1.03,1.03,1.03,1.03],a:[1.04,1.04,1.04,1.04,1.04,1.04,1.04,1.04,1.04,1.04,1.04,1.04]}};   // v15：第 9–11 個值＝第四章
 // v11a：對手甩尾（每關：甩尾機率、最大車尾角度 rad）
 var RUBB=[[2000,.07],[1800,.09]];
 var RDRIFT={p:[.4,.7,.95],ang:[.26,.38,.5]};

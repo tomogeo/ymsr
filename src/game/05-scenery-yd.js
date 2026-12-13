@@ -595,8 +595,8 @@ function* sceneryYD(G){   // v13.3：generator（見 sceneryBL）
 /* ---------- v9：切換賽道（場景群組各建一次，之後只切換顯示） ---------- */
 var BUILDMS={},SCN={},curScn=null,steam=[],cx=0,cz=0,minY=0,ENDX=1,ENDZ=0,HARD=null,skyReady=false;
 // v13.3：蓋賽道改成 generator：讀取畫面一段一段做（ensureTrack 每幀做 ~14 ms），測試和連線用 useTrack 一次做完
-function* trackGen(id){var t=TRS[id];if(!t){yield 0;if(id==='bl'){var gb=mkBLg(),rb;while(!(rb=gb.next()).done)yield .1*rb.value;t=TRS.bl=rb.value;}else t=getTrack(id);yield .1;}if(CT===t&&curScn&&SCN[id])return false;setTrackData(t);
-  if(!SCN[id]){var G=new THREE.Group();G.name='track_'+id;G.visible=false;scene.add(G);var tb0=performance.now(),g2=(id==='bl'?sceneryBL(G):id==='yd'?sceneryYD(G):sceneryYJ(G)),r;
+function* trackGen(id){var t=TRS[id];if(!t){yield 0;if(id==='bl'||id==='yt'){var gb=id==='yt'?mkYTg():mkBLg(),rb;while(!(rb=gb.next()).done)yield .1*rb.value;t=TRS[id]=rb.value;}else t=getTrack(id);yield .1;}if(CT===t&&curScn&&SCN[id])return false;setTrackData(t);
+  if(!SCN[id]){var G=new THREE.Group();G.name='track_'+id;G.visible=false;scene.add(G);var tb0=performance.now(),g2=(id==='yt'?sceneryYT(G):id==='bl'?sceneryBL(G):id==='yd'?sceneryYD(G):sceneryYJ(G)),r;
     while(!(r=g2.next()).done)yield r.value;var S=r.value;S.G=G;BUILDMS[id]=Math.round(performance.now()-tb0);
     var H=new Uint8Array(N);for(var hi=0;hi<N;hi++){var hj=Math.min(N-1,hi+6);H[hi]=(hj>hi&&Math.abs(TH[hj]-TH[hi])/((hj-hi)*DS)>0.0095)?1:0;}S.HARD=H;SCN[id]=S;if(S.quality)S.quality(save.quality);}
   for(var k in SCN)SCN[k].G.visible=(k===id);

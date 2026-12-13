@@ -47,7 +47,7 @@ const { open, args, sleep } = require('./lib');
   await act('連按換車7→8', () => { __game.gset(7); setTimeout(() => __game.gset(8), 100); setTimeout(() => __game.gset(7), 200); }, () => document.getElementById('ld').classList.contains('hide'), () => 'final=' + (document.getElementById('gCode').textContent) + ' want7=' + __game.CARS[7].name + ' 8=' + __game.CARS[8].name);
   await page.evaluate(() => { document.getElementById('gBack').click(); }); await sleep(800);
   // 切章節（先解鎖 9 再 reload 以外的做法：存檔 unlocked 已由 unlockAll？用 localStorage + reload）
-  await page.addInitScript(() => { try { const s = JSON.parse(localStorage.getItem('ymsRace') || '{}'); s.unlocked = 9; s.tutSeen = true; localStorage.setItem('ymsRace', JSON.stringify(s)); } catch (e) { } });   // reload 前舊頁會把存檔寫回去，所以用 init script 設
+  await page.addInitScript(() => { try { const s = JSON.parse(localStorage.getItem('ymsRace') || '{}'); s.unlocked = 12; s.tutSeen = true; localStorage.setItem('ymsRace', JSON.stringify(s)); } catch (e) { } });   // reload 前舊頁會把存檔寫回去，所以用 init script 設
   await page.reload(); await page.waitForFunction(() => window.__game && window.__game.skipTitle, null, { timeout: 120000 });
   await page.evaluate(() => {
     __game.skipTitle(); window.__mon = []; let last = '';
@@ -58,6 +58,7 @@ const { open, args, sleep } = require('./lib');
   await sleep(1200);
   await act('切章節→仰德(第一次進賽道)', () => { __game.setCh(1); }, () => document.getElementById('ld').classList.contains('hide') && __game.state === 'menu', () => 'curCh/track ok');
   await act('切章節→巴拉卡', () => { __game.setCh(2); }, () => document.getElementById('ld').classList.contains('hide') && __game.state === 'menu');
+  await act('切章節→陽投(第四章)', () => { __game.setCh(3); }, () => document.getElementById('ld').classList.contains('hide') && __game.state === 'menu');
   await act('切回陽金(建過)', () => { __game.setCh(0); }, () => document.getElementById('ld').classList.contains('hide'));
   // 賽道沒蓋過 → 開始比賽（接續讀取：賽道＋車，只閃一次）
   await page.evaluate(() => { __game.setCh(1); }); await sleep(500);

@@ -5,9 +5,9 @@ const DIM = [[3.9,1.74],[4.6,1.86],[4.6,1.86],[4.4,1.8],[4.6,1.86],[4.7,1.86],[4
 (async () => {
   const a = args({ car: 5, assist: 'off' });
   const { browser, page, errors } = await open({ quality: 'low', file: a.file });
-  for (const tr of ['yj', 'yd', 'bl']) {
+  for (const tr of ['yj', 'yd', 'bl', 'yt']) {
     const out = await page.evaluate(o => {
-      const g = __game; g.setCar(o.car); g.assist(o.assist); g.setAuto(true); g.setRival(o.tr === 'yj' ? 0 : o.tr === 'yd' ? 3 : 6); g.start();
+      const g = __game; g.setCar(o.car); g.assist(o.assist); g.setAuto(true); g.setRival(o.tr === 'yj' ? 0 : o.tr === 'yd' ? 3 : o.tr === 'bl' ? 6 : 9); g.start();
       for (let i = 0; i < 120 * 5; i++) g.step(1);
       const T = g.T, N = g.N, DS = g.DS, picks = [];
       const idx = []; for (let i = 60; i < N - 60; i++) idx.push(i); idx.sort((x, y) => Math.abs(T[y]) - Math.abs(T[x]));

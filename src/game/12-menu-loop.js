@@ -48,7 +48,7 @@ function ensureTrack(id,cb,hold){if(SCN[id]){cb();return;}if(LD.busy&&!hold)retu
           if(hold){ldSet(.6);cb();return;}
           ldEnd(function(){cb();if(LD.again){LD.again=false;syncTrack();}});});});};});}
 function chTabs(){var L2=document.querySelectorAll('[data-ch]');for(var i=0;i<L2.length;i++){var c=+L2[i].dataset.ch;L2[i].classList.toggle('on',c===curCh);L2[i].classList.toggle('lk',!chUnlocked(c));}}
-function setCh(ch,snd){ch=clamp(ch|0,0,2);if(!chUnlocked(ch)){fsMsg('打贏'+TRACKN[CHT[ch-1]]+'三關，就會解鎖'+CHN[ch]+'「'+TRACKN[CHT[ch]]+'」');return;}
+function setCh(ch,snd){ch=clamp(ch|0,0,CHT.length-1);if(!chUnlocked(ch)){fsMsg('打贏'+TRACKN[CHT[ch-1]]+'三關，就會解鎖'+CHN[ch]+'「'+TRACKN[CHT[ch]]+'」');return;}
   if(ch!==curCh&&snd)uiTick();curCh=ch;save.ch=ch;persist();selRiv=nextStage(ch);syncTrack();buildMenu();}
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-ch]');if(b)setCh(+b.dataset.ch,true);});
 function hex(c){return '#'+('00000'+c.toString(16)).slice(-6);}
