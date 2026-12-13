@@ -276,7 +276,7 @@ function mpBegin(goPerf){if(LD.busy){setTimeout(function(){if(!MPA)mpBegin(goPer
         (function wait(){if(ENG.state().building&&performance.now()-w0<2500){setTimeout(wait,50);return;}
           ldEnd(function(){mpBegin0(goPerf);mpPre={};});})();});});};
   if(!SCN[tr])ensureTrack(tr,go,true);else nextPaint(go);}
-function mpBegin0(goPerf){mpHide();show('garage',false);garageHookSet=null;MP.pendingInitial='';MPA=true;MP.goPerf=goPerf;
+function mpBegin0(goPerf){attractHide();mpHide();show('garage',false);garageHookSet=null;MP.pendingInitial='';MPA=true;MP.goPerf=goPerf;
   if(pCar)scene.remove(pCar);if(rCar)scene.remove(rCar);show('title',false);if(A.car)A.car.visible=false;if(A.rcar)A.rcar.visible=false;setFade(0);
   if(useTrack(MP.cfg.tr))attractReset(14);curCh=Math.max(0,CHT.indexOf(MP.cfg.tr));
   var host=MP.role==='host',c=CARS[MP.car],rc=CARS[MP.rCar>=0?MP.rCar:(function(){var k=(MP.car+1)%CARS.length;while(!carUnlocked(k))k=(k+1)%CARS.length;return k;})()];mpMus=MP.cfg.tr==='yd'||MP.cfg.tr==='bl'?5:2;

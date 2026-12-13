@@ -55,8 +55,9 @@ function startRaceNow(){var tr0=STAGES[selRiv].tr,c=CARS[selCar],r=rivalObj(selR
   if(useTrack(tr0))attractReset(14);var nP=makeCar(c),nR=makeCar(r);
   if(!LD.warm[tr0+'_race']){LD.warm[tr0+'_race']=1;warmUp();}
   sndQuiet();ENG.start(c);launch(c,r,nP,nR,oldP,oldR);}
+function attractHide(){if(A.car)A.car.visible=false;if(A.rcar)A.rcar.visible=false;}   // v14.2c：讀取畫面期間選單背景的示範車會被重新顯示，進比賽前一定要再藏起來（不然會停在路中間）
 function launch(c,r,nP,nR,oldP,oldR){
-  pCar=nP;rCar=nR;pCar.visible=true;rCar.visible=true;vp=profile(r.grip,r.vmax);curCh=STAGES[selRiv].ch;raced[selRiv]=1;
+  attractHide();pCar=nP;rCar=nR;pCar.visible=true;rCar.visible=true;vp=profile(r.grip,r.vmax);curCh=STAGES[selRiv].ch;raced[selRiv]=1;
   carGlow(pCar);carGlow(rCar);   // 讀取時藏著的車，補上一次車燈狀態
   // 上一場的車 1.5 秒後釋放（以前只拿掉沒清，越跑越吃記憶體）
   setTimeout(function(){[oldP,oldR].forEach(function(g){if(g&&g!==pCar&&g!==rCar)dropCar(g);});},1500);
