@@ -7,6 +7,7 @@ def ll(lat,lon): return np.array(((lon-LON0)*111320*math.cos(math.radians(25.16)
 d=json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'yt_real_osrm.json')))
 C=np.array(d['routes'][0]['geometry']['coordinates']);R=np.array([ll(la,lo) for lo,la in C])  # 新北投→竹子湖
 s=np.concatenate([[0],np.cumsum(np.hypot(*np.diff(R,axis=0).T))])
+SFARM_=2600
 CUT=5430.0   # 東昇路頂（風尾）里程（OSRM steps：1192+346+422+534+718+2218）；v15 老師選整條照真實（含雷隱橋、猴崁產業道路）
 REAL=R[::-1].copy()  # 竹子湖→新北投
 FWXY=np.array([np.interp(CUT,s,R[:,0]),np.interp(CUT,s,R[:,1])])
@@ -39,7 +40,13 @@ for it in range(int(os.environ.get('XYIT','0'))):
     X,Y=tri(X,3),tri(Y,3);X,Y=resamp(X,Y)
 print('xy smooth iters',os.environ.get('XYIT'))
 h,K=curv(X,Y);hs=h
-RFARM=float(os.environ.get('RFARM','10'));SFARM=2600   # 農路段（竹子湖→雷隱橋）可以比較急
+# v15a.1：OSRM 折線的小抖動會變成整條都在轉彎（智慧油門一直限速在 80 km/h）→ 航向依路段平滑：農路段輕、其他路段重
+HWF=int(os.environ.get('HWF','6'));HWR=int(os.environ.get('HWR','12'))
+hsm=np.empty_like(h);sidx=np.arange(len(h))*2
+hf=tri(h,HWF);hr=tri(h,HWR);wb=np.clip((sidx-(SFARM_-150))/300.,0,1)
+hsm=hf*(1-wb)+hr*wb
+K=np.diff(hsm)/2.0;hs=hsm
+RFARM=float(os.environ.get('RFARM','10'));SFARM=SFARM_   # 農路段（竹子湖→雷隱橋）可以比較急
 Rlim=np.where(np.arange(len(K))*2<SFARM,RFARM,16.0)
 for it2 in range(800):   # 只在超過半徑限制的地方附近做三角窗平滑（窗內總轉角不變）
     over=np.abs(K)>1/Rlim
