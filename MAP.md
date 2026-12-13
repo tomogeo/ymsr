@@ -20,7 +20,7 @@
 | `assets/textures.js` | `V10TEX`＝路面／岩壁等 WebP 貼圖 base64（一行 40 萬字），**不要讀** |
 | `assets/route-yd.js` | `YD`＝仰德大道路線資料（一行 1.1 萬字），由 01-track.js 引入 |
 | `assets/route-bl.js` | `BL`＝巴拉卡公路路線資料（K 曲率、E10 高度、M 地標里程、HP 髮夾彎區間），由 `tools/route-bl/export.py` 產生（參數在 `par.py`，俯視圖 `plan.py`），01-track.js 引入 |
-| `assets/route-yt.js` | `YT`＝陽投公路路線資料（格式同 route-bl.js），由 `tools/route-yt/export.py` 讀 `yt_route.npz` 產生（`yt.py` 產生 K／E／M／HP，`plan_yt.py` 畫俯視圖）。**目前是示意路線，之後換真實道路幾何：整份換掉 route-yt.js 即可，遊戲程式不用改**（地標鍵 start dinghu fengwei shibafen quanyuan sulfur villa finish 要保留，05c 路牌、zoneOf 用到），01-track.js 引入 |
+| `assets/route-yt.js` | `YT`＝陽投公路路線資料（格式同 route-bl.js），由 `tools/route-yt/export.py` 讀 `yt_route.npz` 產生（`yt.py` 產生 K／E／M／HP，`plan_yt.py` 畫俯視圖）。路線資料可整份替換（改 hybrid.py 參數重跑即可）（地標鍵 start leiyin fengwei shibafen sulfur finish 要保留，01-track 地名、zoneOf、05c 路牌用到；產生：`cd tools/route-yt && python3 hybrid.py && python3 export.py`），01-track.js 引入 |
 | `assets/skid-pcm.js` | `SKID_B64`＝甩尾真實錄音 PCM（一行 17 萬字），在 08-music.js 的 SND 裡引入 |
 | `src/game/00-core.js` | IIFE 開頭、存檔 `save`／`persist`、`CARS`、`STAGES`、對手抽車 `rivCar`、對手強度 `RIVK`、`rivalObj`、常數 `DS=2 HALF=5 WALL=4.05` |
 | `01-track.js` | 賽道：`samp`、`mkYJ`（陽金）、`mkYD`（仰德）、`mkBL`（巴拉卡）、`mkYT`（陽投，另有 generator 版 `mkYTg`）、`getTrack`、`setTrackData`、`wpos`、`groundY`、`profile`（對手速度曲線）、`lapTime` |
@@ -59,14 +59,14 @@
 - v14.2 讀取畫面共用工具（12-menu-loop.js）：`ldBegin(標題,進度,文字)`／`ldSet`／`ldEnd(cb)`／`ldFail`；至少 0.4 秒、擋鍵盤（遮罩擋滑鼠）、音樂 `SND.pauseMusic(.3)`／`SND.resumeMusic(1)`（從段落第 0 小節淡入）、引擎聲 `ENG.stop()`。`ensureTrack(id,cb,true)`＝呼叫者已 ldBegin（startRace／mpBegin 接續用）。`node tools/ldtest.js --w 890 --h 268` 測各讀取點
 
 ### 關卡編號（v12b、v15a）
-0–2＝第一章陽金（yj）、3–5＝第二章仰德（yd）、6–8＝第三章巴拉卡公路（bl，路線約 9.2 km、801→111 m、髮夾彎 4＋3 個、最小半徑約 16 m）、**9–11＝第四章陽投公路（yt，竹子湖→新北投，路線約 8.7 km、620→55 m、髮夾彎 10 個、最小半徑約 16 m；目前是示意路線＋暫用景物）**。第 N 章解鎖＝打贏上一章最後一關（`chUnlocked(ch)` 用 `unlocked>=ch*3+1`；第四章＝打贏關卡 8）；音樂：6–8 用〈巴拉卡・霧中〉TRK[6..8]，9–11 暫時借用 6–8（musFor 在 09-sound-input.js，`id-=3`；之後 08-music.js 加 TRK[9..11] 再拿掉）。
+0–2＝第一章陽金（yj）、3–5＝第二章仰德（yd）、6–8＝第三章巴拉卡公路（bl，路線約 9.2 km、801→111 m、髮夾彎 4＋3 個、最小半徑約 16 m）、**9–11＝第四章陽投公路（yt，竹子湖→新北投，真實道路（hybrid.py）約 8.15 km、619→57 m、最小半徑 10 m（0～2600 m 猴崁農路）、2600 m 後 ≥16 m；暫用景物；農路段之後會改路寬 7 m）**。第 N 章解鎖＝打贏上一章最後一關（`chUnlocked(ch)` 用 `unlocked>=ch*3+1`；第四章＝打贏關卡 8）；音樂：6–8 用〈巴拉卡・霧中〉TRK[6..8]，9–11 用〈北投・夜行〉TRK[9..11]（zones [0,2700,6900]；`node tools/music-preview/check.js` 檢查）。
 **寫死的數字（別改）**：`save.unlocked` 上限 12（＝NST，00-core.js 讀檔那行，STAGES 還沒定義所以寫 12）；`unl()` 的 UNLOCK_ALL 回傳 NST；**高級車解鎖不隨關卡數變**——RD28＝困難「前 9 關（關卡 0–8）」全破（00-core.js `carUnlocked`，迴圈寫死 `k<9`，不要改成 NST）、P92／R36／V12S＝破關卡 2／5／8；連線對戰賽道清單用 `CHT`（00-core.js），不用寫死 yj／yd／bl。
 
 ### 基準（v14，2026-12-13 量；v14 改了各車手感 HND 表，舊 v12 基準作廢）
 - race.js（auto、Z33S、一般）：關卡0 +8.86、1 +1.23、2 −0.95、3 +1.58、4 −0.06、5 −0.80、6 +0.89、7 −1.53、8 −3.72 s；困難（--diff 1）Z33S：+5.56 −0.49 −2.49 −0.62 −2.13 −5.18 −1.99 −5.23 −8.90
 - （舊 v12 基準：+8.88 +1.24 −0.95 +1.71 −0.04 −0.66 +0.89 −1.51 −3.70）
 - drift.js：10 台（--car 0～9）各 48 種全部 往外0m 穿入0m（6–8＝第三章巴拉卡）；v15a 起另外跑 yt（第 49–60 種，`--car 0` 實測 0m）。race.js 預設跑 0–8 九關、--file 可測別的檔（2026-12-12 修好）；印出的對手車名跟著抽車變，秒數不受影響。這個機器人不會甩尾，第三關輸是正常的；**沒改手感／對手時，數字要跟這組一模一樣**
-- **第四章陽投公路（v15a，Z33S、car 0，一般）**：關卡9 +1.13、10 −1.57、11 −4.63 s（時間 269.22／267.94／264.04）；0–8 與困難 0、8 基準不變。這組是示意路線的數字，換真實路線後要重量並更新
+- **第四章陽投公路（v15a，Z33S、car 0，一般）**：關卡9 +16.29、10 +9.66、11 +5.91 s（時間 374.57／375.50／376.48；機器人在 10 m 急彎很慢，對手更慢，所以贏）；0–8 與困難 0、8 基準不變。路線再改要重量並更新
 - 對手單跑時間（玩家不動時）：陽金3 103.88、仰德3 190.37
 - scan.js：兩條都 0 段（v15a 起 `--track yt` 也可，yt 也是 0 段；`--track both` 會跑 yj／yd／bl／yt 四條，要更久）（拿 v11b.1 測會抓到馬槽橋頭 1350、1470–1478 m，證明有效）
 

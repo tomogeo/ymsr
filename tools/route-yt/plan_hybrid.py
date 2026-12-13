@@ -44,7 +44,7 @@ for nm,la,lo,c in [('台北101・盆地燈海（東南約 13 km）',25.0340,121.
 ax.set_aspect('equal');ax.set_xlim(-4500,1900);ax.set_ylim(-4800,950);ax.grid(alpha=.25)
 ax.set_xlabel('東向 (m，竹子湖為原點)');ax.set_ylabel('北向 (m)')
 ax.plot(R[:,0],R[:,1],'-',color='#d32f2f',lw=.8,alpha=.6,zorder=2,label='OSRM 原始道路（細紅線，對照用）');ax.legend(loc='upper left',fontsize=9.5)
-ia=fig.add_axes([.60,.56,.22,.27]);ia.plot(R[:,0],R[:,1],'-',color='#ef9a9a',lw=5);ia.plot(P[:FA+40,0],P[:FA+40,1],'-',color='#3e2723',lw=1.6)
+ia=fig.add_axes([.10,.58,.24,.30]);ia.plot(R[:,0],R[:,1],'-',color='#ef9a9a',lw=5);ia.plot(P[:FA+40,0],P[:FA+40,1],'-',color='#3e2723',lw=1.6)
 ia.set_xlim(-750,120);ia.set_ylim(-1300,120);ia.set_aspect('equal');ia.set_xticks([]);ia.set_yticks([]);ia.set_title('放大：農路段（粗紅＝真實，深線＝遊戲）',fontsize=9)
 for n,(a,b,g) in enumerate(hp):
     i=(a+b)//4

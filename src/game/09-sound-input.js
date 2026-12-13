@@ -11,8 +11,7 @@ function audioInit(){if(AC){if(AC.state==='suspended')AC.resume();return;}
 // v7：依遊戲狀態選曲（片頭／選單＝片頭曲；倒數／比賽／暫停＝該關曲目；結束＝短曲後安靜）
 function musFor(){if(!AC)return;var id=(state==='countdown'||state==='race'||state==='paused')?(MPA?mpMus:selRiv):(state==='done'?null:'title');
   // v12b-3：關卡 6–8（巴拉卡公路）用自己的曲子〈巴拉卡・霧中〉（TRK[6..8]）
-  // v15：關卡 9–11（第四章陽投公路）曲子還沒做，暫時用巴拉卡曲 TRK[6..8]（之後在 08-music.js 加 TRK[9..11] 並拿掉這行）
-  if(typeof id==='number'&&id>=9&&id<=11)id-=3;
+  // v15：關卡 9–11（第四章陽投公路）用〈北投・夜行〉TRK[9..11]（里程分段 zones [0,2700,6900]＝竹子湖→風尾後／硫磺谷前／最後段看得到燈海）
   if(save.musVol==='0')id=null;if(id!==curTrk||SND.current()!==id){curTrk=id;SND.playTrack(id);}}
 function sndQuiet(){if(engG)engG.gain.value=0;ENG.stop();if(AC){SND.update(0,{v:0});SND.rivalSkid(0,0,.9);}}
 function tone(f,t,dur,type,vol,dest,slide){if(!AC)return;var o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(slide,t+dur);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g);g.connect(dest);o.start(t);o.stop(t+dur+.02);}

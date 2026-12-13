@@ -228,7 +228,7 @@ var SND = (function () {
     };
     [[57, 156], [58, 160], [59, 164]].forEach(function (v, n) {
       TRK[9 + n] = { name: '北投・夜行 第' + (n + 1) + '關', bpm: v[1], key: v[0], mode: 'min', kc: 2, fierce: 0, seed: 83, sec: sec, night: 1,
-        zones: [0, 3900, 7300], zf: [['A', 'A2'], ['B', 'B2', 'D'], ['C']], zl: [0, 0, 0], tr: .04, form: ['in'], loop: 0 };
+        zones: [0, 2700, 6900], zf: [['A', 'A2'], ['B', 'B2', 'D'], ['C']], zl: [0, 0, 0], tr: .04, form: ['in'], loop: 0 };
     });
   })();
   /* 〈北投・夜行〉bass 型（NBP[e]：e＝0 前段／1 中段／2 最後段）：r＝根音（低八度，帶 sub）、o＝高八度、.＝休止；每型一定 16 字 */
