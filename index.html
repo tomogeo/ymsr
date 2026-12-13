@@ -535,7 +535,7 @@ body.tch #turn{top:calc(40px + var(--sat))}
     <div class="tRow2"><div class="tSub">下坡對決</div><div class="tEn en">DOWNHILL BATTLE</div></div>
   </div>
   <div class="tTap"><div class="tTap1">點一下開始</div><div class="tTap2 en">TAP · 或按任意鍵</div><div class="tTapL"></div></div>
-  <div class="tFoot l en">陽金公路　・　仰德大道　・　巴拉卡公路</div><div class="tFoot r en">VER 14.1</div>
+  <div class="tFoot l en">陽金公路　・　仰德大道　・　巴拉卡公路</div><div class="tFoot r en">VER 14.2</div>
   <div class="tBlack"></div>
 </div>
 
@@ -9600,7 +9600,7 @@ window.__game={eng:function(){return ENG.state();},engStop:function(){ENG.stop()
   forceTouch:function(){isTouch=true;document.body.classList.add('touch');hudMode();if(state!=='menu'&&state!=='title')show('touch',true);labels();},
   setRmode:function(v){save.rmode=v;return save.rmode;},setHud:function(v){SROWS.hud.set(v);return save.hud;},hud:function(){return {tch:HUD.tch,simple:HUD.simple,gear:HUD.gear,rpm:HUD.rpm,secI:HUD.secI,secs:HUD.secs.map(function(m){return m.name;}),rvT:HUD.rvT};},
   attract:function(){return {mode:A.mode,shot:A.shot,shotT:A.shotT,shotLen:A.shotLen,hist:A.hist.slice(),s:A.pl?A.pl.s:0,rs:A.rv?A.rv.s:0,v:A.pl?A.pl.v:0};},
-  snd:function(){audioInit();return SND;},ac:function(){return AC;},toMenu:function(){toMenu();},rfx:function(dt,t){render(dt,t);},
+  sndx:function(){audioInit();return SND;},ac:function(){return AC;},toMenu:function(){toMenu();},rfx:function(dt,t){render(dt,t);},
   od:function(){var n=0,cov=0,v=new THREE.Vector3(),th=Math.tan(cam.fov*Math.PI/360);for(var i=0;i<smoke.length;i++){var m=smoke[i];if(!m.visible||m.material.opacity<=0)continue;v.copy(m.position).applyMatrix4(cam.matrixWorldInverse);var d=-v.z;if(d<=.05)continue;n++;var h=m.scale.y/(2*d*th),w=m.scale.x/(2*d*th*cam.aspect);cov+=Math.min(1,h)*Math.min(1,w);}return {n:n,cov:cov};}};   // v14.2 測試用：量響度
 if(isTouch)document.body.classList.add('touch');
 $('pSetGrid').innerHTML=['auto','steer','assist','quality','music','sfx','eng'].map(rowH).join('');
