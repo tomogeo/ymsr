@@ -17,7 +17,7 @@ function EngineDSP(sr, P) {
   var ph = 0, cyl = 0, phF = 0, ph05 = 0, ph1 = 0, wph = 0, wph2 = 0, lfoA = 0, lfoB = 0;
   var rpm = P.idle || 800, thr = 0, load = 0.2, cut = 0, cutPrev = 0, boost = 0, thrSlow = 0, hpS = 0;
   var bovEnv = 0, bovTh = 0, bovCd = 0, bovPh = 0, bovHz = 5000;
-  var popEnv = 0, popDec = 0.99, popThud = 0, popPh = 0, budget = 0, armed = 0, popHz = 900;
+  var popEnv = 0, popDec = 0.99, popThud = 0, popPh = 0, budget = 0, armed = 0, popHz = 900, popCd = 0;
   var svHp = mk(), svB = mk(), svN = mk(), svH = mk(), svT = mk(), svV = mk(), svP = mk();
   var res = P.res, nr = res.length, svR = [], fR = [], qR = [], i;
   for (i = 0; i < nr; i++) { svR.push(mk()); fR.push(0); qR.push(1 / res[i][1]); }
@@ -112,10 +112,12 @@ function EngineDSP(sr, P) {
 
       /* 回火／換檔爆音 */
       if (P.pop > 0) {
-        if (cut > 0.5 && cutPrev <= 0.5 && P.shiftPop > 0) popTrig(P.pop * P.shiftPop, P.crackle);
-        if (thrSlow > 0.45 && thr < 0.15 && rpm > P.popRpm) { if (!armed) { armed = 1; budget = P.popBurst * (0.7 + rnd() * 0.6); } }
+        /* v15a.2 老師：收油回火像鞭炮 → 只在高轉速收油、每次最多 1～2 聲、音量減半、爆完冷卻 3 秒 */
+        if (popCd > 0) popCd -= 1 / sr;
+        if (cut > 0.5 && cutPrev <= 0.5 && P.shiftPop > 0 && popCd <= 0 && rnd() < 0.35) { popTrig(P.pop * P.shiftPop * 0.5, P.crackle); popCd = 1.5; }
+        if (thrSlow > 0.6 && thr < 0.15 && rpm > P.popRpm * 1.6 && popCd <= 0) { if (!armed) { armed = 1; budget = rnd() < 0.5 ? 1 : 2; } }
         if (thr > 0.3) armed = 0;
-        if (budget > 0 && thr < 0.2 && rpm > P.popRpm * 0.7 && rnd() < P.popRate * (0.4 + 0.6 * rn) / sr) { popTrig(P.pop, P.crackle); budget--; }
+        if (budget > 0 && thr < 0.2 && rpm > P.popRpm * 1.2 && rnd() < P.popRate * 0.35 * (0.4 + 0.6 * rn) / sr) { popTrig(P.pop * 0.5, P.crackle); budget--; if (budget <= 0) popCd = 3; }
       }
       cutPrev = cut;
       if (popEnv > 0.0005) {
