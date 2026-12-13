@@ -4076,14 +4076,29 @@ function fxState(){var q=QS[save.quality]||QS.high,dayT=(typeof isTouch!=='undef
   if(bloomP)bloomP.enabled=!(AR.cut>=1||dayT);   // 手機白天光暈幾乎看不到 → 直接關（省 Bloom 的多次模糊）
   if(q.csm)csmApply(AR.cut>=2?{csm:q.csm,shadow:Math.max(512,q.shadow/2),csmFar:Math.round(q.csmFar*.7)}:q);}
 function applyPR(){var q=QS[save.quality]||QS.high;PR=Math.min(window.devicePixelRatio||1,q.pr)*AR.scale;resize();}
-function arTick(ms){if(AR.last<0){AR.last=ms;return;}var d=(ms-AR.last)/1000;AR.last=ms;if(!AR.on||d<=0||d>.4||document.hidden)return;
+// v14.2 比賽中（倒數＋比賽）不要來回切解析度：每次切都要重建畫面緩衝區，會頓一下（甩尾變慢→降、直線變快→升，就一直頓）
+// → 比賽中最多往下降一次、不升回、不復原、不關陰影光暈（那些要重新編譯畫面），等回選單／下一場再調
+function arTick(ms){perfTick(ms);if(AR.last<0){AR.last=ms;return;}var d=(ms-AR.last)/1000;AR.last=ms;if(!AR.on||d<=0||d>.4||document.hidden)return;
+  var racing=state==='race'||state==='countdown';if(!racing)AR.raceCut=false;
   AR.acc+=d;AR.n++;if(AR.acc<.5)return;var fps=AR.n/AR.acc;AR.fps=fps;AR.acc=0;AR.n=0;
-  if(AR.lock>0){AR.lock-=.5;if(AR.lock<=0&&AR.chk){if(AR.chk===-2){if(fps<AR.fps0*1.08){AR.cut--;AR.cutStop=true;fxState();}}else if(fps<AR.fps0*1.08&&AR.chk<0){AR.scale=Math.min(1,AR.scale/.85);AR.stop=true;applyPR();}AR.chk=0;}return;}
+  if(AR.lock>0){AR.lock-=.5;if(AR.lock<=0&&AR.chk){if(racing){AR.stop=true;}else if(AR.chk===-2){if(fps<AR.fps0*1.08){AR.cut--;AR.cutStop=true;fxState();}}else if(fps<AR.fps0*1.08&&AR.chk<0){AR.scale=Math.min(1,AR.scale/.85);AR.stop=true;applyPR();}AR.chk=0;}return;}
   if(state==='garage')return;
-  if(fps<45){AR.low+=.5;AR.high=0;if(AR.low>=3&&!AR.stop&&AR.scale>.61){AR.fps0=fps;AR.scale=Math.max(.6,AR.scale*.85);AR.low=0;AR.lock=8;AR.chk=-1;applyPR();}
-    else if(AR.low>=3&&!AR.stop&&AR.scale<=.61&&AR.cut<2&&!AR.cutStop&&save.quality!=='low'){AR.fps0=fps;AR.cut++;AR.low=0;AR.lock=8;AR.chk=-2;fxState();}}
-  else if(fps>57){AR.high+=.5;AR.low=0;if(AR.high>=10&&AR.scale<1){AR.scale=Math.min(1,AR.scale/.85);AR.high=0;AR.lock=8;AR.chk=0;applyPR();}}
+  if(fps<45){AR.low+=.5;AR.high=0;if(AR.low>=3&&!AR.stop&&AR.scale>.61&&!(racing&&AR.raceCut)){AR.fps0=fps;AR.scale=Math.max(.6,AR.scale*.85);AR.low=0;AR.lock=8;AR.chk=-1;if(racing)AR.raceCut=true;applyPR();}
+    else if(AR.low>=3&&!racing&&!AR.stop&&AR.scale<=.61&&AR.cut<2&&!AR.cutStop&&save.quality!=='low'){AR.fps0=fps;AR.cut++;AR.low=0;AR.lock=8;AR.chk=-2;fxState();}}
+  else if(fps>57){AR.high+=.5;AR.low=0;if(AR.high>=10&&AR.scale<1&&!racing){AR.scale=Math.min(1,AR.scale/.85);AR.high=0;AR.lock=8;AR.chk=0;applyPR();}}
   else{AR.low=0;AR.high=0;}}
+// v14.2 效能顯示（設定「效能顯示：開」）：FPS、最慢一幀、解析度、顯示卡、引擎聲在哪算、胎煙數；每 0.5 秒更新，給老師截圖回報
+var PF={el:null,acc:0,n:0,mx:0,last:-1,gpu:null};
+function perfTick(ms){if(save.perf!=='1'){if(PF.el&&PF.el.style.display!=='none')PF.el.style.display='none';PF.last=-1;return;}
+  if(!PF.el){PF.el=document.createElement('div');PF.el.id='perfHud';PF.el.style.cssText='position:fixed;left:50%;top:2px;transform:translateX(-50%);z-index:9999;pointer-events:none;font:11px/1.35 ui-monospace,Menlo,Consolas,monospace;color:#ffd400;background:rgba(0,0,0,.62);padding:2px 8px;border-radius:4px;white-space:nowrap;max-width:98vw;overflow:hidden';document.body.appendChild(PF.el);}
+  if(PF.el.style.display==='none')PF.el.style.display='';
+  if(PF.last<0){PF.last=ms;PF.acc=0;PF.n=0;PF.mx=0;return;}var d=ms-PF.last;PF.last=ms;if(d<=0||d>2000)return;PF.acc+=d;PF.n++;if(d>PF.mx)PF.mx=d;if(PF.acc<500)return;
+  if(!PF.gpu){try{var gl=renderer.getContext(),ex=gl.getExtension('WEBGL_debug_renderer_info');PF.gpu=String(ex?gl.getParameter(ex.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER));}catch(e){PF.gpu='?';}
+    PF.gpu=PF.gpu.replace(/^ANGLE \(/,'').replace(/,? ?(Direct3D|D3D|OpenGL|Vulkan|Metal).*$/,'').replace(/\(0x[0-9A-Fa-f]+\)/g,'').replace(/\s+/g,' ').trim().slice(0,46);}
+  var es=typeof ENG!=='undefined'&&ENG.state?ENG.state():null,em=es&&es.on?({worklet:'背景',scriptprocessor:'主執行緒',oscillator:'簡易',motor:'電動'}[es.kind]||es.kind):'—',ns=0;
+  if(typeof smoke!=='undefined')for(var i=0;i<smoke.length;i++)if(smoke[i].visible)ns++;
+  PF.el.textContent=Math.round(PF.n*1000/PF.acc)+' FPS｜最慢 '+Math.round(PF.mx)+'ms｜'+({high:'高',mid:'中',low:'低'}[save.quality]||save.quality)+' 解析度×'+PR.toFixed(2)+(AR.cut?' 省'+AR.cut:'')+'｜煙'+ns+'｜引擎聲:'+em+'｜'+PF.gpu;
+  PF.acc=0;PF.n=0;PF.mx=0;}
 
 // v10b：分層陰影（CSM）。高畫質 3 層（2048）、中畫質 2 層（1024）、低畫質維持原本設定。
 // 有 CSM 時原本的 sun 隱藏，改由 CSM 的方向光照明＋投影；Lambert 材質只吃第一盞（避免重複加亮）。
@@ -4725,13 +4740,15 @@ function* sceneryYJ(G){   // v13.3：generator（見 sceneryBL）
 var smoke=[];for(var sm=0;sm<56;sm++){var ss=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xdddddd,transparent:true,opacity:0,depthWrite:false}));ss.userData={life:0};ss.visible=false;scene.add(ss);smoke.push(ss);}
 // v11a：對手甩尾的胎煙＋胎嘯（依距離衰減、左右聲道）
 var rSmokeT=0;function rivFx(r,o,dt,snd){var sl=r.slip||0,a=Math.abs(sl),yw=o.th+sl;
-  rSmokeT-=dt;if(a>.14&&rSmokeT<=0){rSmokeT=.07/clamp(a/.35,.5,1.4);var hx=Math.cos(yw),hz=Math.sin(yw);puff(o.x-hx*1.7+(Math.random()-.5)*.8,o.y+.3,o.z-hz*1.7+(Math.random()-.5)*.8,0xd8d8d8);}
+  rSmokeT-=dt;if(a>.14&&rSmokeT<=0){rSmokeT=.07*smk().iv/clamp(a/.35,.5,1.4);var hx=Math.cos(yw),hz=Math.sin(yw);puff(o.x-hx*1.7+(Math.random()-.5)*.8,o.y+.3,o.z-hz*1.7+(Math.random()-.5)*.8,0xd8d8d8);}
   if(!AC||!snd||quiet)return;var dx=o.x-cam.position.x,dz=o.z-cam.position.z,dist=Math.sqrt(dx*dx+dz*dz),cy=Math.cos(camYaw),sy=Math.sin(camYaw),
     side=(-dx*sy+dz*cy)/Math.max(1,dist),att=1/(1+Math.pow(dist/14,2)),g=a>.1?clamp((a-.1)/.3,0,1)*att*.9:0;
   SND.rivalSkid(g,clamp(side*.9,-.9,.9),.88+.15*clamp(r.v/45,0,1));}
-var smokeI=0;function puff(x,y,z,col){var s=smoke[smokeI++%smoke.length],U=s.userData;s.position.set(x,y,z);U.life=U.max=.6;U.spk=false;s.material.blending=THREE.NormalBlending;s.material.color.setHex(col||0xdddddd);s.visible=true;}
+// v14.2 胎煙變省（甩尾掉幀主因之一：大片半透明煙擋在鏡頭前，顯示卡同一點要重畫好幾次）：依畫質限制同時煙片數 n、噴煙間隔倍率 iv、大小倍率 sz
+var SMK={high:{n:40,iv:1.3,sz:.9},mid:{n:28,iv:1.45,sz:.8},low:{n:18,iv:1.9,sz:.7}};function smk(){return SMK[save.quality]||SMK.high;}
+var smokeI=0;function puff(x,y,z,col){var s=smoke[smokeI++%smk().n],U=s.userData;s.position.set(x,y,z);U.life=U.max=.6;U.spk=false;s.material.blending=THREE.NormalBlending;s.material.color.setHex(col||0xdddddd);s.visible=true;}
 // 火花：短命、加亮、往後飛並下墜
-function spark(x,y,z,col,vx,vz){var s=smoke[smokeI++%smoke.length],U=s.userData;s.position.set(x,y,z);U.life=U.max=.18+Math.random()*.1;U.spk=true;U.vx=vx+(Math.random()-.5)*3;U.vz=vz+(Math.random()-.5)*3;U.vy=1.5+Math.random()*2;
+function spark(x,y,z,col,vx,vz){var s=smoke[smokeI++%smk().n],U=s.userData;s.position.set(x,y,z);U.life=U.max=.18+Math.random()*.1;U.spk=true;U.vx=vx+(Math.random()-.5)*3;U.vz=vz+(Math.random()-.5)*3;U.vy=1.5+Math.random()*2;
   s.material.blending=THREE.AdditiveBlending;s.material.color.setHex(col);s.visible=true;}
 
 
@@ -7153,10 +7170,34 @@ function garageFill(){
   $('gOk').disabled=lk;$('gOk').textContent=lk?'未解鎖':'確定';
   ['gB0','gB1','gB2'].forEach(function(id,k){var el=$(id);el.style.transition='none';el.style.width='0%';void el.offsetWidth;el.style.transition='width .7s cubic-bezier(.2,.8,.2,1) '+(k*.08+.1)+'s';el.style.width=vals[k]+'%';});
   var pn=$('gPanel');pn.classList.remove('pop');void pn.offsetWidth;pn.classList.add('pop');}
-function garageSet(i,dir){i=(i+CARS.length)%CARS.length;if(i===gIdx)return;gPrev=gIdx;gIdx=i;gTrans=0;gDir=dir||1;garageCar(gIdx);garageFill();}
-function openGarage(){
+// v14.2：還沒建過的車（或畫質／鎖定狀態變了要重建）才跳讀取畫面；建過的直接切
+function garageHas(i){return !!gCars[i]&&gCars[i]._q===save.quality&&gCars[i]._lk===!carUnlocked(i);}
+function garageSwitch(i,dir){if(i===gIdx)return;gPrev=gIdx;gIdx=i;gTrans=0;gDir=dir||1;garageCar(gIdx);garageFill();}
+var gWant=null;   // 讀取中又要換車：只記最後一次，讀完再處理
+function garageCompile(){try{gCars.forEach(function(g){if(g&&g.parent!==gScene)gScene.add(g);});renderer.compile(gScene,gCam);}catch(e){console.warn('車庫預先編譯失敗（不影響遊戲）',e);}}
+function garageSet(i,dir){i=(i+CARS.length)%CARS.length;
+  if(LD.busy){if(gLoading){gWant={i:i,dir:dir};}return;}   // 其他讀取中：擋掉
+  if(i===gIdx)return;
+  if(garageHas(i)){garageSwitch(i,dir);return;}
+  gWant={i:i,dir:dir};gLoading=true;if(!ldBegin('讀取　車庫',.1,'建立車輛…')){gLoading=false;gWant=null;return;}
+  var pump=function(){var q=gWant;gWant=null;nextPaint(function(){
+    garageCar(q.i);ldSet(.6,'預先編譯畫面…');
+    nextPaint(function(){garageCompile();
+      if(gWant&&!garageHas(gWant.i)&&gWant.i!==q.i){pump();return;}   // 讀取中又選了另一台沒建過的：接著建最後一次
+      var f=gWant||q;gWant=null;
+      ldEnd(function(){gLoading=false;var f2=gWant||f;gWant=null;garageSwitch(f2.i,f2.dir);});});});};
+  pump();}
+var gLoading=false;
+function openGarage0(){
   garageInit();garageQuality();gIdx=garageHookSet?garageHookSet.idx:selCar;gPrev=-1;gTrans=1;gIdle=3;gVel=GAUTO;gRot=-.6;
   state='garage';show('menu',false);show('garage',true);garageCar(gIdx);garageFill();garageLayout();}
+function openGarage(){
+  if(LD.busy)return;
+  var want=garageHookSet?garageHookSet.idx:selCar;
+  if(gScene&&garageHas(want)){openGarage0();return;}   // 場景和這台車都建過了：直接開
+  if(!ldBegin('讀取　車庫',.1,'建立車庫…'))return;
+  nextPaint(function(){openGarage0();ldSet(.6,'預先編譯畫面…');
+    nextPaint(function(){garageCompile();ldEnd();});});}
 function closeGarage(ok){
   if(state!=='garage')return;
   if(ok&&!carUnlocked(gIdx)){var t=$('gLock');t.style.transition='none';t.style.background='rgba(120,20,10,.85)';void t.offsetWidth;t.style.transition='background .6s';t.style.background='';return;}   // v14：未解鎖的車不能選
@@ -7677,7 +7718,7 @@ var SND = (function () {
     dly.delayTime.setValueAtTime(pos.sp * 3, t);
   }
   function schedule(until) {
-    if (!TR || !pos) return;
+    if (!TR || !pos || held) return;   // v14.2：讀取畫面期間 held＝true，不排新音符
     var n = now(); if (pos.t < n - .05) {   // 落後（分頁在背景、計時器被節流）：跳過錯過的格子到下一小節線，再對時
       while (pos.step !== 0 && pos.t < n) { pos.step = (pos.step + 1) % 16; pos.t += pos.sp; }
       if (pos.t < n) pos.t = n + .05; }
@@ -7761,7 +7802,25 @@ var SND = (function () {
   /* ---------- 音量 ---------- */
   function lvl(x, tbl, def) { if (typeof x === 'number') return x; return tbl.hasOwnProperty(x) ? tbl[x] : tbl[def]; }
   function setMusicVol(l) { musVolLv = l; if (musVolG) musVolG.gain.setTargetAtTime(lvl(l, MUSV, 'mid'), now(), .05); }
-  function setSfxVol(l) { sfxVolLv = l; if (sfxVolG) sfxVolG.gain.setTargetAtTime(lvl(l, SFXV, 'mid'), now(), .05); if (SQ.vol) SQ.vol.gain.setTargetAtTime(lvl(l, SFXV, 'mid') * SKID_MK, now(), .05); }
+  /* v14.2：讀取畫面用。pauseMusic＝淡出後不再排新音符（schedule 看 held）；resumeMusic＝從目前段落的第 0 小節重新開始、淡入。
+     淡入淡出用 musVolG 後面多接的一個增益 pauseG（延遲建立），不動 musVolG／musDuck，所以音量設定與甩尾壓低不受影響。 */
+  var held = false, pauseG = null;
+  function pauseMusic(fade) {
+    if (!C || held) return; held = true;
+    if (!pauseG) { pauseG = G(1); try { musVolG.disconnect(master); } catch (e) { } musVolG.connect(pauseG); pauseG.connect(master); }
+    var t = now(); pauseG.gain.cancelScheduledValues(t); pauseG.gain.setValueAtTime(pauseG.gain.value, t); pauseG.gain.linearRampToValueAtTime(0, t + (fade || .3));
+  }
+  function resumeMusic(fade) {
+    if (!C || !held) return; held = false; var t = now();
+    if (TR && pos) { silence(t); pos.step = 0; pos.t = t + .08; pos.nz = null; pos.fill = false; if (pos.sec !== null) pos.bar = -1; }   // bar=-1：barStart 的 advance 會 +1 回到該段落第 0 小節
+    if (pauseG) { pauseG.gain.cancelScheduledValues(t); pauseG.gain.setValueAtTime(0, t); pauseG.gain.linearRampToValueAtTime(1, t + (fade || 1) + .08); }
+  }
+  function setSfxVol(l) { sfxVolLv = l; if (sfxVolG) sfxVolG.gain.setTargetAtTime(lvl(l, SFXV, 'mid'), now(), .05); if (SQ.vol) SQ.vol.gain.setTargetAtTime(lvl(l, SFXV, 'mid') * SKID_MK, now(), .05); if (EQ.vol) EQ.vol.gain.setTargetAtTime(lvl(l, SFXV, 'mid') * ENG_MK, now(), .05); }
+  /* v14.2：引擎聲獨立通道（跟甩尾聲一樣接在總壓縮器之後、自己的限幅器），不再跟音樂一起被總壓縮器壓小；音量仍跟「音效音量」設定 */
+  var EQ = {}, ENG_MK = 1;
+  function engIn() { if (!C) return null; if (EQ.bus) return EQ.bus;
+    EQ.bus = G(1); EQ.lim = C.createDynamicsCompressor(); EQ.lim.threshold.value = -10; EQ.lim.knee.value = 6; EQ.lim.ratio.value = 10; EQ.lim.attack.value = .003; EQ.lim.release.value = .12;
+    EQ.vol = G(lvl(sfxVolLv, SFXV, 'mid') * ENG_MK); EQ.bus.connect(EQ.lim); EQ.lim.connect(EQ.vol); EQ.vol.connect(outG); return EQ.bus; }
 
   /* 遊戲狀態 → 強度層（含遲滯，避免在邊界來回跳） */
   // 規則：倒數＝1；最後 300 m 一律 4；和對手差距 <20 m 也觸發 4，但每場合計最多 20 秒（開賽前 15 秒不算，
@@ -7786,7 +7845,8 @@ var SND = (function () {
     setProgress: function (m) { prog = m; }, setIntensity: function (L) { pendL = clamp(L | 0, 1, 4); }, calcIntensity: calcIntensity, resetRace: resetRace,
     gapUsed: function () { return gapUsed; }, current: function () { return TR ? TR.id : null; }, ready: function () { return !!C; },
     update: update, rivalSkid: rivalSkid, boost: boost, jingle: jingle, setMusicVol: setMusicVol, setSfxVol: setSfxVol,
-    setTime: function (t) { manualT = t; }, sfxIn: function () { return sfxBus; },
+    pauseMusic: pauseMusic, resumeMusic: resumeMusic, musicHeld: function () { return held; },
+    setTime: function (t) { manualT = t; }, sfxIn: function () { return sfxBus; }, engIn: engIn, engOut: function () { return EQ.vol; }, skidOut: function () { return SQ.vol; },
     barDur: function (id) { return 60 / TRK[id].bpm * 4; }, tracks: TRK,
     info: function () { return pos ? { sec: pos.sec, bar: pos.bar, step: pos.step, t: pos.t, L: pos.L, l4: pos.l4, tp: pos.tp, z: pos.z, hot: pos.hot, timer: !!timer } : null; }
   };
@@ -8262,6 +8322,8 @@ var SC = {}; ECARS.forEach(function (c) { SC[c.name] = c; });
 var X = { eng: null, drv: null, out: null, name: '', building: false, gen: 0, rel: 0, T: 0, fails: 0,
   builds: 0, releases: 0, shifts: 0, lastFire: -9, lastBoost: -9, boosts: 0, o: null, tgt: 0, sIn: 0 };
 function clamp(x, a, b) { return x < a ? a : x > b ? b : x; }
+// v14.2 各車響度校正（dB）：「中」音量、60% 車速全油門時，跟甩尾聲（約 −12.5 dBFS RMS）一樣大；用 /home/claude/tests/loud.js 量
+var ELV = { Z33S: 3, YP5: 11, XR60: 4.2, K12X: 2.6, TR8S: 2.7, LN45: 7.9, P92: 3.9, R36: 4.2, V12S: 3.8, RD28: 11.3 };
 function volK() { var v = save.engVol; return v === '0' ? 0 : v === 'lo' ? 0.3 : v === 'hi' ? 1.1 : 0.6; }
 function release() {
   clearTimeout(X.rel); X.rel = 0; X.gen++; X.building = false;
@@ -8276,7 +8338,7 @@ function build(c) {
   function go() {
     if (gen !== X.gen || !AC) return; X.building = false;
     try {
-      var o = AC.createGain(); o.gain.value = 0; o.connect(sfxG);
+      var o = AC.createGain(); o.gain.value = 0; o.connect((SND.engIn && SND.engIn()) || sfxG);   // v14.2：走引擎獨立通道
       var e = makeEngine(AC, sc.p, o); X.out = o; X.eng = e; X.drv = new Driver(sc); X.name = c.name; X.builds++; X.T = 0;
       X.fresh = true; var s0 = X.drv.step(0, 0, false, false); applyState(e, s0, AC.currentTime);
     } catch (er) { X.fails++; X.eng = null; if (X.out) { try { X.out.disconnect(); } catch (e2) { } } X.out = null; if (window.console) console.warn('引擎聲建立失敗', er); }
@@ -8323,8 +8385,8 @@ var ENG = {
     if (o.thr >= 0.99 && thr > 0) o.thr = Math.min(1, 0.35 + 0.65 * thr);   // 部分油門（智慧油門、只按甩尾鍵）聲音跟著小一點
     X.o = o; X.sIn = s; if (o.shift) X.shifts++;
     var now = AC.currentTime; applyState(X.eng, o, now);
-    var duck = 1 - 0.5 * clamp(pl.dbs || 0, 0, 1);   // 甩尾中引擎降約 6 dB，讓胎嘯出來
-    X.tgt = vk * duck; X.out.gain.setTargetAtTime(X.tgt, now, 0.08);
+    var duck = 1 - 0.292 * clamp(pl.dbs || 0, 0, 1);   // v14.2：甩尾中引擎只降約 3 dB（老師選），胎嘯仍是主角
+    X.tgt = vk * duck * Math.pow(10, (ELV[c.name] || 0) / 20); X.out.gain.setTargetAtTime(X.tgt, now, 0.08);
   },
   state: function () {
     return { on: !!X.eng, building: X.building, kind: X.eng ? X.eng.kind : null, name: X.name, builds: X.builds, releases: X.releases, shifts: X.shifts, boosts: X.boosts,
@@ -8413,17 +8475,40 @@ function toMenu(){state='menu';show('title',false);show('pause',false);show('res
   if(A.mode!=='shots'){A.mode='shots';$('title').classList.add('hide');startShot('A');A.noFade=true;}else A.cut=true;
   for(var ri in raced)rerollRival(+ri);raced={};curCh=STAGES[selRiv].ch;
   tutThen=false;openPage('main');}
-function startRace(){var tr0=STAGES[selRiv].tr;if(LD.busy)return;if(!SCN[tr0]){ensureTrack(tr0,startRace);return;}   // v13.2：賽道還沒蓋過 → 先讀取
-  var oldP=pCar,oldR=rCar;if(pCar)scene.remove(pCar);if(rCar)scene.remove(rCar);show('title',false);if(A.car)A.car.visible=false;if(A.rcar)A.rcar.visible=false;setFade(0);
-  if(useTrack(STAGES[selRiv].tr))attractReset(14);curCh=STAGES[selRiv].ch;raced[selRiv]=1;
-  var c=CARS[selCar],r=rivalObj(selRiv);pCar=makeCar(c);rCar=makeCar(r);vp=profile(r.grip,r.vmax);
-  // v13.2：每條賽道第一場先把車子、胎煙、火花都預先編譯（以前開賽第一下會頓）；上一場的車 1.5 秒後釋放（以前只拿掉沒清，越跑越吃記憶體）
+// v14.2：開始比賽＝先顯示讀取畫面（音樂、引擎聲淡出停止）→ 賽道（沒蓋過才蓋）→ 建車 → 預先編譯 → 建引擎聲 → 收畫面、進倒數（音樂從頭淡入）
+function startRace(){var tr0=STAGES[selRiv].tr;if(LD.busy)return;
+  if(!ldBegin('準備比賽',.03,'準備中…'))return;
+  var c=CARS[selCar],r=rivalObj(selRiv),oldP=pCar,oldR=rCar,nP=null,nR=null;
+  var step2=function(){$('ldT').textContent='準備比賽';ldSet(.62,'建立車輛…');
+    nextPaint(function(){
+      if(pCar)scene.remove(pCar);if(rCar)scene.remove(rCar);show('title',false);if(A.car)A.car.visible=false;if(A.rcar)A.rcar.visible=false;setFade(0);
+      if(useTrack(tr0))attractReset(14);
+      nP=makeCar(c);nR=makeCar(r);nP.visible=false;nR.visible=false;   // 先藏起來，倒數開始才現身
+      ldSet(.75,'預先編譯畫面…');
+      nextPaint(function(){
+        // v13.2：每條賽道第一場先把車子、胎煙、火花都預先編譯（以前開賽第一下會頓）
+        if(!LD.warm[tr0+'_race']){LD.warm[tr0+'_race']=1;}warmUp();
+        ldSet(.88,'準備引擎聲…');
+        // 引擎聲（AudioWorklet 非同步載入）：state 還不是 countdown，ENG.frame 不會出聲；最多等 2.5 秒
+        ENG.start(c);var w0=performance.now();
+        (function wait(){if(ENG.state().building&&performance.now()-w0<2500){setTimeout(wait,50);return;}
+          ldEnd(function(){launch(c,r,nP,nR,oldP,oldR);});})();});});};
+  if(!SCN[tr0])ensureTrack(tr0,step2,true);else nextPaint(step2);}
+// 測試用同步版（__game.start）：不跳讀取畫面，行為等同 v14.1 的 startRace
+function startRaceNow(){var tr0=STAGES[selRiv].tr,c=CARS[selCar],r=rivalObj(selRiv),oldP=pCar,oldR=rCar;
+  if(oldP)scene.remove(oldP);if(oldR)scene.remove(oldR);show('title',false);if(A.car)A.car.visible=false;if(A.rcar)A.rcar.visible=false;setFade(0);
+  if(useTrack(tr0))attractReset(14);var nP=makeCar(c),nR=makeCar(r);
   if(!LD.warm[tr0+'_race']){LD.warm[tr0+'_race']=1;warmUp();}
+  sndQuiet();ENG.start(c);launch(c,r,nP,nR,oldP,oldR);}
+function launch(c,r,nP,nR,oldP,oldR){
+  pCar=nP;rCar=nR;pCar.visible=true;rCar.visible=true;vp=profile(r.grip,r.vmax);curCh=STAGES[selRiv].ch;raced[selRiv]=1;
+  carGlow(pCar);carGlow(rCar);   // 讀取時藏著的車，補上一次車燈狀態
+  // 上一場的車 1.5 秒後釋放（以前只拿掉沒清，越跑越吃記憶體）
   setTimeout(function(){[oldP,oldR].forEach(function(g){if(g&&g!==pCar&&g!==rCar)dropCar(g);});},1500);
   pl={s:14,d:2.2,v:0,a:0,steer:0,drift:false,dir:0,charge:0,thr:0,bt:0,brk:0,da:DA0,dbs:0,vrec:0,boost:0,slip:0,c:c,fin:false,db:0,dist:0,scrape:0,wa:0,ax:0,ay:0,sus:newSus()};
   rv={s:22,d:-2.2,v:0,c:r,fin:false,dv:0,dist:0,sus:newSus()};snapPrev();accT=0;camInit=false;
   raceT=0;cdT=3.2;cdN=4;endT=0;won=false;zoneShown=-1;camYaw=TH[0];shake=0;state='countdown';
-  SND.resetRace();SND.setIntensity(1);sndL=1;sndLog=[{t:0,s:pl.s,L:1}];curTrk=null;sndQuiet();ENG.start(c);musFor();
+  SND.resetRace();SND.setIntensity(1);sndL=1;sndLog=[{t:0,s:pl.s,L:1}];curTrk=null;musFor();   // 讀取畫面期間音樂是暫停的，musFor 只換曲，ldEnd 收尾時才從頭淡入
   hudReset();
   show('menu',false);show('pause',false);show('result',false);show('hud',true);show('pz',true);show('fsb',true);hudCv(true);show('touch',isTouch);show('cd',true);labels();}
 function togglePause(){if(MPA){mpPause();return;}if(state==='race'){state='paused';labels();show('pause',true);sndQuiet();}else if(state==='paused'){state='race';show('pause',false);}}
@@ -8625,7 +8710,7 @@ function render(dt,time){
     cam.position.set(o1.x+camOff.x-Math.sin(camYaw)*sx,o1.y+camOff.y+sy,o1.z+camOff.z+Math.cos(camYaw)*sx);cam.lookAt(o1.x+Math.cos(camYaw)*7,o1.y+.9+sy*.5,o1.z+Math.sin(camYaw)*7);
     var fov=64+sp*16+(pl.boost>0?6:0);if(cam.aspect<1)fov+=14;cam.fov+=(fov-cam.fov)*Math.min(1,dt*4);cam.updateProjectionMatrix();
     var hx=Math.cos(yaw),hz=Math.sin(yaw);spot.position.set(o1.x+hx*1.5,o1.y+1.3,o1.z+hz*1.5);spotT.position.set(o1.x+hx*30,o1.y-3,o1.z+hz*30);
-    smokeT-=dt;if((P.db>.35||pl.boost>0)&&smokeT<=0&&state==='race'){smokeT=.04/Math.max(.35,pl.boost>0?1:P.db);puff(o1.x-hx*1.6+(Math.random()-.5),o1.y+.3,o1.z-hz*1.6+(Math.random()-.5),pl.boost>0?0x6fd3ff:0xdddddd);}
+    smokeT-=dt;if((P.db>.35||pl.boost>0)&&smokeT<=0&&state==='race'){smokeT=.04*smk().iv/Math.max(.35,pl.boost>0?1:P.db);puff(o1.x-hx*1.6+(Math.random()-.5),o1.y+.3,o1.z-hz*1.6+(Math.random()-.5),pl.boost>0?0x6fd3ff:0xdddddd);}
     rivFx(rv,o2,dt,state==='race');
     sparkT-=dt;if((pl.scrape>0||pl.rub)&&pl.v>4&&sparkT<=0&&state==='race'){sparkT=.03;var ws=pl.d>0?1:-1,fo=pl.scrape>0?.6+Math.random()*1.2:-(TYPES[pl.c.type|0].Ln/2-.3),fx=o1.x+hx*fo-hz*ws*.95,fz=o1.z+hz*fo+hx*ws*.95;
       spark(fx,o1.y+.35+Math.random()*.3,fz,Math.random()<.5?0xffb030:0xffe060,-hx*pl.v*.35,-hz*pl.v*.35);}
@@ -8640,14 +8725,15 @@ function render(dt,time){
   }else{renderAttract(dt);}
   for(var i=0;i<steam.length;i++){var s=steam[i],u=s.userData,ph=(time*.18+u.ph)%1;var kq=u.k||1;s.position.set(u.x+Math.sin(ph*5+i)*1.5*kq,u.y+ph*16*kq,u.z);var sc=(3+ph*11)*kq;s.scale.set(sc,sc,1);s.material.opacity=.42*(1-ph)*Math.min(1,ph*6);}
   jetUpd(dt);
-  for(i=0;i<smoke.length;i++){var m=smoke[i],U=m.userData;if(U.life>0){U.life-=dt;var l=Math.max(0,U.life/U.max);
+  var SMKz=smk().sz;for(i=0;i<smoke.length;i++){var m=smoke[i],U=m.userData;if(U.life>0){U.life-=dt;var l=Math.max(0,U.life/U.max);
     if(U.spk){var sc3=.5+.45*l;m.scale.set(sc3,sc3,1);m.position.x+=U.vx*dt;m.position.z+=U.vz*dt;U.vy-=9*dt;m.position.y+=U.vy*dt;m.material.opacity=l;}
-    else{var sc2=1+(1-l)*3.2;m.scale.set(sc2,sc2,1);m.position.y+=dt*1.2;m.material.opacity=.5*l;}
+    else{m.position.y+=dt*1.2;var cd=m.position.distanceTo(cam.position),sc2=Math.min((1+(1-l)*3.2)*SMKz,.45*cd);m.scale.set(sc2,sc2,1);   // v14.2：離鏡頭越近越小、越淡，太近直接不畫（省顯示卡）
+      m.material.opacity=.5*l*clamp((cd-1.4)/2.6,0,1);m.visible=cd>1.6;}
     if(U.life<=0)m.visible=false;}}
   stars.position.set(cam.position.x,0,cam.position.z);sky.position.copy(cam.position);skyD.position.copy(cam.position);moon.position.copy(cam.position).addScaledVector(MOONV,3000);if(curScn.frame)curScn.frame();
   if(racing&&pCar&&state!=='done')drawRadar(pcx,pcz,pth,Math.round(pl.s/DS),rvx,rvz,pl.a);
   if(racing&&pCar&&state!=='done')hudDraw(dt);
-  csmFrame();drawFrame(dt);}
+  if(window.__noDraw)return;csmFrame();drawFrame(dt);}   // __noDraw：測試用，只跑邏輯不畫
 /* ---------- v13 HUD：名次／差距／計時、分段計時、局部雷達、全程路線圖、A 日系街機圓錶 ----------
    只讀 pl／rv／raceT 顯示，不改物理與音效；不用 Math.random。body.tch＝觸控版版面（和 #touch 同步）、body.hsimple＝簡易顯示 */
 var HUD={tch:false,simple:false,dpr:1,rs:150,mw:180,mh:130,gr:112,gp:16,acc:1,mapKey:'',gauKey:'',radKey:'',
@@ -8935,18 +9021,35 @@ var LD={busy:false,again:false,warm:{},step:null};
 function ldSet(p,t){$('ldI').style.width=Math.round(p*100)+'%';if(t)$('ldS').textContent=t;}
 function nextPaint(f){requestAnimationFrame(function(){requestAnimationFrame(f);});}   // 等兩幀，確定讀取畫面已經畫上去
 function warmUp(){try{csmScan();renderer.compile(scene,cam);}catch(e){console.warn('預先編譯失敗（不影響遊戲）',e);}}
-function ensureTrack(id,cb){if(SCN[id]){cb();return;}if(LD.busy)return;LD.busy=true;
-  $('ldT').textContent='讀取　'+TRACKN[id];ldSet(.04,'建立景物…');show('ld',true);$('ld').classList.add('run');
+// v14.2：共用讀取畫面。ldBegin(標題,進度,文字)＝顯示條紋讀取畫面、擋輸入、音樂與引擎聲淡出停止；ldEnd(cb)＝至少顯示 0.4 秒後收起、音樂從段落開頭淡入、再呼叫 cb。
+// 用法：if(!ldBegin('讀取　XX'))return; nextPaint(function(){ …做事…; ldSet(.6,'…'); nextPaint(function(){ …; ldEnd(function(){…}); }); });
+var LDX={t0:0,log:[]};
+function ldAudio(on){if(!AC)return;
+  if(on){try{SND.pauseMusic(.3);}catch(e){}sndQuiet();}   // 引擎聲 ENG.stop() 自己淡出；甩尾胎嘯歸零
+  else{try{SND.resumeMusic(1);}catch(e){}}}
+function ldBegin(title,p,txt){if(LD.busy)return false;LD.busy=true;LDX.t0=performance.now();LDX.log.push({t:LDX.t0,title:title});if(LDX.log.length>40)LDX.log.shift();
+  $('ldT').textContent=title;ldSet(p==null?.04:p,txt||'');show('ld',true);$('ld').classList.add('run');ldAudio(true);return true;}
+function ldHide(){show('ld',false);$('ld').classList.remove('run');LD.busy=false;AR.last=-1;}
+function ldEnd(cb,mt){ldSet(1,'完成');var wait=Math.max(120,(mt||400)-(performance.now()-LDX.t0));
+  setTimeout(function(){ldHide();try{if(cb)cb();}catch(e){console.error(e);}finally{ldAudio(false);LDX.log[LDX.log.length-1]&&(LDX.log[LDX.log.length-1].ms=Math.round(performance.now()-LDX.t0));}},wait);}
+function ldFail(msg){ldHide();ldAudio(false);if(msg)toast(msg);}
+// 讀取中擋鍵盤（滑鼠／觸控由 #ld 全螢幕遮罩擋住）
+window.addEventListener('keydown',function(e){if(LD.busy){e.stopImmediatePropagation();e.preventDefault();}},true);
+// hold＝true：呼叫者已經 ldBegin（開始比賽接續用，進度條只佔前 60%、結束不收讀取畫面，由呼叫者接手）
+function ensureTrack(id,cb,hold){if(SCN[id]){cb();return;}if(LD.busy&&!hold)return;
+  var P=function(x){return hold?x*.6:x;};
+  if(hold){$('ldT').textContent='讀取　'+TRACKN[id];ldSet(P(.04),'建立景物…');}else ldBegin('讀取　'+TRACKN[id],.04,'建立景物…');
   nextPaint(function(){var g=trackGen(id),chg=false;
     // v13.3：每幀只做 ~14 ms（loop 裡呼叫 LD.step），畫面跟進度條一直在動；以前整段一次做完會卡住 1～3 秒
     LD.step=function(){var t0=performance.now(),r;
-      try{do{r=g.next();if(!r.done&&r.value)ldSet(.04+.66*r.value);}while(!r.done&&performance.now()-t0<14);}catch(e){console.error(e);r={done:true,value:false};}
+      try{do{r=g.next();if(!r.done&&r.value)ldSet(P(.04+.66*r.value));}while(!r.done&&performance.now()-t0<14);}catch(e){console.error(e);r={done:true,value:false};}
       if(!r.done)return;LD.step=null;chg=r.value;if(chg)attractReset(14);
-      if(!SCN[id]){show('ld',false);$('ld').classList.remove('run');LD.busy=false;LD.again=false;toast('賽道讀取失敗，請重新整理');return;}
-      ldSet(.72,'準備陰影與材質…');
-      nextPaint(function(){try{csmScan();}catch(e){}ldSet(.8,'預先編譯畫面…');
-        nextPaint(function(){warmUp();LD.warm[id]=1;ldSet(1,'完成');
-          setTimeout(function(){show('ld',false);$('ld').classList.remove('run');LD.busy=false;AR.last=-1;cb();if(LD.again){LD.again=false;syncTrack();}},200);});});};});}
+      if(!SCN[id]){LD.again=false;ldFail('賽道讀取失敗，請重新整理');return;}
+      ldSet(P(.72),'準備陰影與材質…');
+      nextPaint(function(){try{csmScan();}catch(e){}ldSet(P(.8),'預先編譯畫面…');
+        nextPaint(function(){warmUp();LD.warm[id]=1;
+          if(hold){ldSet(.6);cb();return;}
+          ldEnd(function(){cb();if(LD.again){LD.again=false;syncTrack();}});});});};});}
 function chTabs(){var L2=document.querySelectorAll('[data-ch]');for(var i=0;i<L2.length;i++){var c=+L2[i].dataset.ch;L2[i].classList.toggle('on',c===curCh);L2[i].classList.toggle('lk',!chUnlocked(c));}}
 function setCh(ch,snd){ch=clamp(ch|0,0,2);if(!chUnlocked(ch)){fsMsg('打贏'+TRACKN[CHT[ch-1]]+'三關，就會解鎖'+CHN[ch]+'「'+TRACKN[CHT[ch]]+'」');return;}
   if(ch!==curCh&&snd)uiTick();curCh=ch;save.ch=ch;persist();selRiv=nextStage(ch);syncTrack();buildMenu();}
@@ -9036,10 +9139,11 @@ var SROWS={
   assist:{l:'甩尾輔助',h:'靠近護欄時自動把車頭往路中間修一點',o:[['off','關'],['weak','弱'],['strong','強']],get:function(){return save.assist;},set:function(v){if(ASSIST_K.hasOwnProperty(v)){save.assist=v;persist();labels();}}},
   steer:{l:'轉向靈敏度',h:'覺得車子太鈍就調高',o:[['low','低'],['mid','中'],['high','高']],get:function(){return save.steerSens;},set:function(v){if(QN[v]){save.steerSens=v;persist();labels();}}},
   music:{l:'音樂',h:'原創 Eurobeat',o:[['0','關'],['lo','小'],['mid','中'],['hi','大']],get:function(){return save.musVol;},set:function(v){audioInit();setMusVol(v);}},
+  perf:{l:'效能顯示',h:'上方顯示 FPS、顯示卡；畫面不順時開來截圖',o:[['0','關'],['1','開']],get:function(){return save.perf==='1'?'1':'0';},set:function(v){save.perf=v==='1'?'1':'0';persist();}},
   hud:{l:'顯示',h:'簡易＝雷達和儀表縮小',o:[['full','一般'],['simple','簡易']],get:function(){return save.hud;},set:function(v){save.hud=v==='simple'?'simple':'full';persist();hudMode();}},
   eng:{l:'引擎聲',h:'依車型、車速、油門即時合成',o:[['0','關'],['lo','小'],['mid','中'],['hi','大']],get:function(){return save.engVol;},set:function(v){audioInit();save.engVol=v;persist();ENG.setVol();labels();}},
   sfx:{l:'音效',h:'甩尾、加速、撞擊',o:[['lo','小'],['mid','中'],['hi','大']],get:function(){return save.sfxVol;},set:function(v){audioInit();setSfxVol(v);}}};
-var SGRP=[['遊戲','GAME',['night','auto']],['畫面','DISPLAY',['quality','fs','hud']],['操控','CONTROL',['steer','assist']],['聲音','SOUND',['music','sfx','eng']]];
+var SGRP=[['遊戲','GAME',['night','auto']],['畫面','DISPLAY',['quality','fs','hud','perf']],['操控','CONTROL',['steer','assist']],['聲音','SOUND',['music','sfx','eng']]];
 function segH(k){var R=SROWS[k],v=R.get(),h='<div class="seg" data-k="'+k+'">';
   R.o.forEach(function(o){h+='<button class="sg'+(o[0]===v?' on':'')+'" data-k="'+k+'" data-v="'+o[0]+'"><span>'+(R.t?R.t(o,v):o[1])+'</span></button>';});return h+'</div>';}
 function rowH(k){var R=SROWS[k];return '<div class="sRow"><div><div class="sL">'+R.l+'</div><div class="sH">'+R.h+'</div></div>'+segH(k)+'</div>';}
@@ -9048,7 +9152,12 @@ function refreshSeg(){var L2=document.querySelectorAll('.seg[data-k]');for(var i
   for(var j=0;j<bs.length;j++){bs[j].classList.toggle('on',bs[j].dataset.v===v);if(R.t)bs[j].firstChild.textContent=R.t([bs[j].dataset.v],v);}}}
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.sg[data-k]');if(!b)return;var R=SROWS[b.dataset.k];if(b.dataset.v!==R.get()||R.t)uiTick();R.set(b.dataset.v);refreshSeg();});
 function setNight(on){night=!!on;save.night=night;persist();applySky();labels();}
-function setQ(q){if(!QN[q])return;save.quality=q;persist();applyQuality();labels();qualityChanged();}
+function setQ(q,instant){if(!QN[q])return;
+  if(instant){save.quality=q;persist();applyQuality();labels();qualityChanged();return;}   // instant＝測試用同步版
+  if(LD.busy||q===save.quality)return;   // 讀取中不能切；選一樣的畫質＝沒東西要做
+  if(!ldBegin('切換畫質',.1,'重建特效…'))return;
+  nextPaint(function(){save.quality=q;persist();applyQuality();labels();qualityChanged();ldSet(.6,'預先編譯畫面…');
+    nextPaint(function(){warmUp();ldEnd();});});}
 // 操作教學
 function buildTut(){var pc=tutMode==='pc',au=save.auto,bs=$('tutTg').querySelectorAll('.sg');for(var i=0;i<bs.length;i++)bs[i].classList.toggle('on',bs[i].dataset.tm===tutMode);
   $('tk1').innerHTML=pc?'<b>空白鍵</b>＋<b>← →</b>':'<b class="ph">甩尾</b>＋<b class="ph">◀ ▶</b><span>'+(au?'甩尾＝右下大圓鈕':'甩尾＝右側上方圓鈕')+'</span>';
@@ -9343,11 +9452,24 @@ function mpBanUpdate(){var t='',bad=false;if(!MPA||state==='done'){return;}
   if(t!==MP.banT||bad!==MP.banB){MP.banT=t;MP.banB=bad;mpBanner(t,bad);}}
 function mpBanner(t,bad){var b=$('mpBan');if(!t){b.classList.add('hide');return;}b.textContent=t;b.classList.toggle('bad',!!bad);b.classList.remove('hide');}
 function mpRestorePause(){$('pRetry').classList.remove('hide');$('pMenu').textContent='回主選單';$('pz').textContent='暫停';$('pause').classList.remove('mpz');}
-function mpBegin(goPerf){mpHide();show('garage',false);garageHookSet=null;MP.pendingInitial='';MPA=true;MP.goPerf=goPerf;
+// v14.2：連線對戰進場＝讀取畫面（賽道、建車、預先編譯、引擎聲）→ 讀完才 mpBegin0 進倒數（倒數照 goPerf 絕對時間算，雙方仍同步起跑）
+function mpCars(){var host=MP.role==='host',c=CARS[MP.car],rc=CARS[MP.rCar>=0?MP.rCar:(function(){var k=(MP.car+1)%CARS.length;while(!carUnlocked(k))k=(k+1)%CARS.length;return k;})()];return [c,rc];}
+var mpPre={};
+function mpBegin(goPerf){if(LD.busy){setTimeout(function(){if(!MPA)mpBegin(goPerf);},150);return;}
+  if(!ldBegin('連線對戰',.03,'準備中…'))return;var tr=MP.cfg.tr,cr=mpCars();mpPre={};
+  var go=function(){$('ldT').textContent='連線對戰';ldSet(.62,'建立車輛…');
+    nextPaint(function(){if(useTrack(tr))attractReset(14);
+      mpPre.p=makeCar(cr[0]);mpPre.r=makeCar(cr[1]);
+      ldSet(.78,'預先編譯畫面…');
+      nextPaint(function(){warmUp();ldSet(.9,'準備引擎聲…');ENG.start(cr[0]);var w0=performance.now();
+        (function wait(){if(ENG.state().building&&performance.now()-w0<2500){setTimeout(wait,50);return;}
+          ldEnd(function(){mpBegin0(goPerf);mpPre={};});})();});});};
+  if(!SCN[tr])ensureTrack(tr,go,true);else nextPaint(go);}
+function mpBegin0(goPerf){mpHide();show('garage',false);garageHookSet=null;MP.pendingInitial='';MPA=true;MP.goPerf=goPerf;
   if(pCar)scene.remove(pCar);if(rCar)scene.remove(rCar);show('title',false);if(A.car)A.car.visible=false;if(A.rcar)A.rcar.visible=false;setFade(0);
   if(useTrack(MP.cfg.tr))attractReset(14);curCh=Math.max(0,CHT.indexOf(MP.cfg.tr));
   var host=MP.role==='host',c=CARS[MP.car],rc=CARS[MP.rCar>=0?MP.rCar:(function(){var k=(MP.car+1)%CARS.length;while(!carUnlocked(k))k=(k+1)%CARS.length;return k;})()];mpMus=MP.cfg.tr==='yd'||MP.cfg.tr==='bl'?5:2;
-  pCar=makeCar(c);rCar=makeCar(rc);
+  pCar=mpPre.p||makeCar(c);rCar=mpPre.r||makeCar(rc);
   pl={s:14,d:host?-1.7:1.7,v:0,a:0,steer:0,drift:false,dir:0,charge:0,thr:0,bt:0,brk:0,da:DA0,dbs:0,vrec:0,boost:0,slip:0,c:c,fin:false,db:0,dist:0,scrape:0,wa:0,ax:0,ay:0,sus:newSus()};
   rv={s:14,d:host?1.7:-1.7,v:0,a:0,wa:0,c:rc,fin:false,dv:0,dist:0,slip:0,sus:newSus()};snapPrev();accT=0;camInit=false;
   MP.rdy=false;MP.rRdy=false;MP.rS=null;MP.snapped=false;MP.rq=-1;MP.seq=0;MP.myT=null;MP.rT=null;MP.rFin=false;MP.finAt=-1;MP.resT=-1;MP.res=null;MP.rBrk=0;MP.sendAcc=0;MP.bump=0;MP.ghost=false;MP.dim=0;MP.banT='';MP.banB=false;
@@ -9457,8 +9579,8 @@ var mpTest={state:function(){var now=mpNow();return {ui:MP.ui,role:MP.role,conne
   remote:function(){return {s:rv.s,d:rv.d,a:rv.a,v:rv.v,slip:rv.slip,fin:rv.fin,raw:MP.rS,rtt:MP.rttD||MP.rttM,ghost:MP.ghost};},
   enter:function(c){mpEnter(c);},invite:function(){return mpInvite();},hashCode:function(){return MP.hashCode;},kick:function(){mpKick();}};
 
-window.__game={eng:function(){return ENG.state();},engStop:function(){ENG.stop();},engNode:function(){return ENG.node();},engFrame:function(dt){ENG.frame(dt);},mp:mpTest,get state(){return state},v10b:function(){return V10_STATS;},v10c:function(){return {yd:V10C_STATS,buildMs:BUILDMS};},csm:function(){return {n:csmN,lights:csm?csm.lights.length:0,breaks:CSMU.c.value.map(function(v){return [v.x,v.y];})};},v10sky:function(){return {U:SKYU,skyD:skyD,sky:sky,FOGU:FOGU,scene:scene,hemi:hemi,sun:sun,bloom:bloomP,updEnv:updEnv};},autoRes:function(b){AR.on=!!b;if(!b&&AR.scale!==1){AR.scale=1;applyPR();}},get ar(){return {scale:AR.scale,fps:AR.fps,stop:AR.stop,pr:PR};},arTick:function(ms){arTick(ms);},pl:function(){return pl},rv:function(){return rv},key:key,start:function(){var t=STAGES[selRiv].tr;if(!SCN[t]&&useTrack(t))attractReset(14);startRace();},
-  setQuality:function(q){setQ(q);},quality:function(){return save.quality;},fx:function(){return useFx;},
+window.__game={eng:function(){return ENG.state();},engStop:function(){ENG.stop();},engNode:function(){return ENG.node();},engFrame:function(dt){ENG.frame(dt);},mp:mpTest,get state(){return state},v10b:function(){return V10_STATS;},v10c:function(){return {yd:V10C_STATS,buildMs:BUILDMS};},csm:function(){return {n:csmN,lights:csm?csm.lights.length:0,breaks:CSMU.c.value.map(function(v){return [v.x,v.y];})};},v10sky:function(){return {U:SKYU,skyD:skyD,sky:sky,FOGU:FOGU,scene:scene,hemi:hemi,sun:sun,bloom:bloomP,updEnv:updEnv};},autoRes:function(b){AR.on=!!b;if(!b&&AR.scale!==1){AR.scale=1;applyPR();}},get ar(){return {scale:AR.scale,fps:AR.fps,stop:AR.stop,pr:PR};},arTick:function(ms){arTick(ms);},pl:function(){return pl},rv:function(){return rv},key:key,startAsync:function(){startRace();},ldLog:function(){return LDX.log;},start:function(){var t=STAGES[selRiv].tr;if(!SCN[t]&&useTrack(t))attractReset(14);startRaceNow();},
+  setQuality:function(q,instant){setQ(q,instant!==false);},quality:function(){return save.quality;},fx:function(){return useFx;},
   garage:function(){openGarage();},mk:makeCar,RIVALS:RIVALS,CARS:CARS,gscene:function(){return gScene;},gdbg:function(){return {cam:gCam,cars:gCars,rot:function(v){gRot=v;}};},gset:function(i){garageSet(i,1);},gcar:function(){return gIdx;},setNight:function(b){setNight(b);},cam:cam,renderer:renderer,
   fixedStep:HSTEP,frame:function(ms,noRender){frame(ms,noRender);},step:function(n){for(var i=0;i<(n||1);i++){snapPrev();update(HSTEP);}},
   get throttle(){return pl.thr;},get brakeLvl(){return pl.brk;},get brakeHold(){return pl.bt;},get driftAng(){return pl.da;},get vrec(){return pl.vrec;},
@@ -9477,7 +9599,9 @@ window.__game={eng:function(){return ENG.state();},engStop:function(){ENG.stop()
   // v13 測試介面：強制觸控版版面、顯示模式、HUD 狀態
   forceTouch:function(){isTouch=true;document.body.classList.add('touch');hudMode();if(state!=='menu'&&state!=='title')show('touch',true);labels();},
   setRmode:function(v){save.rmode=v;return save.rmode;},setHud:function(v){SROWS.hud.set(v);return save.hud;},hud:function(){return {tch:HUD.tch,simple:HUD.simple,gear:HUD.gear,rpm:HUD.rpm,secI:HUD.secI,secs:HUD.secs.map(function(m){return m.name;}),rvT:HUD.rvT};},
-  attract:function(){return {mode:A.mode,shot:A.shot,shotT:A.shotT,shotLen:A.shotLen,hist:A.hist.slice(),s:A.pl?A.pl.s:0,rs:A.rv?A.rv.s:0,v:A.pl?A.pl.v:0};}};
+  attract:function(){return {mode:A.mode,shot:A.shot,shotT:A.shotT,shotLen:A.shotLen,hist:A.hist.slice(),s:A.pl?A.pl.s:0,rs:A.rv?A.rv.s:0,v:A.pl?A.pl.v:0};},
+  snd:function(){audioInit();return SND;},ac:function(){return AC;},toMenu:function(){toMenu();},rfx:function(dt,t){render(dt,t);},
+  od:function(){var n=0,cov=0,v=new THREE.Vector3(),th=Math.tan(cam.fov*Math.PI/360);for(var i=0;i<smoke.length;i++){var m=smoke[i];if(!m.visible||m.material.opacity<=0)continue;v.copy(m.position).applyMatrix4(cam.matrixWorldInverse);var d=-v.z;if(d<=.05)continue;n++;var h=m.scale.y/(2*d*th),w=m.scale.x/(2*d*th*cam.aspect);cov+=Math.min(1,h)*Math.min(1,w);}return {n:n,cov:cov};}};   // v14.2 測試用：量響度
 if(isTouch)document.body.classList.add('touch');
 $('pSetGrid').innerHTML=['auto','steer','assist','quality','music','sfx','eng'].map(rowH).join('');
 curCh=((save.ch===1||save.ch===2)&&chUnlocked(save.ch))?save.ch:((save.ch===0)?0:(chUnlocked(2)&&save.unlocked<9?2:(chUnlocked(1)&&save.unlocked<6?1:0)));selRiv=nextStage(curCh);useTrack(STAGES[selRiv].tr);attractReset(14);applyQuality();buildMenu();show('title',true);updShotDots();requestAnimationFrame(loop);

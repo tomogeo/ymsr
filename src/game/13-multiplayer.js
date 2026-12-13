@@ -263,11 +263,24 @@ function mpBanUpdate(){var t='',bad=false;if(!MPA||state==='done'){return;}
   if(t!==MP.banT||bad!==MP.banB){MP.banT=t;MP.banB=bad;mpBanner(t,bad);}}
 function mpBanner(t,bad){var b=$('mpBan');if(!t){b.classList.add('hide');return;}b.textContent=t;b.classList.toggle('bad',!!bad);b.classList.remove('hide');}
 function mpRestorePause(){$('pRetry').classList.remove('hide');$('pMenu').textContent='回主選單';$('pz').textContent='暫停';$('pause').classList.remove('mpz');}
-function mpBegin(goPerf){mpHide();show('garage',false);garageHookSet=null;MP.pendingInitial='';MPA=true;MP.goPerf=goPerf;
+// v14.2：連線對戰進場＝讀取畫面（賽道、建車、預先編譯、引擎聲）→ 讀完才 mpBegin0 進倒數（倒數照 goPerf 絕對時間算，雙方仍同步起跑）
+function mpCars(){var host=MP.role==='host',c=CARS[MP.car],rc=CARS[MP.rCar>=0?MP.rCar:(function(){var k=(MP.car+1)%CARS.length;while(!carUnlocked(k))k=(k+1)%CARS.length;return k;})()];return [c,rc];}
+var mpPre={};
+function mpBegin(goPerf){if(LD.busy){setTimeout(function(){if(!MPA)mpBegin(goPerf);},150);return;}
+  if(!ldBegin('連線對戰',.03,'準備中…'))return;var tr=MP.cfg.tr,cr=mpCars();mpPre={};
+  var go=function(){$('ldT').textContent='連線對戰';ldSet(.62,'建立車輛…');
+    nextPaint(function(){if(useTrack(tr))attractReset(14);
+      mpPre.p=makeCar(cr[0]);mpPre.r=makeCar(cr[1]);
+      ldSet(.78,'預先編譯畫面…');
+      nextPaint(function(){warmUp();ldSet(.9,'準備引擎聲…');ENG.start(cr[0]);var w0=performance.now();
+        (function wait(){if(ENG.state().building&&performance.now()-w0<2500){setTimeout(wait,50);return;}
+          ldEnd(function(){mpBegin0(goPerf);mpPre={};});})();});});};
+  if(!SCN[tr])ensureTrack(tr,go,true);else nextPaint(go);}
+function mpBegin0(goPerf){mpHide();show('garage',false);garageHookSet=null;MP.pendingInitial='';MPA=true;MP.goPerf=goPerf;
   if(pCar)scene.remove(pCar);if(rCar)scene.remove(rCar);show('title',false);if(A.car)A.car.visible=false;if(A.rcar)A.rcar.visible=false;setFade(0);
   if(useTrack(MP.cfg.tr))attractReset(14);curCh=Math.max(0,CHT.indexOf(MP.cfg.tr));
   var host=MP.role==='host',c=CARS[MP.car],rc=CARS[MP.rCar>=0?MP.rCar:(function(){var k=(MP.car+1)%CARS.length;while(!carUnlocked(k))k=(k+1)%CARS.length;return k;})()];mpMus=MP.cfg.tr==='yd'||MP.cfg.tr==='bl'?5:2;
-  pCar=makeCar(c);rCar=makeCar(rc);
+  pCar=mpPre.p||makeCar(c);rCar=mpPre.r||makeCar(rc);
   pl={s:14,d:host?-1.7:1.7,v:0,a:0,steer:0,drift:false,dir:0,charge:0,thr:0,bt:0,brk:0,da:DA0,dbs:0,vrec:0,boost:0,slip:0,c:c,fin:false,db:0,dist:0,scrape:0,wa:0,ax:0,ay:0,sus:newSus()};
   rv={s:14,d:host?1.7:-1.7,v:0,a:0,wa:0,c:rc,fin:false,dv:0,dist:0,slip:0,sus:newSus()};snapPrev();accT=0;camInit=false;
   MP.rdy=false;MP.rRdy=false;MP.rS=null;MP.snapped=false;MP.rq=-1;MP.seq=0;MP.myT=null;MP.rT=null;MP.rFin=false;MP.finAt=-1;MP.resT=-1;MP.res=null;MP.rBrk=0;MP.sendAcc=0;MP.bump=0;MP.ghost=false;MP.dim=0;MP.banT='';MP.banB=false;
