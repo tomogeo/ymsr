@@ -18,7 +18,8 @@ window.__game={eng:function(){return ENG.state();},engStop:function(){ENG.stop()
   // v13 測試介面：強制觸控版版面、顯示模式、HUD 狀態
   forceTouch:function(){isTouch=true;document.body.classList.add('touch');hudMode();if(state!=='menu'&&state!=='title')show('touch',true);labels();},
   setRmode:function(v){save.rmode=v;return save.rmode;},setHud:function(v){SROWS.hud.set(v);return save.hud;},hud:function(){return {tch:HUD.tch,simple:HUD.simple,gear:HUD.gear,rpm:HUD.rpm,secI:HUD.secI,secs:HUD.secs.map(function(m){return m.name;}),rvT:HUD.rvT};},
-  attract:function(){return {mode:A.mode,shot:A.shot,shotT:A.shotT,shotLen:A.shotLen,hist:A.hist.slice(),s:A.pl?A.pl.s:0,rs:A.rv?A.rv.s:0,v:A.pl?A.pl.v:0};}};
+  attract:function(){return {mode:A.mode,shot:A.shot,shotT:A.shotT,shotLen:A.shotLen,hist:A.hist.slice(),s:A.pl?A.pl.s:0,rs:A.rv?A.rv.s:0,v:A.pl?A.pl.v:0};},
+  snd:function(){audioInit();return SND;},ac:function(){return AC;},toMenu:function(){toMenu();}};   // v14.2 測試用：量響度
 if(isTouch)document.body.classList.add('touch');
 $('pSetGrid').innerHTML=['auto','steer','assist','quality','music','sfx','eng'].map(rowH).join('');
 curCh=((save.ch===1||save.ch===2)&&chUnlocked(save.ch))?save.ch:((save.ch===0)?0:(chUnlocked(2)&&save.unlocked<9?2:(chUnlocked(1)&&save.unlocked<6?1:0)));selRiv=nextStage(curCh);useTrack(STAGES[selRiv].tr);attractReset(14);applyQuality();buildMenu();show('title',true);updShotDots();requestAnimationFrame(loop);

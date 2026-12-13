@@ -570,7 +570,12 @@ var SND = (function () {
   /* ---------- 音量 ---------- */
   function lvl(x, tbl, def) { if (typeof x === 'number') return x; return tbl.hasOwnProperty(x) ? tbl[x] : tbl[def]; }
   function setMusicVol(l) { musVolLv = l; if (musVolG) musVolG.gain.setTargetAtTime(lvl(l, MUSV, 'mid'), now(), .05); }
-  function setSfxVol(l) { sfxVolLv = l; if (sfxVolG) sfxVolG.gain.setTargetAtTime(lvl(l, SFXV, 'mid'), now(), .05); if (SQ.vol) SQ.vol.gain.setTargetAtTime(lvl(l, SFXV, 'mid') * SKID_MK, now(), .05); }
+  function setSfxVol(l) { sfxVolLv = l; if (sfxVolG) sfxVolG.gain.setTargetAtTime(lvl(l, SFXV, 'mid'), now(), .05); if (SQ.vol) SQ.vol.gain.setTargetAtTime(lvl(l, SFXV, 'mid') * SKID_MK, now(), .05); if (EQ.vol) EQ.vol.gain.setTargetAtTime(lvl(l, SFXV, 'mid') * ENG_MK, now(), .05); }
+  /* v14.2：引擎聲獨立通道（跟甩尾聲一樣接在總壓縮器之後、自己的限幅器），不再跟音樂一起被總壓縮器壓小；音量仍跟「音效音量」設定 */
+  var EQ = {}, ENG_MK = 1;
+  function engIn() { if (!C) return null; if (EQ.bus) return EQ.bus;
+    EQ.bus = G(1); EQ.lim = C.createDynamicsCompressor(); EQ.lim.threshold.value = -10; EQ.lim.knee.value = 6; EQ.lim.ratio.value = 10; EQ.lim.attack.value = .003; EQ.lim.release.value = .12;
+    EQ.vol = G(lvl(sfxVolLv, SFXV, 'mid') * ENG_MK); EQ.bus.connect(EQ.lim); EQ.lim.connect(EQ.vol); EQ.vol.connect(outG); return EQ.bus; }
 
   /* 遊戲狀態 → 強度層（含遲滯，避免在邊界來回跳） */
   // 規則：倒數＝1；最後 300 m 一律 4；和對手差距 <20 m 也觸發 4，但每場合計最多 20 秒（開賽前 15 秒不算，
@@ -595,7 +600,7 @@ var SND = (function () {
     setProgress: function (m) { prog = m; }, setIntensity: function (L) { pendL = clamp(L | 0, 1, 4); }, calcIntensity: calcIntensity, resetRace: resetRace,
     gapUsed: function () { return gapUsed; }, current: function () { return TR ? TR.id : null; }, ready: function () { return !!C; },
     update: update, rivalSkid: rivalSkid, boost: boost, jingle: jingle, setMusicVol: setMusicVol, setSfxVol: setSfxVol,
-    setTime: function (t) { manualT = t; }, sfxIn: function () { return sfxBus; },
+    setTime: function (t) { manualT = t; }, sfxIn: function () { return sfxBus; }, engIn: engIn, engOut: function () { return EQ.vol; }, skidOut: function () { return SQ.vol; },
     barDur: function (id) { return 60 / TRK[id].bpm * 4; }, tracks: TRK,
     info: function () { return pos ? { sec: pos.sec, bar: pos.bar, step: pos.step, t: pos.t, L: pos.L, l4: pos.l4, tp: pos.tp, z: pos.z, hot: pos.hot, timer: !!timer } : null; }
   };

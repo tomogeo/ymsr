@@ -466,6 +466,8 @@ var SC = {}; ECARS.forEach(function (c) { SC[c.name] = c; });
 var X = { eng: null, drv: null, out: null, name: '', building: false, gen: 0, rel: 0, T: 0, fails: 0,
   builds: 0, releases: 0, shifts: 0, lastFire: -9, lastBoost: -9, boosts: 0, o: null, tgt: 0, sIn: 0 };
 function clamp(x, a, b) { return x < a ? a : x > b ? b : x; }
+// v14.2 各車響度校正（dB）：「中」音量、60% 車速全油門時，跟甩尾聲（約 −12.5 dBFS RMS）一樣大；用 /home/claude/tests/loud.js 量
+var ELV = { Z33S: 3, YP5: 11, XR60: 4.2, K12X: 2.6, TR8S: 2.7, LN45: 7.9, P92: 3.9, R36: 4.2, V12S: 3.8, RD28: 11.3 };
 function volK() { var v = save.engVol; return v === '0' ? 0 : v === 'lo' ? 0.3 : v === 'hi' ? 1.1 : 0.6; }
 function release() {
   clearTimeout(X.rel); X.rel = 0; X.gen++; X.building = false;
@@ -480,7 +482,7 @@ function build(c) {
   function go() {
     if (gen !== X.gen || !AC) return; X.building = false;
     try {
-      var o = AC.createGain(); o.gain.value = 0; o.connect(sfxG);
+      var o = AC.createGain(); o.gain.value = 0; o.connect((SND.engIn && SND.engIn()) || sfxG);   // v14.2：走引擎獨立通道
       var e = makeEngine(AC, sc.p, o); X.out = o; X.eng = e; X.drv = new Driver(sc); X.name = c.name; X.builds++; X.T = 0;
       X.fresh = true; var s0 = X.drv.step(0, 0, false, false); applyState(e, s0, AC.currentTime);
     } catch (er) { X.fails++; X.eng = null; if (X.out) { try { X.out.disconnect(); } catch (e2) { } } X.out = null; if (window.console) console.warn('引擎聲建立失敗', er); }
@@ -527,8 +529,8 @@ var ENG = {
     if (o.thr >= 0.99 && thr > 0) o.thr = Math.min(1, 0.35 + 0.65 * thr);   // 部分油門（智慧油門、只按甩尾鍵）聲音跟著小一點
     X.o = o; X.sIn = s; if (o.shift) X.shifts++;
     var now = AC.currentTime; applyState(X.eng, o, now);
-    var duck = 1 - 0.5 * clamp(pl.dbs || 0, 0, 1);   // 甩尾中引擎降約 6 dB，讓胎嘯出來
-    X.tgt = vk * duck; X.out.gain.setTargetAtTime(X.tgt, now, 0.08);
+    var duck = 1 - 0.292 * clamp(pl.dbs || 0, 0, 1);   // v14.2：甩尾中引擎只降約 3 dB（老師選），胎嘯仍是主角
+    X.tgt = vk * duck * Math.pow(10, (ELV[c.name] || 0) / 20); X.out.gain.setTargetAtTime(X.tgt, now, 0.08);
   },
   state: function () {
     return { on: !!X.eng, building: X.building, kind: X.eng ? X.eng.kind : null, name: X.name, builds: X.builds, releases: X.releases, shifts: X.shifts, boosts: X.boosts,
