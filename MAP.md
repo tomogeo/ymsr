@@ -30,6 +30,7 @@
 | `05-scenery-yd.js` | `sceneryYD`（仰德全線、建築外牆、地標）＋**切換賽道 `useTrack`**（最後 10 行） |
 | `05b-scenery-bl.js` | `sceneryBL`（v12b 第三章巴拉卡公路暫用景物：由 sceneryYD 精簡，保留路面／護欄／地形／樹林／路燈／導標，拿掉房屋與地標；完整景觀之後再做） |
 | `05c-scenery-yt.js` | `sceneryYT`（v15a 第四章陽投公路暫用景物：由 sceneryBL 精簡，保留路面／路肩／護欄／地形／樹林／路燈／導標／路牌／終點拱門，拿掉海岸、塔、湖、牌坊、霧區、遠景；燈海、硫磺白煙、溫泉街之後再做） |
+| `05d-landmarks-yt.js` | `landmarksYT(G,X)`（v15c 第四章大景點，generator，05c 最後 `yield*` 呼叫、回傳 steam／ENDX／ENDZ／city／frame／sky／quality）：台北盆地遠景（燈海、101、關渡平原、淡水河、觀音山，CITY 群組以相機為中心縮放、垂直誇張 VEX=4）、硫磺谷／龍鳳谷裸地＋噴氣孔白煙＋飄過路面的淡煙、地熱谷綠池、北投溫泉街（旅館、紅燈籠、溫泉博物館、新北投站）、竹子湖海芋田＋農舍＋觀景台＋陽明書屋、七星／大屯／紗帽／中正山、農路段竹林與菜田。自己用 `hash()`，不動共用亂數；視覺用 `window.__lmYT` 看面數。終點南／西南的地形在 01-track.js `mkYTg` 降到 −45 m 讓燈海看得到 |
 | `06-cars.js` | 車子程序模型 `TYPES`、`buildCarGeo`、輪子、`makeCar`、車燈 `carGlow`、`carPose` |
 | `06b-lux.js` | v14r3 高級車 6～9 號：`LUX[ti].S` 斷面表（欄位 `LXK`）→ `buildLux` 多斷面曲面（loft）車身＋窗＋輪拱；`lxRecess` 嵌入式燈組／凹槽（規格寫在 `LUX_EL[ti]`，同軸一次挖洞 `cut`）；`luxCommon` 後視鏡／門縫／前下巴 |
 | `07-garage.js` | 3D 車庫選車 |

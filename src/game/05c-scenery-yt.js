@@ -308,6 +308,7 @@ function* sceneryYT(G){   // generator（讀取時分段做，yield 的數字＝
   var lampGlow=points(lampPts,5,0xffa85a,true,G);
 
   (function(){var lg2=LK.geo();if(lg2){var lmM2=new THREE.Mesh(lg2,bldM);lmM2.castShadow=true;lmM2.receiveShadow=true;LM.add(lmM2);}})();   // 本段新增的建築（遊客服務站、牌坊、涼亭、農舍、電視塔）
+  var LMK=yield* landmarksYT(G,{hf:hf,surfY:surfY,hb:hb,distRoad:distRoad,M:M,cx:cx,cz:cz});   // v15c：大景點全部在 05d-landmarks-yt.js
   v10bake(LM);v10cSweep(G,'yt');
   yield .95;var T4=performance.now();
   // ---------- 區塊距離裁切（視錐裁切交給 three，包圍球已設好） ----------
@@ -327,10 +328,10 @@ function* sceneryYT(G){   // generator（讀取時分段做，yield 的數字＝
     ms:{plan:Math.round(T05-T0),hfield:Math.round(T1-T05),chunks:Math.round(T2-T1),tiles:Math.round(T3-T2),landmarks:Math.round(T4-T3),total:Math.round(T5-T0)}};
   // 夜空的橘色光暈方向＝路線終點方向（山下的城市；之後做燈海時再換成真正的盆地方位）
   var ex=PX[N-1]-PX[0],ez=PZ[N-1]-PZ[0],el=Math.hypot(ex,ez)||1;
-  return {quality:function(q2){ql=QL[q2]||1;RBB.visible=q2!=='low';var lo=q2==='low';CHUNKS.forEach(function(Cq){Cq.userData.lo=lo;(Cq.userData.x||[]).forEach(function(M2){M2.visible=!lo;});});},
-    steam:[],ENDX:ex/el,ENDZ:ez/el,cx:cx,cz:cz,minY:minY,fog:[40,560,220,2600],H:H,
-    frame:function(){v10U.time.value=performance.now()/1000;cull();},
-    sky:function(n){lampGlow.visible=n;V10C_BLDU.night.value=n?1:0;
+  return {quality:function(q2){ql=QL[q2]||1;RBB.visible=q2!=='low';LMK.quality(q2);var lo=q2==='low';CHUNKS.forEach(function(Cq){Cq.userData.lo=lo;(Cq.userData.x||[]).forEach(function(M2){M2.visible=!lo;});});},
+    steam:LMK.steam,ENDX:LMK.ENDX,ENDZ:LMK.ENDZ,city:LMK.city,cx:cx,cz:cz,minY:minY,fog:[40,560,220,2600],H:H,
+    frame:function(){v10U.time.value=performance.now()/1000;cull();LMK.frame();},
+    sky:function(n){lampGlow.visible=n;V10C_BLDU.night.value=n?1:0;LMK.sky(n);
       setC(reflM.color,n?0xffb040:0xd08a1e);MBB.color.setScalar(n?.16:1);SIGNM.forEach(function(m){m.color.setScalar(n?.62:1);});LMSIGN.forEach(function(m){m.emissiveIntensity=n?.32:0;});
       lampLens.color.copy(n?new THREE.Color(4,2.9,1.5):new THREE.Color(.6,.6,.58));poleM.color.setScalar(n?.42:1);   // 夜晚電線桿／路燈桿被車燈照到會過亮，Bloom 會暈出淡方形光塊
       cull();}};

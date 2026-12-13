@@ -181,7 +181,7 @@ function* mkYTg(){
   t.far={};
   // ---- 區域地形高度場（30 m 格點）：以路面高度為錨的趨勢＋雜訊，並限制「離路越近越不能高過／低過路面」 ----
   var x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(i=0;i<N;i++){x0=Math.min(x0,PX[i]);x1=Math.max(x1,PX[i]);z0=Math.min(z0,PZ[i]);z1=Math.max(z1,PZ[i]);}
-  x0-=1800;x1+=1800;z0-=1800;z1+=1800;var G=30,nx=Math.ceil((x1-x0)/G)+1,nz=Math.ceil((z1-z0)/G)+1,H=new Float32Array(nx*nz),Dm=new Float32Array(nx*nz);
+  var XMN=x0;x0-=1800;x1+=1800;z0-=1800;z1+=1800;var G=30,nx=Math.ceil((x1-x0)/G)+1,nz=Math.ceil((z1-z0)/G)+1,H=new Float32Array(nx*nz),Dm=new Float32Array(nx*nz);
   // 趨勢平面（最小平方法：y = a + b x + c z）
   var S0=0,Sx=0,Sz=0,Sxx=0,Sxz=0,Szz=0,Sy=0,Sxy=0,Szy=0;
   for(i=0;i<N;i+=5){var X=PX[i],Z=PZ[i],Y=PY[i];S0++;Sx+=X;Sz+=Z;Sxx+=X*X;Sxz+=X*Z;Szz+=Z*Z;Sy+=Y;Sxy+=X*Y;Szy+=Z*Y;}
@@ -204,7 +204,9 @@ function* mkYTg(){
       for(var q2=0;q2<arr2.length;q2++){var k4=arr2[q2],dx2=gx-PX[k4],dz2=gz-PZ[k4],d=Math.sqrt(dx2*dx2+dz2*dz2);if(d>380)continue;
         if(d<dmin)dmin=d;var e=Math.max(0,d-10);U=Math.min(U,PY[k4]-1.6+.5*e);Lo=Math.max(Lo,PY[k4]-2.5-.65*e);}}
     var h=tr+nz2*smoothstep(30,260,dmin)*smoothstep(5,80,tr);
-    if(h<4)h=4;h=Math.max(h,Lo);h=Math.min(h,U);
+    if(h<4)h=4;
+    h-=(h+45)*Math.max(smoothstep(PZ[N-1]-360,PZ[N-1]+740,gz),(1-smoothstep(XMN-1700,XMN+100,gx))*smoothstep(2400,3300,gz));   // v15c：終點南邊、西南邊的地面往台北盆地一路降到 −45 m（燈海才看得到、不會被台地邊緣擋住；只影響遠處地形，路旁 Lo／U 限制照舊）
+    h=Math.max(h,Lo);h=Math.min(h,U);
     H[r*nx+c]=h;Dm[r*nx+c]=dmin;}}
   // 路面底下的地形網格點一律壓低（三角形內插不會穿出路面／護欄）
   for(i=0;i<N;i++)for(var lt=-8;lt<=8.01;lt+=1.6){var qx=PX[i]-Math.sin(TH[i])*lt,qz=PZ[i]+Math.cos(TH[i])*lt,fx2=clamp((qx-x0)/G,0,nx-1.001),fz2=clamp((qz-z0)/G,0,nz-1.001),c2=fx2|0,r2=fz2|0,lim=PY[i]-.6;
