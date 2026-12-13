@@ -30,17 +30,40 @@ function toMenu(){state='menu';show('title',false);show('pause',false);show('res
   if(A.mode!=='shots'){A.mode='shots';$('title').classList.add('hide');startShot('A');A.noFade=true;}else A.cut=true;
   for(var ri in raced)rerollRival(+ri);raced={};curCh=STAGES[selRiv].ch;
   tutThen=false;openPage('main');}
-function startRace(){var tr0=STAGES[selRiv].tr;if(LD.busy)return;if(!SCN[tr0]){ensureTrack(tr0,startRace);return;}   // v13.2：賽道還沒蓋過 → 先讀取
-  var oldP=pCar,oldR=rCar;if(pCar)scene.remove(pCar);if(rCar)scene.remove(rCar);show('title',false);if(A.car)A.car.visible=false;if(A.rcar)A.rcar.visible=false;setFade(0);
-  if(useTrack(STAGES[selRiv].tr))attractReset(14);curCh=STAGES[selRiv].ch;raced[selRiv]=1;
-  var c=CARS[selCar],r=rivalObj(selRiv);pCar=makeCar(c);rCar=makeCar(r);vp=profile(r.grip,r.vmax);
-  // v13.2：每條賽道第一場先把車子、胎煙、火花都預先編譯（以前開賽第一下會頓）；上一場的車 1.5 秒後釋放（以前只拿掉沒清，越跑越吃記憶體）
+// v14.2：開始比賽＝先顯示讀取畫面（音樂、引擎聲淡出停止）→ 賽道（沒蓋過才蓋）→ 建車 → 預先編譯 → 建引擎聲 → 收畫面、進倒數（音樂從頭淡入）
+function startRace(){var tr0=STAGES[selRiv].tr;if(LD.busy)return;
+  if(!ldBegin('準備比賽',.03,'準備中…'))return;
+  var c=CARS[selCar],r=rivalObj(selRiv),oldP=pCar,oldR=rCar,nP=null,nR=null;
+  var step2=function(){$('ldT').textContent='準備比賽';ldSet(.62,'建立車輛…');
+    nextPaint(function(){
+      if(pCar)scene.remove(pCar);if(rCar)scene.remove(rCar);show('title',false);if(A.car)A.car.visible=false;if(A.rcar)A.rcar.visible=false;setFade(0);
+      if(useTrack(tr0))attractReset(14);
+      nP=makeCar(c);nR=makeCar(r);nP.visible=false;nR.visible=false;   // 先藏起來，倒數開始才現身
+      ldSet(.75,'預先編譯畫面…');
+      nextPaint(function(){
+        // v13.2：每條賽道第一場先把車子、胎煙、火花都預先編譯（以前開賽第一下會頓）
+        if(!LD.warm[tr0+'_race']){LD.warm[tr0+'_race']=1;}warmUp();
+        ldSet(.88,'準備引擎聲…');
+        // 引擎聲（AudioWorklet 非同步載入）：state 還不是 countdown，ENG.frame 不會出聲；最多等 2.5 秒
+        ENG.start(c);var w0=performance.now();
+        (function wait(){if(ENG.state().building&&performance.now()-w0<2500){setTimeout(wait,50);return;}
+          ldEnd(function(){launch(c,r,nP,nR,oldP,oldR);});})();});});};
+  if(!SCN[tr0])ensureTrack(tr0,step2,true);else nextPaint(step2);}
+// 測試用同步版（__game.start）：不跳讀取畫面，行為等同 v14.1 的 startRace
+function startRaceNow(){var tr0=STAGES[selRiv].tr,c=CARS[selCar],r=rivalObj(selRiv),oldP=pCar,oldR=rCar;
+  if(oldP)scene.remove(oldP);if(oldR)scene.remove(oldR);show('title',false);if(A.car)A.car.visible=false;if(A.rcar)A.rcar.visible=false;setFade(0);
+  if(useTrack(tr0))attractReset(14);var nP=makeCar(c),nR=makeCar(r);
   if(!LD.warm[tr0+'_race']){LD.warm[tr0+'_race']=1;warmUp();}
+  sndQuiet();ENG.start(c);launch(c,r,nP,nR,oldP,oldR);}
+function launch(c,r,nP,nR,oldP,oldR){
+  pCar=nP;rCar=nR;pCar.visible=true;rCar.visible=true;vp=profile(r.grip,r.vmax);curCh=STAGES[selRiv].ch;raced[selRiv]=1;
+  carGlow(pCar);carGlow(rCar);   // 讀取時藏著的車，補上一次車燈狀態
+  // 上一場的車 1.5 秒後釋放（以前只拿掉沒清，越跑越吃記憶體）
   setTimeout(function(){[oldP,oldR].forEach(function(g){if(g&&g!==pCar&&g!==rCar)dropCar(g);});},1500);
   pl={s:14,d:2.2,v:0,a:0,steer:0,drift:false,dir:0,charge:0,thr:0,bt:0,brk:0,da:DA0,dbs:0,vrec:0,boost:0,slip:0,c:c,fin:false,db:0,dist:0,scrape:0,wa:0,ax:0,ay:0,sus:newSus()};
   rv={s:22,d:-2.2,v:0,c:r,fin:false,dv:0,dist:0,sus:newSus()};snapPrev();accT=0;camInit=false;
   raceT=0;cdT=3.2;cdN=4;endT=0;won=false;zoneShown=-1;camYaw=TH[0];shake=0;state='countdown';
-  SND.resetRace();SND.setIntensity(1);sndL=1;sndLog=[{t:0,s:pl.s,L:1}];curTrk=null;sndQuiet();ENG.start(c);musFor();
+  SND.resetRace();SND.setIntensity(1);sndL=1;sndLog=[{t:0,s:pl.s,L:1}];curTrk=null;musFor();   // 讀取畫面期間音樂是暫停的，musFor 只換曲，ldEnd 收尾時才從頭淡入
   hudReset();
   show('menu',false);show('pause',false);show('result',false);show('hud',true);show('pz',true);show('fsb',true);hudCv(true);show('touch',isTouch);show('cd',true);labels();}
 function togglePause(){if(MPA){mpPause();return;}if(state==='race'){state='paused';labels();show('pause',true);sndQuiet();}else if(state==='paused'){state='race';show('pause',false);}}

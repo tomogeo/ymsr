@@ -486,7 +486,7 @@ var SND = (function () {
     dly.delayTime.setValueAtTime(pos.sp * 3, t);
   }
   function schedule(until) {
-    if (!TR || !pos) return;
+    if (!TR || !pos || held) return;   // v14.2：讀取畫面期間 held＝true，不排新音符
     var n = now(); if (pos.t < n - .05) {   // 落後（分頁在背景、計時器被節流）：跳過錯過的格子到下一小節線，再對時
       while (pos.step !== 0 && pos.t < n) { pos.step = (pos.step + 1) % 16; pos.t += pos.sp; }
       if (pos.t < n) pos.t = n + .05; }
@@ -570,6 +570,19 @@ var SND = (function () {
   /* ---------- 音量 ---------- */
   function lvl(x, tbl, def) { if (typeof x === 'number') return x; return tbl.hasOwnProperty(x) ? tbl[x] : tbl[def]; }
   function setMusicVol(l) { musVolLv = l; if (musVolG) musVolG.gain.setTargetAtTime(lvl(l, MUSV, 'mid'), now(), .05); }
+  /* v14.2：讀取畫面用。pauseMusic＝淡出後不再排新音符（schedule 看 held）；resumeMusic＝從目前段落的第 0 小節重新開始、淡入。
+     淡入淡出用 musVolG 後面多接的一個增益 pauseG（延遲建立），不動 musVolG／musDuck，所以音量設定與甩尾壓低不受影響。 */
+  var held = false, pauseG = null;
+  function pauseMusic(fade) {
+    if (!C || held) return; held = true;
+    if (!pauseG) { pauseG = G(1); try { musVolG.disconnect(master); } catch (e) { } musVolG.connect(pauseG); pauseG.connect(master); }
+    var t = now(); pauseG.gain.cancelScheduledValues(t); pauseG.gain.setValueAtTime(pauseG.gain.value, t); pauseG.gain.linearRampToValueAtTime(0, t + (fade || .3));
+  }
+  function resumeMusic(fade) {
+    if (!C || !held) return; held = false; var t = now();
+    if (TR && pos) { silence(t); pos.step = 0; pos.t = t + .08; pos.nz = null; pos.fill = false; if (pos.sec !== null) pos.bar = -1; }   // bar=-1：barStart 的 advance 會 +1 回到該段落第 0 小節
+    if (pauseG) { pauseG.gain.cancelScheduledValues(t); pauseG.gain.setValueAtTime(0, t); pauseG.gain.linearRampToValueAtTime(1, t + (fade || 1) + .08); }
+  }
   function setSfxVol(l) { sfxVolLv = l; if (sfxVolG) sfxVolG.gain.setTargetAtTime(lvl(l, SFXV, 'mid'), now(), .05); if (SQ.vol) SQ.vol.gain.setTargetAtTime(lvl(l, SFXV, 'mid') * SKID_MK, now(), .05); }
 
   /* 遊戲狀態 → 強度層（含遲滯，避免在邊界來回跳） */
@@ -595,6 +608,7 @@ var SND = (function () {
     setProgress: function (m) { prog = m; }, setIntensity: function (L) { pendL = clamp(L | 0, 1, 4); }, calcIntensity: calcIntensity, resetRace: resetRace,
     gapUsed: function () { return gapUsed; }, current: function () { return TR ? TR.id : null; }, ready: function () { return !!C; },
     update: update, rivalSkid: rivalSkid, boost: boost, jingle: jingle, setMusicVol: setMusicVol, setSfxVol: setSfxVol,
+    pauseMusic: pauseMusic, resumeMusic: resumeMusic, musicHeld: function () { return held; },
     setTime: function (t) { manualT = t; }, sfxIn: function () { return sfxBus; },
     barDur: function (id) { return 60 / TRK[id].bpm * 4; }, tracks: TRK,
     info: function () { return pos ? { sec: pos.sec, bar: pos.bar, step: pos.step, t: pos.t, L: pos.L, l4: pos.l4, tp: pos.tp, z: pos.z, hot: pos.hot, timer: !!timer } : null; }

@@ -18,18 +18,35 @@ var LD={busy:false,again:false,warm:{},step:null};
 function ldSet(p,t){$('ldI').style.width=Math.round(p*100)+'%';if(t)$('ldS').textContent=t;}
 function nextPaint(f){requestAnimationFrame(function(){requestAnimationFrame(f);});}   // 等兩幀，確定讀取畫面已經畫上去
 function warmUp(){try{csmScan();renderer.compile(scene,cam);}catch(e){console.warn('預先編譯失敗（不影響遊戲）',e);}}
-function ensureTrack(id,cb){if(SCN[id]){cb();return;}if(LD.busy)return;LD.busy=true;
-  $('ldT').textContent='讀取　'+TRACKN[id];ldSet(.04,'建立景物…');show('ld',true);$('ld').classList.add('run');
+// v14.2：共用讀取畫面。ldBegin(標題,進度,文字)＝顯示條紋讀取畫面、擋輸入、音樂與引擎聲淡出停止；ldEnd(cb)＝至少顯示 0.4 秒後收起、音樂從段落開頭淡入、再呼叫 cb。
+// 用法：if(!ldBegin('讀取　XX'))return; nextPaint(function(){ …做事…; ldSet(.6,'…'); nextPaint(function(){ …; ldEnd(function(){…}); }); });
+var LDX={t0:0,log:[]};
+function ldAudio(on){if(!AC)return;
+  if(on){try{SND.pauseMusic(.3);}catch(e){}sndQuiet();}   // 引擎聲 ENG.stop() 自己淡出；甩尾胎嘯歸零
+  else{try{SND.resumeMusic(1);}catch(e){}}}
+function ldBegin(title,p,txt){if(LD.busy)return false;LD.busy=true;LDX.t0=performance.now();LDX.log.push({t:LDX.t0,title:title});if(LDX.log.length>40)LDX.log.shift();
+  $('ldT').textContent=title;ldSet(p==null?.04:p,txt||'');show('ld',true);$('ld').classList.add('run');ldAudio(true);return true;}
+function ldHide(){show('ld',false);$('ld').classList.remove('run');LD.busy=false;AR.last=-1;}
+function ldEnd(cb,mt){ldSet(1,'完成');var wait=Math.max(120,(mt||400)-(performance.now()-LDX.t0));
+  setTimeout(function(){ldHide();try{if(cb)cb();}catch(e){console.error(e);}finally{ldAudio(false);LDX.log[LDX.log.length-1]&&(LDX.log[LDX.log.length-1].ms=Math.round(performance.now()-LDX.t0));}},wait);}
+function ldFail(msg){ldHide();ldAudio(false);if(msg)toast(msg);}
+// 讀取中擋鍵盤（滑鼠／觸控由 #ld 全螢幕遮罩擋住）
+window.addEventListener('keydown',function(e){if(LD.busy){e.stopImmediatePropagation();e.preventDefault();}},true);
+// hold＝true：呼叫者已經 ldBegin（開始比賽接續用，進度條只佔前 60%、結束不收讀取畫面，由呼叫者接手）
+function ensureTrack(id,cb,hold){if(SCN[id]){cb();return;}if(LD.busy&&!hold)return;
+  var P=function(x){return hold?x*.6:x;};
+  if(hold){$('ldT').textContent='讀取　'+TRACKN[id];ldSet(P(.04),'建立景物…');}else ldBegin('讀取　'+TRACKN[id],.04,'建立景物…');
   nextPaint(function(){var g=trackGen(id),chg=false;
     // v13.3：每幀只做 ~14 ms（loop 裡呼叫 LD.step），畫面跟進度條一直在動；以前整段一次做完會卡住 1～3 秒
     LD.step=function(){var t0=performance.now(),r;
-      try{do{r=g.next();if(!r.done&&r.value)ldSet(.04+.66*r.value);}while(!r.done&&performance.now()-t0<14);}catch(e){console.error(e);r={done:true,value:false};}
+      try{do{r=g.next();if(!r.done&&r.value)ldSet(P(.04+.66*r.value));}while(!r.done&&performance.now()-t0<14);}catch(e){console.error(e);r={done:true,value:false};}
       if(!r.done)return;LD.step=null;chg=r.value;if(chg)attractReset(14);
-      if(!SCN[id]){show('ld',false);$('ld').classList.remove('run');LD.busy=false;LD.again=false;toast('賽道讀取失敗，請重新整理');return;}
-      ldSet(.72,'準備陰影與材質…');
-      nextPaint(function(){try{csmScan();}catch(e){}ldSet(.8,'預先編譯畫面…');
-        nextPaint(function(){warmUp();LD.warm[id]=1;ldSet(1,'完成');
-          setTimeout(function(){show('ld',false);$('ld').classList.remove('run');LD.busy=false;AR.last=-1;cb();if(LD.again){LD.again=false;syncTrack();}},200);});});};});}
+      if(!SCN[id]){LD.again=false;ldFail('賽道讀取失敗，請重新整理');return;}
+      ldSet(P(.72),'準備陰影與材質…');
+      nextPaint(function(){try{csmScan();}catch(e){}ldSet(P(.8),'預先編譯畫面…');
+        nextPaint(function(){warmUp();LD.warm[id]=1;
+          if(hold){ldSet(.6);cb();return;}
+          ldEnd(function(){cb();if(LD.again){LD.again=false;syncTrack();}});});});};});}
 function chTabs(){var L2=document.querySelectorAll('[data-ch]');for(var i=0;i<L2.length;i++){var c=+L2[i].dataset.ch;L2[i].classList.toggle('on',c===curCh);L2[i].classList.toggle('lk',!chUnlocked(c));}}
 function setCh(ch,snd){ch=clamp(ch|0,0,2);if(!chUnlocked(ch)){fsMsg('打贏'+TRACKN[CHT[ch-1]]+'三關，就會解鎖'+CHN[ch]+'「'+TRACKN[CHT[ch]]+'」');return;}
   if(ch!==curCh&&snd)uiTick();curCh=ch;save.ch=ch;persist();selRiv=nextStage(ch);syncTrack();buildMenu();}
@@ -131,7 +148,12 @@ function refreshSeg(){var L2=document.querySelectorAll('.seg[data-k]');for(var i
   for(var j=0;j<bs.length;j++){bs[j].classList.toggle('on',bs[j].dataset.v===v);if(R.t)bs[j].firstChild.textContent=R.t([bs[j].dataset.v],v);}}}
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.sg[data-k]');if(!b)return;var R=SROWS[b.dataset.k];if(b.dataset.v!==R.get()||R.t)uiTick();R.set(b.dataset.v);refreshSeg();});
 function setNight(on){night=!!on;save.night=night;persist();applySky();labels();}
-function setQ(q){if(!QN[q])return;save.quality=q;persist();applyQuality();labels();qualityChanged();}
+function setQ(q,instant){if(!QN[q])return;
+  if(instant){save.quality=q;persist();applyQuality();labels();qualityChanged();return;}   // instant＝測試用同步版
+  if(LD.busy||q===save.quality)return;   // 讀取中不能切；選一樣的畫質＝沒東西要做
+  if(!ldBegin('切換畫質',.1,'重建特效…'))return;
+  nextPaint(function(){save.quality=q;persist();applyQuality();labels();qualityChanged();ldSet(.6,'預先編譯畫面…');
+    nextPaint(function(){warmUp();ldEnd();});});}
 // 操作教學
 function buildTut(){var pc=tutMode==='pc',au=save.auto,bs=$('tutTg').querySelectorAll('.sg');for(var i=0;i<bs.length;i++)bs[i].classList.toggle('on',bs[i].dataset.tm===tutMode);
   $('tk1').innerHTML=pc?'<b>空白鍵</b>＋<b>← →</b>':'<b class="ph">甩尾</b>＋<b class="ph">◀ ▶</b><span>'+(au?'甩尾＝右下大圓鈕':'甩尾＝右側上方圓鈕')+'</span>';

@@ -63,10 +63,34 @@ function garageFill(){
   $('gOk').disabled=lk;$('gOk').textContent=lk?'未解鎖':'確定';
   ['gB0','gB1','gB2'].forEach(function(id,k){var el=$(id);el.style.transition='none';el.style.width='0%';void el.offsetWidth;el.style.transition='width .7s cubic-bezier(.2,.8,.2,1) '+(k*.08+.1)+'s';el.style.width=vals[k]+'%';});
   var pn=$('gPanel');pn.classList.remove('pop');void pn.offsetWidth;pn.classList.add('pop');}
-function garageSet(i,dir){i=(i+CARS.length)%CARS.length;if(i===gIdx)return;gPrev=gIdx;gIdx=i;gTrans=0;gDir=dir||1;garageCar(gIdx);garageFill();}
-function openGarage(){
+// v14.2：還沒建過的車（或畫質／鎖定狀態變了要重建）才跳讀取畫面；建過的直接切
+function garageHas(i){return !!gCars[i]&&gCars[i]._q===save.quality&&gCars[i]._lk===!carUnlocked(i);}
+function garageSwitch(i,dir){if(i===gIdx)return;gPrev=gIdx;gIdx=i;gTrans=0;gDir=dir||1;garageCar(gIdx);garageFill();}
+var gWant=null;   // 讀取中又要換車：只記最後一次，讀完再處理
+function garageCompile(){try{gCars.forEach(function(g){if(g&&g.parent!==gScene)gScene.add(g);});renderer.compile(gScene,gCam);}catch(e){console.warn('車庫預先編譯失敗（不影響遊戲）',e);}}
+function garageSet(i,dir){i=(i+CARS.length)%CARS.length;
+  if(LD.busy){if(gLoading){gWant={i:i,dir:dir};}return;}   // 其他讀取中：擋掉
+  if(i===gIdx)return;
+  if(garageHas(i)){garageSwitch(i,dir);return;}
+  gWant={i:i,dir:dir};gLoading=true;if(!ldBegin('讀取　車庫',.1,'建立車輛…')){gLoading=false;gWant=null;return;}
+  var pump=function(){var q=gWant;gWant=null;nextPaint(function(){
+    garageCar(q.i);ldSet(.6,'預先編譯畫面…');
+    nextPaint(function(){garageCompile();
+      if(gWant&&!garageHas(gWant.i)&&gWant.i!==q.i){pump();return;}   // 讀取中又選了另一台沒建過的：接著建最後一次
+      var f=gWant||q;gWant=null;
+      ldEnd(function(){gLoading=false;var f2=gWant||f;gWant=null;garageSwitch(f2.i,f2.dir);});});});};
+  pump();}
+var gLoading=false;
+function openGarage0(){
   garageInit();garageQuality();gIdx=garageHookSet?garageHookSet.idx:selCar;gPrev=-1;gTrans=1;gIdle=3;gVel=GAUTO;gRot=-.6;
   state='garage';show('menu',false);show('garage',true);garageCar(gIdx);garageFill();garageLayout();}
+function openGarage(){
+  if(LD.busy)return;
+  var want=garageHookSet?garageHookSet.idx:selCar;
+  if(gScene&&garageHas(want)){openGarage0();return;}   // 場景和這台車都建過了：直接開
+  if(!ldBegin('讀取　車庫',.1,'建立車庫…'))return;
+  nextPaint(function(){openGarage0();ldSet(.6,'預先編譯畫面…');
+    nextPaint(function(){garageCompile();ldEnd();});});}
 function closeGarage(ok){
   if(state!=='garage')return;
   if(ok&&!carUnlocked(gIdx)){var t=$('gLock');t.style.transition='none';t.style.background='rgba(120,20,10,.85)';void t.offsetWidth;t.style.transition='background .6s';t.style.background='';return;}   // v14：未解鎖的車不能選
