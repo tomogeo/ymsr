@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>北投・夜行 試聽｜陽明山道・下坡對決 v15</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:#05060a;color:#e8e6df;font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif}
+body{background:radial-gradient(ellipse at 50% 120%,#1a1530 0,#05060a 60%);min-height:100vh;padding:14px 14px 40px;max-width:560px;margin:0 auto}
+h1{margin:6px 0 2px;font-size:22px;letter-spacing:.06em;color:#ffd400;font-weight:900}
+.sub{font-size:13px;color:#9aa;margin-bottom:12px}
+.card{background:rgba(255,255,255,.04);border:1px solid #2a2a3a;border-left:4px solid #ffd400;border-radius:10px;padding:12px;margin:10px 0}
+.card h2{margin:0 0 8px;font-size:14px;color:#ffd400;letter-spacing:.08em}
+button{font:inherit;color:#e8e6df;background:#14141f;border:2px solid #3a3a52;border-radius:10px;min-height:52px;padding:8px 10px;cursor:pointer;touch-action:manipulation}
+button.on{background:#ffd400;color:#000;border-color:#ffd400;font-weight:900}
+button:active{transform:scale(.97)}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>button{flex:1 1 0;min-width:96px}
+#play{width:100%;min-height:72px;font-size:24px;font-weight:900;letter-spacing:.2em;background:#ffd400;color:#000;border-color:#ffd400}
+#play.playing{background:#c1121f;border-color:#c1121f;color:#fff}
+.lbl{font-size:13px;color:#aab;margin:8px 0 4px;display:flex;justify-content:space-between}
+input[type=range]{width:100%;height:36px;accent-color:#ffd400}
+.sw{display:flex;align-items:center;gap:10px;min-height:52px;font-size:16px}
+.sw input{width:28px;height:28px;accent-color:#ffd400}
+#info{font-family:ui-monospace,Menlo,monospace;font-size:12px;color:#8fd;margin-top:6px;min-height:16px}
+.old button{font-size:15px}
+.note{font-size:12px;color:#889;line-height:1.5;margin-top:8px}
+</style>
+</head>
+<body>
+<h1>北投・夜行 試聽</h1>
+<div class="sub">第四章「陽投公路」原創 Eurobeat（夜晚都市感・低音重）</div>
+
+<button id="play">▶ 播放</button>
+<div id="info">尚未播放（第一次點按才會啟動聲音）</div>
+
+<div class="card"><h2>段落（依里程）</h2>
+<div class="row" id="segs">
+<button data-m="0" class="on">前段<br><small>竹子湖</small></button>
+<button data-m="3950">中段<br><small>硫磺谷</small></button>
+<button data-m="7350">最後段<br><small>燈海</small></button></div>
+<div class="lbl"><span>里程</span><span><b id="mv">0</b> m</span></div>
+<input type="range" id="mile" min="0" max="8700" step="50" value="0">
+<label class="sw"><input type="checkbox" id="auto"> 自動往前跑（約 126 km/h，會自然切段）</label>
+</div>
+
+<div class="card"><h2>關卡（升調加速）</h2>
+<div class="row" id="stg"><button data-s="0" class="on">第一關</button><button data-s="1">第二關</button><button data-s="2">第三關</button></div>
+<div class="note" id="stginfo"></div>
+</div>
+
+<div class="card"><h2>強度</h2>
+<label class="sw"><input type="checkbox" id="l4"> 最激烈層（第 4 層：最後 300 m／咬住對手）</label>
+<div class="row" id="lv"><button data-l="2">第 2 層</button><button data-l="3" class="on">第 3 層</button></div>
+<div class="lbl"><span>音量</span><span id="vv">80%</span></div>
+<input type="range" id="vol" min="0" max="100" value="80">
+</div>
+
+<div class="card old"><h2>舊曲對照（同一個關卡、里程、強度）</h2>
+<div class="row"><button data-c="0">陽金</button><button data-c="1">仰德</button><button data-c="2">巴拉卡・霧中</button></div>
+<div class="note">陽金、仰德不依里程分段；巴拉卡依里程分三段（0／2950／8100 m），其餘設定共用。</div>
+</div>
+
+<script>
+/*@@SND@@*/
+</script>
+<script>
+(function () {
+  var $ = function (i) { return document.getElementById(i); };
+  var AC = null, playing = false, cur = { kind: 'night' }, stage = 0, lv = 3, prog = 0, autoT = null, vol = .8;
+  var BPMS = [['A 小調', 156], ['降 B 小調', 160], ['B 小調', 164]];
+  function ensure() {
+    if (AC) return;
+    var C = window.AudioContext || window.webkitAudioContext; AC = new C();
+    SND.init(AC); SND.start(); SND.setMusicVol(vol);
+  }
+  function ident() { return cur.kind === 'night' ? 9 + stage : cur.ch * 3 + stage; }
+  function L() { return $('l4').checked ? 4 : lv; }
+  function show() {
+    $('stginfo').textContent = '〈北投・夜行〉第' + (stage + 1) + '關：' + BPMS[stage][0] + '、基本 ' + BPMS[stage][1] + ' BPM（中段起隨里程再加速約 4%）';
+    var cs = document.querySelectorAll('.old button'); for (var i = 0; i < cs.length; i++) cs[i].classList.toggle('on', cur.kind === 'old' && cur.ch === +cs[i].dataset.c);
+    var ss = document.querySelectorAll('#segs button'); var seg = prog >= 7300 ? 2 : prog >= 3900 ? 1 : 0;
+    for (i = 0; i < ss.length; i++) ss[i].classList.toggle('on', i === seg && cur.kind === 'night');
+    $('play').textContent = playing ? '■ 停止' : '▶ 播放'; $('play').classList.toggle('playing', playing);
+  }
+  function go() { ensure(); if (AC.state !== 'running') AC.resume(); SND.setProgress(prog); SND.setIntensity(L()); SND.playTrack(ident()); playing = true; show(); }
+  function stop() { if (AC) SND.stop(); playing = false; show(); }
+  function setProg(m, live) { prog = m; $('mile').value = m; $('mv').textContent = m; if (AC) SND.setProgress(m); show(); }
+  $('play').onclick = function () { playing ? stop() : go(); };
+  Array.prototype.forEach.call(document.querySelectorAll('#segs button'), function (b) {
+    b.onclick = function () { cur = { kind: 'night' }; setProg(+b.dataset.m); go(); }; });
+  $('mile').oninput = function () { setProg(+this.value); };
+  Array.prototype.forEach.call(document.querySelectorAll('#stg button'), function (b) {
+    b.onclick = function () { stage = +b.dataset.s; Array.prototype.forEach.call(document.querySelectorAll('#stg button'), function (x) { x.classList.toggle('on', x === b); }); go(); }; });
+  $('l4').onchange = function () { if (AC) SND.setIntensity(L()); };
+  Array.prototype.forEach.call(document.querySelectorAll('#lv button'), function (b) {
+    b.onclick = function () { lv = +b.dataset.l; Array.prototype.forEach.call(document.querySelectorAll('#lv button'), function (x) { x.classList.toggle('on', x === b); }); if (AC) SND.setIntensity(L()); }; });
+  Array.prototype.forEach.call(document.querySelectorAll('.old button'), function (b) {
+    b.onclick = function () { cur = { kind: 'old', ch: +b.dataset.c }; go(); }; });
+  $('vol').oninput = function () { vol = this.value / 100; $('vv').textContent = this.value + '%'; if (AC) SND.setMusicVol(vol); };
+  $('auto').onchange = function () {
+    clearInterval(autoT); if (!this.checked) return;
+    autoT = setInterval(function () { if (!playing) return; setProg(Math.min(8700, prog + 35 * .25)); }, 250); };
+  setInterval(function () { var f = AC && playing && SND.info(); if (f) $('info').textContent = '#' + ident() + '  段落 ' + f.sec + ' 第' + (f.bar + 1) + '小節  區 ' + f.z + (f.hot ? '  最激烈' : '') + '  層 ' + f.L; }, 300);
+  document.addEventListener('visibilitychange', function () { if (document.hidden && AC && playing) AC.suspend(); else if (AC && playing) AC.resume(); });
+  /* 測試／匯出用（不在畫面上）：離線渲染 sec 秒成 16-bit 立體聲 WAV，回傳 base64 */
+  window.__pv = {
+    SND: SND,
+    state: function () { return { playing: playing, prog: prog, id: ident(), ctx: AC ? AC.state : null, info: AC && SND.info() }; },
+    render: function (id, m, level, sec) {
+      var sr = 44100, off = new OfflineAudioContext(2, sr * sec, sr);
+      SND.init(off); SND.setProgress(m); SND.setIntensity(level); SND.setTime(0); SND.playTrack(id);
+      for (var t = 0; t < sec; t += .05) { SND.setTime(t); SND.schedule(t + .3); }
+      SND.setTime(null);
+      return off.startRendering().then(function (buf) {
+        var n = buf.length, a = buf.getChannelData(0), b = buf.getChannelData(1), u = new Uint8Array(44 + n * 4), dv = new DataView(u.buffer);
+        function s(o, x) { for (var i = 0; i < x.length; i++) dv.setUint8(o + i, x.charCodeAt(i)); }
+        s(0, 'RIFF'); dv.setUint32(4, 36 + n * 4, true); s(8, 'WAVEfmt '); dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 2, true);
+        dv.setUint32(24, sr, true); dv.setUint32(28, sr * 4, true); dv.setUint16(32, 4, true); dv.setUint16(34, 16, true); s(36, 'data'); dv.setUint32(40, n * 4, true);
+        for (var i = 0; i < n; i++) { dv.setInt16(44 + i * 4, Math.max(-1, Math.min(1, a[i])) * 32767, true); dv.setInt16(46 + i * 4, Math.max(-1, Math.min(1, b[i])) * 32767, true); }
+        var bin = '', CH = 8192; for (i = 0; i < u.length; i += CH) bin += String.fromCharCode.apply(null, u.subarray(i, i + CH));
+        return btoa(bin);
+      });
+    }
+  };
+  show();
+})();
+</script>
+</body>
+</html>
