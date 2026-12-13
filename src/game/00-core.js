@@ -23,6 +23,7 @@ function persist(){try{localStorage.setItem('ymsRace',JSON.stringify(save));}cat
 // v9：舊存檔（v8 以前只有三關）→ 打贏過第三關就直接解鎖第二章；進度不會掉
 if(!(save.ver>=9)){if(!save.best||typeof save.best!=='object')save.best={};if(save.best[2]||save.best['2'])save.unlocked=Math.max(save.unlocked|0,4);save.ver=9;try{if(localStorage.getItem('ymsRace'))persist();}catch(e){}}
 save.unlocked=Math.max(1,Math.min(9,save.unlocked|0||1));   // v12b：第三章 巴拉卡公路（關卡 6–8）；舊存檔 unlocked≤6 不用改，打贏仰德第三關後自動解鎖第 7 關
+function unl(){return UNLOCK_ALL?9:save.unlocked;}   // v14.2d：試作版（UNLOCK_ALL）全部關卡都能選，但不寫進存檔
 
 /* ---------- 資料 ---------- */
 // v9：車庫 6 台（後三台＝原本的對手車型，開放給玩家開）

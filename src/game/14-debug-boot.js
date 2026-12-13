@@ -23,6 +23,6 @@ window.__game={eng:function(){return ENG.state();},engStop:function(){ENG.stop()
   od:function(){var n=0,cov=0,v=new THREE.Vector3(),th=Math.tan(cam.fov*Math.PI/360);for(var i=0;i<smoke.length;i++){var m=smoke[i];if(!m.visible||m.material.opacity<=0)continue;v.copy(m.position).applyMatrix4(cam.matrixWorldInverse);var d=-v.z;if(d<=.05)continue;n++;var h=m.scale.y/(2*d*th),w=m.scale.x/(2*d*th*cam.aspect);cov+=Math.min(1,h)*Math.min(1,w);}return {n:n,cov:cov};}};   // v14.2 測試用：量響度
 if(isTouch)document.body.classList.add('touch');
 $('pSetGrid').innerHTML=['auto','steer','assist','quality','music','sfx','eng'].map(rowH).join('');
-curCh=((save.ch===1||save.ch===2)&&chUnlocked(save.ch))?save.ch:((save.ch===0)?0:(chUnlocked(2)&&save.unlocked<9?2:(chUnlocked(1)&&save.unlocked<6?1:0)));selRiv=nextStage(curCh);useTrack(STAGES[selRiv].tr);attractReset(14);applyQuality();buildMenu();show('title',true);updShotDots();requestAnimationFrame(loop);
+curCh=((save.ch===1||save.ch===2)&&chUnlocked(save.ch))?save.ch:((save.ch===0)?0:(chUnlocked(2)&&unl()<9?2:(chUnlocked(1)&&unl()<6?1:0)));selRiv=nextStage(curCh);useTrack(STAGES[selRiv].tr);attractReset(14);applyQuality();buildMenu();show('title',true);updShotDots();requestAnimationFrame(loop);
 if(GPU_MSG)setTimeout(function(){fsMsg(GPU_MSG);clearTimeout(fsMsgTm);fsMsgTm=setTimeout(function(){$('fsmsg').classList.add('hide');},5000);},1500);   // v14.2b 內建顯示卡自動改畫質提示（只一次）
 })();

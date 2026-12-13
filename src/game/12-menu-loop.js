@@ -5,8 +5,8 @@ var CN=['第一關','第二關','第三關'];
 function setDiff(d,snd){d=d?1:0;if(snd&&d!==save.diff)uiTick();save.diff=d;persist();A.vpi=-1;diffUI();if(state==='menu')buildMenu();}
 function diffUI(){var L2=document.querySelectorAll('[data-diff]');for(var i=0;i<L2.length;i++)L2[i].classList.toggle('on',+L2[i].dataset.diff===save.diff);document.body.classList.toggle('hard',save.diff===1);}
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-diff]');if(b)setDiff(+b.dataset.diff,true);});
-function chUnlocked(ch){return ch===0||save.unlocked>=ch*3+1;}
-function nextStage(ch){if(ch===undefined)ch=curCh;var b=ch*3;return clamp(Math.min(save.unlocked,b+3)-1,b,b+2);}
+function chUnlocked(ch){return ch===0||unl()>=ch*3+1;}
+function nextStage(ch){if(ch===undefined)ch=curCh;var b=ch*3;return clamp(Math.min(unl(),b+3)-1,b,b+2);}
 function rivName(i){var a=STAGES[i].name.split('　');return a[1]||a[0];}
 function rivDesc(i){return STAGES[i].desc+'　座車 '+CARS[rivCar(i)].name;}
 // 章節：主選單與關卡頁共用
@@ -75,7 +75,7 @@ function openPage(p){var ids={main:'mMain',stages:'pStages',settings:'pSettings'
   for(var k in ids){var el=$(ids[k]);el.classList.toggle('hide',k!==p);el.classList.remove('in');}
   var cur=$(ids[p]);void cur.offsetWidth;cur.classList.add('in');$('menu').classList.toggle('subOn',p!=='main');
   if(p==='main')mSelect(mSel,false);
-  if(p==='stages'){if(selRiv>=save.unlocked||STAGES[selRiv].ch!==curCh){selRiv=nextStage();syncTrack();}}
+  if(p==='stages'){if(selRiv>=unl()||STAGES[selRiv].ch!==curCh){selRiv=nextStage();syncTrack();}}
   if(p==='settings')buildSettings();
   if(p==='tutorial'){buildTut();if(!save.tutSeen){save.tutSeen=true;persist();}}
   buildMenu();}
@@ -112,7 +112,7 @@ function posterCar(i){if(i in PIMG)return PIMG[i];var url=null,g=null,ps=null;
     url=c2.toDataURL('image/png');}catch(e){console.warn('海報車圖無法產生',e);url=null;}
   if(g)dropCar(g,ps);PIMG[i]=url;return url;}
 function buildStages(){var h='',b0=curCh*3;
-  for(var i=b0;i<b0+3;i++){var S=PST[rivCar(i)],lock=i>=save.unlocked,b=save.best[i],img=posterImg(i);
+  for(var i=b0;i<b0+3;i++){var S=PST[rivCar(i)],lock=i>=unl(),b=save.best[i],img=posterImg(i);
     h+='<button class="pst'+(i===selRiv&&!lock?' sel':'')+(lock?' lock':'')+'" data-r="'+i+'" style="--pc:'+S.cl+';background:'+S.bg+'" aria-label="'+CN[i%3]+' '+rivName(i)+(lock?'（未解鎖）':'')+'">'+
       '<div class="pGr" style="background:linear-gradient(180deg,'+S.g+' 0%,rgba(5,7,12,.1) 38%,rgba(5,7,12,.92) 74%)"></div><div class="pStr"></div>'+
       '<div class="pNo num" style="color:'+S.no+'">0'+(i%3+1)+'</div><div class="pLb" style="color:'+S.no+'">'+(i%3===2?'FINAL':'STAGE')+'</div>'+
@@ -121,11 +121,11 @@ function buildStages(){var h='',b0=curCh*3;
       '<div class="pInfo"><div class="pCl"></div><div class="pNm">'+rivName(i)+'</div><div class="pDs">'+rivDesc(i)+'</div>'+
       '<div class="pRt"><span>'+ROUTE[STAGES[i].tr]+'</span><span>最佳 <b class="'+(b?'':'no')+'">'+(b?fmt(b):'— —')+'</b></span></div></div>'+
       '<div class="pLock"><div class="lk"></div><div>'+(i%3===0&&i>0&&lock?'打贏'+TRACKN[CHT[i/3-1]]+'三關解鎖':'打贏前一關解鎖')+'</div></div></button>';}
-  $('posters').innerHTML=h;var ok=selRiv<save.unlocked;
+  $('posters').innerHTML=h;var ok=selRiv<unl();
   $('stNote').textContent=ok?'已選：'+TRACKN[STAGES[selRiv].tr]+' '+CN[selRiv%3]+'　'+rivName(selRiv)+(save.diff?'　困難':'')+'　（點海報換關卡）':'點海報選關，再按「出發」';
   $('stGo').classList.toggle('dis',!ok);}
 $('posters').addEventListener('click',function(e){var c=e.target.closest('.pst');if(!c||c.classList.contains('lock'))return;var i=+c.dataset.r;if(i!==selRiv){selRiv=i;uiTick();syncTrack();buildMenu();}});
-$('stGo').onclick=function(){if(selRiv<save.unlocked){uiOk();beginOrTut();}};
+$('stGo').onclick=function(){if(selRiv<unl()){uiOk();beginOrTut();}};
 // 設定（並排選項；設定頁和暫停選單共用）
 var SROWS={
   night:{l:'時段',h:'背景和比賽都會跟著換',o:[['0','白天'],['1','夜晚']],get:function(){return night?'1':'0';},set:function(v){setNight(v==='1');}},
@@ -172,7 +172,7 @@ document.addEventListener('keydown',function(e){
     if(c==='ArrowUp'||c==='KeyW'){mSelect(mSel-1,true);e.preventDefault();}else if(c==='ArrowDown'||c==='KeyS'){mSelect(mSel+1,true);e.preventDefault();}
     else if((c==='Enter'||c==='NumpadEnter')&&!e.repeat){mAct(mSel);e.preventDefault();}return;}
   if(c==='Escape'||c==='Backspace'){goBack();e.preventDefault();return;}
-  if(page==='stages'){if(c==='ArrowLeft'||c==='ArrowRight'){var n=selRiv+(c==='ArrowLeft'?-1:1);if(n>=curCh*3&&n<curCh*3+3&&n<save.unlocked){selRiv=n;uiTick();buildMenu();}e.preventDefault();}
+  if(page==='stages'){if(c==='ArrowLeft'||c==='ArrowRight'){var n=selRiv+(c==='ArrowLeft'?-1:1);if(n>=curCh*3&&n<curCh*3+3&&n<unl()){selRiv=n;uiTick();buildMenu();}e.preventDefault();}
     else if((c==='Enter'||c==='NumpadEnter')&&!e.repeat){$('stGo').onclick();e.preventDefault();}}
   else if(page==='tutorial'){if(c==='ArrowLeft'||c==='ArrowRight'){tutMode=tutMode==='pc'?'phone':'pc';uiTick();buildTut();e.preventDefault();}
     else if((c==='Enter'||c==='NumpadEnter')&&!e.repeat){if(tutThen){uiOk();beginRace();}else goBack();e.preventDefault();}}});
