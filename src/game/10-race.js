@@ -111,7 +111,7 @@ var DR_IN=.3,DR_OUT=.4,DR_SCRUB=.8,DR_SCRUBMAX=25,DR_HOLD=1.5,DR_CATCH=3;
 // v13.3 車身四角碰護欄：護欄內面（離中心線公尺）、車尾貼欄時的摩擦減速（m/s²）
 var RAIL=5.38,RUB_DRAG=3;
 // 車身（含甩尾角度）不穿過護欄時，甩尾角度最多能多大；穿過就把甩尾角度推小（車尾推正）
-function slipFit(d,a,slip,ti){var T0=TYPES[ti|0]||TYPES[0],hl=T0.Ln/2,hw=T0.W/2,psi=a+slip,m=RAIL-Math.abs(d),e=hl*Math.abs(Math.sin(psi))+hw*Math.cos(psi);
+function slipFit(d,a,slip,ti,s){var T0=TYPES[ti|0]||TYPES[0],hl=T0.Ln/2,hw=T0.W/2,psi=a+slip,m=(HWA?railAt(s):RAIL)-Math.abs(d),e=hl*Math.abs(Math.sin(psi))+hw*Math.cos(psi);
   if(e<=m)return slip;var r=Math.hypot(hl,hw),pm=m>=r?Math.PI/2:(m<=hw?0:Math.asin(m/r)-Math.atan2(hw,hl));
   if(Math.abs(a)>=pm)return 0;return (psi<0?-1:1)*pm-a;}
 // v14 各車手感個性（只改這張表就好）：drv 驅動 F 前驅／R 後驅／A 四驅／M 中置四驅；brk 煞車力倍率（車重＋煞車系統）；tq 電動扭力（低速多、高速少，0＝汽油）
@@ -157,7 +157,7 @@ function updPlayer(dt){var p=pl,c=p.c,H=hnd(c),HD=H.D,si=key.r-key.l,Tc=samp(T,p
   var grip=c.grip*(1+.4*db),wmax=Math.min(1.7,grip/Math.max(p.v,7));
   var se=seff*(1-db)+clamp(p.dir*(.15+.85*p.da)+st*.3,-1,1)*db,wy=se*wmax;
   // v13.3 甩尾循彎：放開方向＝剛好沿著彎走；往彎內打＝更緊；反打＝放寬。超過甩尾極限時，多出來的側向力換成減速（輪胎刮掉速度），不往外滑
-  if(db>0){var kk=st*p.dir,sT=Math.abs(Tc)<.003?p.dir:(Tc>0?1:-1),gin=p.d*sT>0?WALL-Math.abs(p.d):9,gk=clamp((gin-1.2)/2,0,1),   // gk：靠近彎內護欄時，往內收緊漸漸取消
+  if(db>0){var kk=st*p.dir,sT=Math.abs(Tc)<.003?p.dir:(Tc>0?1:-1),gin=p.d*sT>0?(HWA?wallAt(p.s):WALL)-Math.abs(p.d):9,gk=clamp((gin-1.2)/2,0,1),   // gk：靠近彎內護欄時，往內收緊漸漸取消
       wc=p.v*Tc+p.dir*(kk>0?DR_IN*gk:DR_OUT)*kk*c.grip/Math.max(p.v,7),al=p.v*Math.abs(wc);
     if(al>grip)p.v-=Math.min(DR_SCRUBMAX,DR_SCRUB*(al-grip))*dt*db;
     if(Math.abs(kk)<.1)wc-=p.a*DR_HOLD;if(p.a*sT<0&&kk>-.1)wc-=p.a*DR_CATCH;if(kk>0&&p.a*sT>0)wc-=p.a*DR_CATCH*(1-gk);
@@ -166,7 +166,7 @@ function updPlayer(dt){var p=pl,c=p.c,H=hnd(c),HD=H.D,si=key.r-key.l,Tc=samp(T,p
   if(Math.abs(si)<.1&&!p.drift)p.a-=p.a*Math.min(1,dt*1.6)*(1-db);
   // v11a 甩尾輔助：甩尾中或高速過彎時靠近護欄，依離牆距離與朝牆橫向速度，把行進方向輕輕往路中間修（玩家往牆打就幾乎不介入）
   p.ast=0;var AK=ASSIST_K[save.assist]||0;
-  if(AK>0&&p.v>12&&!p.fin){var adw=Math.abs(p.d),sgw=p.d>0?1:-1,gw=WALL-adw,hiC=Math.abs(Tc)*p.v*p.v>c.grip*.7;
+  if(AK>0&&p.v>12&&!p.fin){var adw=Math.abs(p.d),sgw=p.d>0?1:-1,gw=(HWA?wallAt(p.s):WALL)-adw,hiC=Math.abs(Tc)*p.v*p.v>c.grip*.7;
     if((p.db>.05||hiC)&&gw<ASSIST_ZONE){var vlw=p.v*Math.sin(p.a)*sgw;   // 朝牆的橫向速度
       if(vlw>-1){var ttw=gw/Math.max(.01,vlw+Math.max(0,(se*wmax-p.v*Tc)*sgw)*p.v*.15);   // 幾秒後撞牆
         if(ttw<ASSIST_T){var aT=Math.asin(clamp(gw/ASSIST_T/p.v,0,1)),ex=(p.a+(se*wmax-p.v*Tc)*.15)*sgw-aT;   // 預估 0.15 秒後的方向，只修掉「太快撞牆」那部分的角度
@@ -175,7 +175,7 @@ function updPlayer(dt){var p=pl,c=p.c,H=hnd(c),HD=H.D,si=key.r-key.l,Tc=samp(T,p
   p.a=clamp(p.a,-.95,.95);p.v=Math.max(0,p.v);
   var ds=p.v*Math.cos(p.a)*dt/clamp(1-p.d*Tc,.6,1.6);p.s+=ds;p.d+=p.v*Math.sin(p.a)*dt;p.dist+=p.v*dt;
   // 護欄：推回、反彈部分角度、依撞擊角度掉速，不會卡在牆上磨
-  if(Math.abs(p.d)>WALL){var sg=p.d>0?1:-1,ang=p.a*sg,vw0=p.v;p.d=sg*WALL;
+  var WLp=HWA?wallAt(p.s):WALL;if(Math.abs(p.d)>WLp){var sg=p.d>0?1:-1,ang=p.a*sg,vw0=p.v;p.d=sg*WLp;
     if(ang>0){var imp=p.v*Math.sin(ang);
       if(imp>1.2){var k=clamp((ang-.04)/.5,0,1),loss=.03+((c.type===2?.18:.28)-.03)*k+Math.min(WALL_HMAX,WALL_HMU*ang);p.v*=1-loss;p.a=-p.a*.3;
         shake=Math.max(shake,Math.min(.35,imp*.05));
@@ -186,7 +186,7 @@ function updPlayer(dt){var p=pl,c=p.c,H=hnd(c),HD=H.D,si=key.r-key.l,Tc=samp(T,p
     if(p.v>4)p.scrape=.12;}
   if(p.scrape>0){var vw1=p.v;if(p.v>4)p.v=Math.max(4,p.v-WALL_DRAG*dt);p.wl=(p.wl||0)+vw1-p.v;p.scrape-=dt;}   // v11a：擦牆後 0.12 秒內持續摩擦減速（貼著牆磨＝一直減速）
   p.slip+=((st*.1)*(1-db)+p.dir*(.25+.45*p.da)*db-p.slip)*Math.min(1,dt*7);
-  var sfit=slipFit(p.d,p.a,p.slip,c.type);p.rub=0;if(sfit!==p.slip){p.slip=sfit;p.rub=1;if(p.v>4)p.v=Math.max(4,p.v-RUB_DRAG*dt);}   // v13.3 車尾碰護欄：推正＋輕微掉速
+  var sfit=slipFit(p.d,p.a,p.slip,c.type,p.s);p.rub=0;if(sfit!==p.slip){p.slip=sfit;p.rub=1;if(p.v>4)p.v=Math.max(4,p.v-RUB_DRAG*dt);}   // v13.3 車尾碰護欄：推正＋輕微掉速
   // 前輪角度（甩尾時反打，角度越大反打越多）
   p.wa=.44*((1-db)*st+db*clamp(-p.dir*(.3+.5*p.da)+st*.15,-1,1));
   p.ax=(p.v-v0)/dt;p.ay=p.v*(p.v*Tc+clamp((p.a-a0)/dt,-2,2));
@@ -194,9 +194,10 @@ function updPlayer(dt){var p=pl,c=p.c,H=hnd(c),HD=H.D,si=key.r-key.l,Tc=samp(T,p
 function updRival(dt){var r=rv,c=r.c,i=clamp(Math.round(r.s/DS),0,N-1),gap=r.s-pl.s;
   var RB=c.hard?RUBB[1]:RUBB[0],rb=1-clamp(gap/RB[0],-RB[1],.05),vt=r.fin?0:vp[i]*rb;   // v11a：被甩很遠時追得比較兇（一般最多 +7%、困難 +9%）
   if(r.v<vt)r.v=Math.min(vt,r.v+c.acc*(1-r.v/(c.vmax*1.08))*dt);else r.v=Math.max(vt,r.v-13*dt);
-  var Ta=T[Math.min(N-1,i+9)],dt0=clamp(Ta*200,-1,1)*2.7;
+  var Ta=T[Math.min(N-1,i+9)],dt0=clamp(Ta*200,-1,1)*2.7,lim=3.7;
+  if(HWA){var wq=wallAt(r.s);dt0*=wq/WALL;lim=wq-.35;}   // v15b 窄路（陽投農路段）：車道中心、橫向上限跟著路寬縮（離護欄同樣留 0.35 m）
   if(gap<0&&gap>-16&&Math.abs(r.d-pl.d)<2.3)dt0=pl.d>0?pl.d-2.7:pl.d+2.7;
-  var nd=r.d+(clamp(dt0,-3.7,3.7)-r.d)*Math.min(1,dt*1.8);r.dv=(nd-r.d)/Math.max(dt,.001);r.d=nd;
+  var nd=r.d+(clamp(dt0,-lim,lim)-r.d)*Math.min(1,dt*1.8);r.dv=(nd-r.d)/Math.max(dt,.001);r.d=nd;
   r.s=Math.min(L-6,r.s+r.v*dt/clamp(1-r.d*T[i],.6,1.6));
   rivDrift(r,i,dt);}
 // v11a：對手甩尾（只影響車身角度、胎煙、胎嘯；車速照 vp）。每個彎依關卡機率決定甩不甩，角度跟彎道曲率×車速²（側向加速度需求）成正比
@@ -207,7 +208,7 @@ function rivDrift(r,i,dt){var c=r.c,st=(c.si===undefined?0:c.si)%3,Tm=0,k;for(k=
   if(inC&&r.dOn&&(Tm>0?1:-1)===r.dSg){var u=clamp((q-.3)/.6,0,1);tg=r.dSg*RDRIFT.ang[st]*(c.hard?1.12:1)*u*u*(3-2*u);}
   var sl=r.slip||0,rt=Math.abs(tg)>Math.abs(sl)?3.2:2.2;r.slip=sl+clamp(tg-sl,-rt*dt,rt*dt);r.drift=Math.abs(r.slip)>.1;}
 function collide(dt){var dsv=rv.s-pl.s,dd=rv.d-pl.d;bumpCd-=dt;
-  if(Math.abs(dsv)<4.1&&Math.abs(dd)<1.85){var ov=1.85-Math.abs(dd),sg=dd>=0?1:-1;rv.d=clamp(rv.d+sg*ov*.5,-WALL,WALL);pl.d=clamp(pl.d-sg*ov*.5,-WALL,WALL);
+  if(Math.abs(dsv)<4.1&&Math.abs(dd)<1.85){var ov=1.85-Math.abs(dd),sg=dd>=0?1:-1;var wr=HWA?wallAt(rv.s):WALL,wp=HWA?wallAt(pl.s):WALL;rv.d=clamp(rv.d+sg*ov*.5,-wr,wr);pl.d=clamp(pl.d-sg*ov*.5,-wp,wp);
     if(Math.abs(dsv)>2.4){if(dsv>0)pl.v=Math.min(pl.v,rv.v*.97);else rv.v=Math.min(rv.v,pl.v*.97);}
     if(bumpCd<=0){crash(.25);bumpCd=.4;shake=Math.max(shake,.12);}}}
 function finish(){show('pz',false);show('fsb',false);hudCv(false);show('touch',false);
@@ -254,7 +255,7 @@ function render(dt,time){
     interp(alphaT);var P=IP,Q=IR;
     wpos(P.s,P.d,o1);var sl=-Math.atan(slopeAt(P.s)),yaw=o1.th+P.a+P.slip;
     place(pCar,o1,yaw,sl,0);carPose(pCar,P,P.dist,P.wa);pCar.visible=true;if(pCar.userData.noz){jetStep(pCar,P,P.wa,state==='race'&&pl.thr>.9,dt,yaw);ENG.jet(pCar.userData);}var pu=pCar.userData,brk=(key.b||pl.fin||pl.brk>0);pu.bl+=((brk?1:0)-pu.bl)*(1-Math.exp(-dt*14));var bl=pu.bl;pu.tail.color.setRGB(pu.tk+(7-pu.tk)*bl,pu.tk*.02+(.6-pu.tk*.02)*bl,pu.tk*.018+(.45-pu.tk*.018)*bl);pu.tg.forEach(function(t){t.scale.setScalar(.34+.46*bl);});
-    wpos(Q.s,Q.d,o2);var ra=MPA?Q.a:clamp(Q.dv*.03,-.3,.3);place(rCar,o2,o2.th+ra+slipFit(Q.d,ra,Q.slip,rv.c&&rv.c.type),-Math.atan(slopeAt(Q.s)),0);carPose(rCar,Q,Q.dist,MPA?Q.wa:rivWA(Q));rCar.visible=true;if(rCar.userData.noz)jetStep(rCar,Q,MPA?Q.wa:rivWA(Q),state==='race'?null:false,dt,o2.th);if(MPA)mpRenderFx();
+    wpos(Q.s,Q.d,o2);var ra=MPA?Q.a:clamp(Q.dv*.03,-.3,.3);place(rCar,o2,o2.th+ra+slipFit(Q.d,ra,Q.slip,rv.c&&rv.c.type,Q.s),-Math.atan(slopeAt(Q.s)),0);carPose(rCar,Q,Q.dist,MPA?Q.wa:rivWA(Q));rCar.visible=true;if(rCar.userData.noz)jetStep(rCar,Q,MPA?Q.wa:rivWA(Q),state==='race'?null:false,dt,o2.th);if(MPA)mpRenderFx();
     // 相機：彈簧臂（相對車子的位移做指數平滑，跟幀率無關）
     var kf=function(k){return 1-Math.exp(-k*dt);};
     var ty=o1.th+P.a*.55+P.slip*.3;if(!camInit)camYaw=ty;camYaw+=(ty-camYaw)*kf(5);

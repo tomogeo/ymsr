@@ -14,7 +14,7 @@ function aInterp(a){var i,k,b=1-a;for(i=0;i<PKEYS.length;i++){k=PKEYS[i];IPa[k]=
 // 示範機器人：方向沿路中心偏內側；看前方 70 公尺的過彎速度決定要不要煞車；油門交給智慧油門
 function demoDrive(p,k){var c=p.c,i0=Math.floor(p.s/DS),cl=0,j;
   for(j=2;j<10;j++)cl+=T[Math.min(N-1,i0+j)];cl/=8;
-  var dT=clamp(-cl*60,-2.5,2.5),aDes=clamp((dT-p.d)*.12,-.25,.25),wmax=Math.min(1.7,c.grip/Math.max(p.v,7)),sDes=(p.v*cl+(aDes-p.a)*4)/wmax;
+  var dW=HWA?2.5*wallAt(p.s)/WALL:2.5,dT=clamp(-cl*60,-dW,dW),aDes=clamp((dT-p.d)*.12,-.25,.25),wmax=Math.min(1.7,c.grip/Math.max(p.v,7)),sDes=(p.v*cl+(aDes-p.a)*4)/wmax;
   k.l=k.r=0;if(sDes>p.steer+.08)k.r=1;else if(sDes<p.steer-.08)k.l=1;
   var vr=99;for(j=1;j<=35;j++){var q=i0+j;if(q>=N)break;var cv=Math.abs(T[q]);if(cv<1e-4)continue;var v2=Math.sqrt(c.grip*1.3/cv+2*16*j*DS);if(v2<vr)vr=v2;}
   k.b=p.v>vr+.5?1:0;k.d=0;k.g=0;}
@@ -73,7 +73,7 @@ function renderAttract(dt){
     if(A.mode==='push'){var e=clamp(A.pT/.6,0,1);e=e<.5?2*e*e:1-Math.pow(-2*e+2,2)/2;var f0=55;shotA();
       aT.lerpVectors(aP0,aT,e);aLk.lerpVectors(aL0,aLk,e);fov=f0+(58-f0)*e;}
   }else if(A.shot==='A'){shotA();}
-  else if(A.shot==='B'){var uu=A.shotT/A.shotLen,cs=Pp.s+5-9*uu,lat=A.sideB*8.6;wpos(cs,lat,aO3);
+  else if(A.shot==='B'){var uu=A.shotT/A.shotLen,cs=Pp.s+5-9*uu,lat=A.sideB*(HWA?hwAt(cs)+3.6:8.6);wpos(cs,lat,aO3);
     aT.set(aO3.x,Math.max(aO3.y+2.4,gyS(cs,lat)+1.6),aO3.z);aLk.set(o1.x,o1.y+.5,o1.z);fov=50;}
   else if(A.shot==='C'){aT.set(o1.x-cy*26-sy*12,o1.y+34,o1.z-sy*26+cy*12);aLk.set(o1.x+cy*16,o1.y,o1.z+sy*16);fov=55;kp=2.2;kl=3;}
   else{aT.copy(A.dPos);aLk.set(o1.x,o1.y+.8,o1.z);var dd=aT.distanceTo(aLk);fov=clamp(2*Math.atan(7/Math.max(1,dd))*180/Math.PI,16,58);kl=7;}

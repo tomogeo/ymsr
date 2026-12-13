@@ -22,7 +22,7 @@
 | `assets/route-bl.js` | `BL`＝巴拉卡公路路線資料（K 曲率、E10 高度、M 地標里程、HP 髮夾彎區間），由 `tools/route-bl/export.py` 產生（參數在 `par.py`，俯視圖 `plan.py`），01-track.js 引入 |
 | `assets/route-yt.js` | `YT`＝陽投公路路線資料（格式同 route-bl.js），由 `tools/route-yt/export.py` 讀 `yt_route.npz` 產生（`yt.py` 產生 K／E／M／HP，`plan_yt.py` 畫俯視圖）。路線資料可整份替換（改 hybrid.py 參數重跑即可）（地標鍵 start leiyin fengwei shibafen sulfur finish 要保留，01-track 地名、zoneOf、05c 路牌用到；產生：`cd tools/route-yt && python3 hybrid.py && python3 export.py`），01-track.js 引入 |
 | `assets/skid-pcm.js` | `SKID_B64`＝甩尾真實錄音 PCM（一行 17 萬字），在 08-music.js 的 SND 裡引入 |
-| `src/game/00-core.js` | IIFE 開頭、存檔 `save`／`persist`、`CARS`、`STAGES`、對手抽車 `rivCar`、對手強度 `RIVK`、`rivalObj`、常數 `DS=2 HALF=5 WALL=4.05` |
+| `src/game/00-core.js` | IIFE 開頭、存檔 `save`／`persist`、`CARS`、`STAGES`、對手抽車 `rivCar`、對手強度 `RIVK`、`rivalObj`、常數 `DS=2 HALF=5 WALL=4.05`（v15b：yt 的路寬依里程，見下方「依里程路寬」） |
 | `01-track.js` | 賽道：`samp`、`mkYJ`（陽金）、`mkYD`（仰德）、`mkBL`（巴拉卡）、`mkYT`（陽投，另有 generator 版 `mkYTg`）、`getTrack`、`setTrackData`、`wpos`、`groundY`、`profile`（對手速度曲線）、`lapTime` |
 | `02-render.js` | Three 場景、霧、畫質 `QS`／`buildFx`／自動解析度 `AR`、CSM 陰影、`resize`、`drawFrame`、天空、共用小工具 `grid`／`P`／`points`／`sign` |
 | `03-scenery-common.js` | v10 寫實化共用：材質 `v10mats()`（`roadMatP` 路面）、植物幾何、風吹 shader、路面淨空移除 |
@@ -43,6 +43,13 @@
 | `13-multiplayer.js` | v11b 連線對戰（PeerJS＋MQTT 雙軌）。hook 位置見交接檔 |
 | `14-debug-boot.js` | 測試介面 `window.__game`、開機程式、IIFE 結尾 |
 
+### 依里程路寬（v15b，只有第四章 yt）
+- `mkYTg` 產生 `t.hw`（Float32Array，每個取樣點的半寬）：0～2600 m 農路段 3.5（路寬 7 m）、2600～2700 m smoothstep 漸變回 5、之後 5；`t.farmS=2600`。其他三條賽道**沒有** `hw`。
+- 01-track.js：`setTrackData` 設 `HWA=t.hw||null`；`halfAt(s)`／`wallAt(s)`／`railAt(s)`＝沒有 HWA 直接回傳常數 HALF／WALL／RAIL（舊賽道不多算任何浮點數，數字逐位相同），有 HWA 時＝常數＋(hw−5)。呼叫處一律寫成 `HWA?wallAt(s):WALL` 或直接 wallAt。
+- 用到的地方：10-race.js `updPlayer`（甩尾循彎靠彎內護欄 gin、甩尾輔助 gw、撞牆推回）、`slipFit(d,a,slip,ti,s)`（多了 s）、`updRival`（車道中心 ×wall/WALL、橫向上限 wall−0.35）、`collide`；13-multiplayer.js 對方車 d 限制、碰撞推開；11-attract-title.js `demoDrive` 目標橫向、選單 B 鏡頭側拍位置；03-scenery-common.js `v10cSweep` 淨空（7.2＋hw−5）；05c-scenery-yt.js 全部路旁橫向數字＋`WO(i)`（hw−5）、`FM(i)` 農路段；`__game.hw／wallAt／railAt`；tools/drift.js、scan.js 也依半寬。雷達、HUD、教學沒有用到路寬。
+- 農路段外觀（05c）：`farmMats()` 舊路面（較暗、補丁裂縫、兩側青苔落葉、無黃線、極淡斷續白邊線），路面 mesh `userData.road=1`（scan.js 認得兩種路面）；護欄改 0.6 m 矮水泥牆（內面＝hw+0.38＝railAt）；上坡側擋土牆（山壁）在農路段直接貼在 hw+0.38；路燈 84 m 一支。區塊 CHR=100 列，第 13 塊起（2600 m）恢復原樣。
+- 淨空：農路段景物離中心線 ≥ hw+0.8（植物實際 ≥5.7 m），其他照 6.5 m。
+
 找東西：`grep -n 關鍵字 src/game/*.js | cut -c1-160`（一定要 cut，很多行很長）。
 
 ## 測試工具（`tools/`，都只印結論）
@@ -59,16 +66,16 @@
 - v14.2 讀取畫面共用工具（12-menu-loop.js）：`ldBegin(標題,進度,文字)`／`ldSet`／`ldEnd(cb)`／`ldFail`；至少 0.4 秒、擋鍵盤（遮罩擋滑鼠）、音樂 `SND.pauseMusic(.3)`／`SND.resumeMusic(1)`（從段落第 0 小節淡入）、引擎聲 `ENG.stop()`。`ensureTrack(id,cb,true)`＝呼叫者已 ldBegin（startRace／mpBegin 接續用）。`node tools/ldtest.js --w 890 --h 268` 測各讀取點
 
 ### 關卡編號（v12b、v15a）
-0–2＝第一章陽金（yj）、3–5＝第二章仰德（yd）、6–8＝第三章巴拉卡公路（bl，路線約 9.2 km、801→111 m、髮夾彎 4＋3 個、最小半徑約 16 m）、**9–11＝第四章陽投公路（yt，竹子湖→新北投，真實道路（hybrid.py）約 8.15 km、619→57 m、最小半徑 10 m（0～2600 m 猴崁農路）、2600 m 後 ≥16 m；暫用景物；農路段之後會改路寬 7 m）**。第 N 章解鎖＝打贏上一章最後一關（`chUnlocked(ch)` 用 `unlocked>=ch*3+1`；第四章＝打贏關卡 8）；音樂：6–8 用〈巴拉卡・霧中〉TRK[6..8]，9–11 用〈北投・夜行〉TRK[9..11]（zones [0,2700,6900]；`node tools/music-preview/check.js` 檢查）。
+0–2＝第一章陽金（yj）、3–5＝第二章仰德（yd）、6–8＝第三章巴拉卡公路（bl，路線約 9.2 km、801→111 m、髮夾彎 4＋3 個、最小半徑約 16 m）、**9–11＝第四章陽投公路（yt，竹子湖→新北投，真實道路（hybrid.py）約 8.15 km、619→57 m、最小半徑 10 m（0～2600 m 猴崁農路）、2600 m 後 ≥16 m；暫用景物；v15b 農路段已改路寬 7 m）**。第 N 章解鎖＝打贏上一章最後一關（`chUnlocked(ch)` 用 `unlocked>=ch*3+1`；第四章＝打贏關卡 8）；音樂：6–8 用〈巴拉卡・霧中〉TRK[6..8]，9–11 用〈北投・夜行〉TRK[9..11]（zones [0,2700,6900]；`node tools/music-preview/check.js` 檢查）。
 **寫死的數字（別改）**：`save.unlocked` 上限 12（＝NST，00-core.js 讀檔那行，STAGES 還沒定義所以寫 12）；`unl()` 的 UNLOCK_ALL 回傳 NST；**高級車解鎖不隨關卡數變**——RD28＝困難「前 9 關（關卡 0–8）」全破（00-core.js `carUnlocked`，迴圈寫死 `k<9`，不要改成 NST）、P92／R36／V12S＝破關卡 2／5／8；連線對戰賽道清單用 `CHT`（00-core.js），不用寫死 yj／yd／bl。
 
 ### 基準（v14，2026-12-13 量；v14 改了各車手感 HND 表，舊 v12 基準作廢）
 - race.js（auto、Z33S、一般）：關卡0 +8.86、1 +1.23、2 −0.95、3 +1.58、4 −0.06、5 −0.80、6 +0.89、7 −1.53、8 −3.72 s；困難（--diff 1）Z33S：+5.56 −0.49 −2.49 −0.62 −2.13 −5.18 −1.99 −5.23 −8.90
 - （舊 v12 基準：+8.88 +1.24 −0.95 +1.71 −0.04 −0.66 +0.89 −1.51 −3.70）
-- drift.js：10 台（--car 0～9）各 48 種全部 往外0m 穿入0m（6–8＝第三章巴拉卡）；v15a 起另外跑 yt（第 49–60 種，`--car 0` 實測 0m）。race.js 預設跑 0–8 九關、--file 可測別的檔（2026-12-12 修好）；印出的對手車名跟著抽車變，秒數不受影響。這個機器人不會甩尾，第三關輸是正常的；**沒改手感／對手時，數字要跟這組一模一樣**
-- **第四章陽投公路（v15a.1，Z33S、car 0，一般）**：關卡9 +3.63、10 +1.18、11 −0.27 s（時間 300.83／299.57／300.08）。v15a.1 修「車速只能 80 km/h」：OSRM 折線抖動讓整條都在轉彎、智慧油門一直限速 → hybrid.py 航向平滑（農路段 HWF=6、其他 HWR=12）；農路段本來就慢
+- drift.js：10 台（--car 0～9）各 48 種全部 往外0m 穿入0m（6–8＝第三章巴拉卡）；v15a 起另外跑 yt（第 49–64 種；v15b 農路段 7 m 後 4 個最急彎都在農路段 476／2076／2274／2402 m，--car 0／5／9 全部 往外0m 穿入0m；drift.js 的護欄線用 railAt+0.07、貼牆線 wallAt−0.01）。race.js 預設跑 0–8 九關、--file 可測別的檔（2026-12-12 修好）；印出的對手車名跟著抽車變，秒數不受影響。這個機器人不會甩尾，第三關輸是正常的；**沒改手感／對手時，數字要跟這組一模一樣**
+- **第四章陽投公路（v15b 農路段 7 m，Z33S、car 0，一般）**：關卡9 +3.20、10 +0.99、11 −1.00 s（時間 306.53／304.44／303.77；機器人農路段貼牆約 0.1～0.5 s，對手橫向不超出牆）。舊 v15a.1（路寬 10 m）：+3.63、+1.18、−0.27（300.83／299.57／300.08）。v15a.1 修「車速只能 80 km/h」：OSRM 折線抖動讓整條都在轉彎、智慧油門一直限速 → hybrid.py 航向平滑（農路段 HWF=6、其他 HWR=12）；農路段本來就慢
 - 對手單跑時間（玩家不動時）：陽金3 103.88、仰德3 190.37
-- scan.js：兩條都 0 段（v15a 起 `--track yt` 也可，yt 也是 0 段；`--track both` 會跑 yj／yd／bl／yt 四條，要更久）（拿 v11b.1 測會抓到馬槽橋頭 1350、1470–1478 m，證明有效）
+- scan.js：兩條都 0 段（v15a 起 `--track yt` 也可，yt 也是 0 段；v15b 起 yt 橫向射線依半寬縮放（±4.8×hw/5）；`--track both` 會跑 yj／yd／bl／yt 四條，要更久）（拿 v11b.1 測會抓到馬槽橋頭 1350、1470–1478 m，證明有效）
 
 ## 改程式規則（踩過的坑）
 - `//` 行註解後面不能接程式碼（v11b.2 金山房子牆壁就是這樣消失）

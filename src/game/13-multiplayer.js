@@ -308,14 +308,14 @@ function mpSendState(){var o={},h;wpos(pl.s,pl.d,o);var br=(key.b||pl.fin)?1:0;
 function mpRecvState(m,now,via){if(!MPA||(state!=='race'&&state!=='countdown'))return;
   if(!mpFin(m.q,0,1e9)||!mpFin(m.rt,0,3600)||!mpFin(m.s,-1e4,1e5)||!mpFin(m.d,-100,100)||!mpFin(m.a,-10,10)||!mpFin(m.v,-1e3,1e3)||!mpFin(m.sl,-10,10)||!mpFin(m.wa,-10,10))return;
   if(m.ft!==undefined&&!mpFin(m.ft,0,3600))return;if(m.q<=MP.rq)return;MP.rq=m.q;
-  MP.rS={s:clamp(m.s,0,L),d:clamp(m.d,-WALL,WALL),a:clamp(m.a,-Math.PI,Math.PI),v:clamp(m.v,0,120),sl:clamp(m.sl,-1.5,1.5),wa:clamp(m.wa,-1.5,1.5),b:m.b?1:0,f:m.f?1:0,dr:m.dr?1:0,bo:m.bo?1:0,at:now,rt:m.rt,age:clamp(((via==='d'?MP.rttD:(MP.rttM||MP.rttD))||0)/2000,0,.3)};
+  MP.rS={s:clamp(m.s,0,L),d:clamp(m.d,-wallAt(clamp(m.s,0,L)),wallAt(clamp(m.s,0,L))),a:clamp(m.a,-Math.PI,Math.PI),v:clamp(m.v,0,120),sl:clamp(m.sl,-1.5,1.5),wa:clamp(m.wa,-1.5,1.5),b:m.b?1:0,f:m.f?1:0,dr:m.dr?1:0,bo:m.bo?1:0,at:now,rt:m.rt,age:clamp(((via==='d'?MP.rttD:(MP.rttM||MP.rttD))||0)/2000,0,.3)};
   MP.rBrk=m.b?1:0;if(m.f&&!MP.rFin){MP.rFin=true;MP.rT=(m.ft!==undefined)?m.ft:m.rt;if(pl&&pl.fin)mpBanUpdate();}}
 // 對方車：時間戳外插（≤0.25 秒）＋ 指數平滑，不瞬移
 function mpRemoteStep(dt){var R=MP.rS,r=rv;if(!R)return;var now=mpNow();
   if(MP.lost){r.v*=Math.exp(-dt*3);r.dv=0;r.slip*=Math.exp(-dt*3);return;}
   var age=R.age,rawS=Math.max(0,(now-R.at)/1000),since=Math.min(.5,rawS),ext=age+since;if(rawS>.5)r.v*=Math.exp(-dt*2);   // 外插最多 0.5 s，之後滑行減速
   var cur=1/clamp(1-R.d*samp(T,R.s),.6,1.6),vs=R.v*Math.cos(R.a)*cur,vd=R.v*Math.sin(R.a);
-  var ts=Math.min(L-6,R.s+vs*ext),td=clamp(R.d+vd*ext,-WALL,WALL);
+  var ts=Math.min(L-6,R.s+vs*ext),td=clamp(R.d+vd*ext,-wallAt(ts),wallAt(ts));
   if(!MP.snapped||Math.abs(ts-r.s)>25){r.s=ts;r.d=td;r.a=R.a;r.v=R.v;r.slip=R.sl;r.wa=R.wa;MP.snapped=true;}
   else{r.s+=vs*dt;r.s+=(ts-r.s)*(1-Math.exp(-dt*9));var nd=r.d+(td-r.d)*(1-Math.exp(-dt*12));r.dv=(nd-r.d)/dt;r.d=nd;
     var k=1-Math.exp(-dt*14);r.a+=(R.a-r.a)*k;r.v+=(R.v-r.v)*k;r.slip+=(R.sl-r.slip)*k;r.wa+=(R.wa-r.wa)*k;}
@@ -328,7 +328,7 @@ function mpCollide(dt){var p=pl,r=rv;if(MP.bump>0)MP.bump-=dt;if(MP.lost||MP.rec
   for(i=-1;i<=1;i+=2)for(j=-1;j<=1;j+=2){var ax=p.s+i*c1,ad=p.d+i*s1,bx=r.s+j*c2,bd=r.d+j*s2,ex=ax-bx,ed=ad-bd,dist=Math.sqrt(ex*ex+ed*ed),pen=2*MPC_R-dist;
     if(pen>bp){bp=pen;if(dist<1e-3){ex=0;ed=(p.d>=r.d)?1:-1;dist=1;}bn={s:ex/dist,d:ed/dist};}}
   if(!bn)return;
-  var push=Math.min(bp*.5,.045);p.s=Math.min(L-6,p.s+bn.s*push);p.d=clamp(p.d+bn.d*push,-WALL,WALL);
+  var push=Math.min(bp*.5,.045);p.s=Math.min(L-6,p.s+bn.s*push);p.d=clamp(p.d+bn.d*push,-wallAt(p.s),wallAt(p.s));
   var vs=p.v*Math.cos(p.a),vd=p.v*Math.sin(p.a),rs=r.v*Math.cos(r.a),rd=r.v*Math.sin(r.a),vn=(vs-rs)*bn.s+(vd-rd)*bn.d;
   if(vn<0){var k=Math.min(-vn*.5,2.2);vs+=bn.s*k;vd+=bn.d*k;if(vs<0)vs=0;var nv=Math.sqrt(vs*vs+vd*vd);p.v=Math.min(p.v,nv);p.a=clamp(Math.atan2(vd,Math.max(.01,vs)),-.95,.95);}
   if(MP.bump<=0){MP.bump=.35;p.v*=.96;crash(.14);shake=Math.max(shake,.05);}}

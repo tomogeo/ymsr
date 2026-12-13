@@ -19,8 +19,9 @@ const DIM = [[3.9,1.74],[4.6,1.86],[4.6,1.86],[4.4,1.8],[4.6,1.86],[4.7,1.86],[4
         for (let k = 0; k < 120 * 3; k++) { const t = k / 120; g.key.d = 1; g.key.g = 0; g.key.b = 0;
           const ii = Math.round(g.pl().s / DS), inC = T[ii] * sg > .4 * Math.abs(T[ap]); if (g.pl().s > (ap + 25) * DS) break; const si = ((mode === '往內' && inC) || t < .3) ? sg : 0; g.key.r = si > 0 ? 1 : 0; g.key.l = si < 0 ? 1 : 0; g.step(1); tt = k / 120;
           const q = g.pl(), psi = q.a + q.slip, e = hl * Math.abs(Math.sin(psi)) + hw * Math.cos(psi);
-          maxOut = Math.max(maxOut, (q.d - d0) * -sg); minGap = Math.min(minGap, 5.45 - (Math.abs(q.d) + e)); maxPen = Math.max(maxPen, Math.abs(q.d) + e - 5.45); const e0 = hl * Math.abs(Math.sin(q.a)) + hw * Math.cos(q.a); if (Math.abs(q.d) + e > 5.45) slipPen = Math.max(slipPen, Math.min(e - e0, Math.abs(q.d) + e - 5.45));
-          if (Math.abs(q.d) >= 4.04) wallHit++; vmin = Math.min(vmin, q.v); }
+          const RL = g.hw ? g.railAt(q.s) + .07 : 5.45, WL = g.hw ? g.wallAt(q.s) - .01 : 4.04;   // v15b：陽投農路段半寬依里程
+          maxOut = Math.max(maxOut, (q.d - d0) * -sg); minGap = Math.min(minGap, RL - (Math.abs(q.d) + e)); maxPen = Math.max(maxPen, Math.abs(q.d) + e - RL); const e0 = hl * Math.abs(Math.sin(q.a)) + hw * Math.cos(q.a); if (Math.abs(q.d) + e > RL) slipPen = Math.max(slipPen, Math.min(e - e0, Math.abs(q.d) + e - 5.45));
+          if (Math.abs(q.d) >= WL) wallHit++; vmin = Math.min(vmin, q.v); }
         res.push({ s: ap * DS, R: Math.round(1 / Math.abs(T[ap])), kmh, mode, maxOut: +maxOut.toFixed(1), minGap: +minGap.toFixed(2), pen: +Math.max(0, maxPen).toFixed(2), sp: +slipPen.toFixed(2), tt: +tt.toFixed(2), wall: +(wallHit / 120).toFixed(2), vout: Math.round(g.pl().v * 3.6), vmin: Math.round(vmin * 3.6) }); }
       g.key.d = 0; g.key.l = 0; g.key.r = 0; return res;
     }, { tr, car: +a.car, assist: a.assist, dim: DIM[+a.car] });

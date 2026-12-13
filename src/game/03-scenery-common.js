@@ -187,6 +187,6 @@ function v10cSweep(G,id){var HS={},CS=20,i;for(i=0;i<N;i++){var k=Math.floor(PX[
   G.traverse(function(o){if(!o.isInstancedMesh)return;var m=o.material,key=(m.hasOwnProperty('customProgramCacheKey')?m.customProgramCacheKey():'')+'';if(!/^v10(w|cw|bb)/.test(key))return;
     var g=o.geometry;if(!g.boundingBox)g.computeBoundingBox();var bb=g.boundingBox,rr=Math.max(-bb.min.x,bb.max.x,-bb.min.z,bb.max.z),bb2=/^v10bb/.test(key),rm=0;
     for(var n=0;n<o.count;n++){o.getMatrixAt(n,M);var e=M.elements,sx=Math.hypot(e[0],e[1],e[2]),sy=Math.hypot(e[4],e[5],e[6]),x=e[12],y=e[13],z=e[14],r=bb2?sx*.5:rr*sx,nr=near(x,z);if(!nr)continue;
-      if(nr[1]-r<7.2&&y+bb.max.y*sy>PY[nr[0]]-.5){var L=o.count-1;o.getMatrixAt(L,M2);o.setMatrixAt(n,M2);if(o.instanceColor){o.getColorAt(L,c);o.setColorAt(n,c);}o.count--;n--;rm++;}}
+      if(nr[1]-r<(HWA?7.2+HWA[nr[0]]-HALF:7.2)&&y+bb.max.y*sy>PY[nr[0]]-.5){var L=o.count-1;o.getMatrixAt(L,M2);o.setMatrixAt(n,M2);if(o.instanceColor){o.getColorAt(L,c);o.setColorAt(n,c);}o.count--;n--;rm++;}}
     if(rm){o.instanceMatrix.needsUpdate=true;if(o.instanceColor)o.instanceColor.needsUpdate=true;st[key.split('|')[0]]=(st[key.split('|')[0]]||0)+rm;}});
   V10C_SWEEP[id]=st;return st;}

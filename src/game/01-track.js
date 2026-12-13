@@ -173,6 +173,9 @@ function* mkYTg(){
   function slopeAt(s){var f=clamp(s/DS,0,N-1.001),k=f|0;f-=k;return SL[k]*(1-f)+SL[k+1]*f;}
   var marks=[{s:0,name:'竹子湖',np:1},{s:M.leiyin,name:'雷隱橋'},{s:M.fengwei,name:'風尾'},{s:M.shibafen,name:'十八份'},{s:M.sulfur,name:'硫磺谷'},{s:M.finish-60,name:'新北投'}];
   var t={id:'yt',name:'陽投公路',L:L,N:N,T:T,TH:TH,PX:PX,PZ:PZ,PY:PY,marks:marks,slope:slopeAt,BR0:-1,BR1:-1,FIN:L-60,SEA_S:L+1e4};
+  // v15b：農路段（猴崁產業道路 0～2600 m）路寬 7 m（半寬 3.5），2600～2700 m 漸變回 10 m。t.hw＝每個取樣點的半寬（只有 yt 有；其他賽道沒有這個陣列 → 一律用常數 HALF／WALL／RAIL）
+  var HW=new Float32Array(N),FARM_S=2600,FARM_E=2700,HW_F=3.5;for(i=0;i<N;i++)HW[i]=HW_F+(HALF-HW_F)*smoothstep(FARM_S,FARM_E,i*DS);
+  t.hw=HW;t.farmS=FARM_S;t.farmE=FARM_E;
   t.zoneOf=function(s){return s<M.leiyin?0:s<M.shibafen?1:s<M.sulfur?2:3;};
   t.onBridge=function(){return false;};
   t.far={};
@@ -212,14 +215,20 @@ function* mkYTg(){
     var a=H[r*nx+c],b=H[r*nx+c+1],cc=H[(r+1)*nx+c],d=H[(r+1)*nx+c+1];
     if(fx>=fz)return a+(b-a)*fx+(d-b)*fz;return a+(cc-a)*fz+(d-cc)*fx;}
   t.sampleH=sampleH;
-  t.groundY=function(i,lat){var al=Math.abs(lat);if(al<=HALF)return PY[i];
-    if(al<=6.5)return PY[i]-.15*(al-HALF)/1.5;
+  t.groundY=function(i,lat){var al=Math.abs(lat),h0=HW[i],e0=h0+1.5;if(al<=h0)return PY[i];
+    if(al<=e0)return PY[i]-.15*(al-h0)/1.5;
     var px=PX[i]-Math.sin(TH[i])*lat,pz=PZ[i]+Math.cos(TH[i])*lat,h=sampleH(px,pz);
-    if(al<13){var w=(al-6.5)/6.5;return (PY[i]-.15)*(1-w)+(h-.35)*w;}return h-.2;};
+    if(al<e0+6.5){var w=(al-e0)/6.5;return (PY[i]-.15)*(1-w)+(h-.35)*w;}return h-.2;};
   return t;}
 var TRS={},CT=null,L=0,N=0,T=null,TH=null,PX=null,PZ=null,PY=null,marks=[],BR0=0,BR1=0,FIN=0,SEA_S=0;
 function getTrack(id){return TRS[id]||(TRS[id]=(id==='yt'?mkYT():id==='bl'?mkBL():id==='yd'?mkYD():mkYJ()));}
-function setTrackData(t){CT=t;L=t.L;N=t.N;T=t.T;TH=t.TH;PX=t.PX;PZ=t.PZ;PY=t.PY;marks=t.marks;BR0=t.BR0;BR1=t.BR1;FIN=t.FIN;SEA_S=t.SEA_S;}
+// v15b 依里程的路寬：HWA＝目前賽道的半寬陣列（只有 yt 有）。沒有陣列 → 直接回傳原本常數（舊賽道不多做任何浮點運算）
+var HWA=null;
+function hwAt(s){var f=clamp(s/DS,0,N-1.001),i=f|0;f-=i;return HWA[i]*(1-f)+HWA[i+1]*f;}   // 只在 HWA 存在時呼叫
+function halfAt(s){return HWA?hwAt(s):HALF;}
+function wallAt(s){return HWA?WALL+(hwAt(s)-HALF):WALL;}   // 車子中心離中心線最遠（護欄推回）
+function railAt(s){return HWA?RAIL+(hwAt(s)-HALF):RAIL;}   // 護欄內面（車身四角碰撞）
+function setTrackData(t){HWA=t.hw||null;CT=t;L=t.L;N=t.N;T=t.T;TH=t.TH;PX=t.PX;PZ=t.PZ;PY=t.PY;marks=t.marks;BR0=t.BR0;BR1=t.BR1;FIN=t.FIN;SEA_S=t.SEA_S;}
 function slopeAt(s){return CT.slope(s);}
 function wpos(s,d,out){var th=samp(TH,s);out.x=samp(PX,s)-Math.sin(th)*d;out.z=samp(PZ,s)+Math.cos(th)*d;out.y=samp(PY,s);out.th=th;return out;}
 function zoneOf(s){return CT.zoneOf(s);}

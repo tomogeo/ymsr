@@ -18,11 +18,11 @@ const { open, args } = require('./lib');
       // 1) 找路面材質：中心線第一個打到最多次的材質
       const cnt = new Map(); for (let i = 5; i < T.N - 5; i += 25) { rc.set(pos(i, 0), dn); rc.far = 7; const h = rc.intersectObjects(objs, false)[0]; if (h) cnt.set(h.object.material, (cnt.get(h.object.material) || 0) + 1); }
       let roadMat = null, best = 0; cnt.forEach((v, k) => { if (v > best) { best = v; roadMat = k; } });
-      const isRoad = ob => ob.material === roadMat;
+      const isRoad = ob => ob.material === roadMat || !!(ob.userData && ob.userData.road);   // v15b：陽投農路段另一種路面材質
       const lats = o.lat.split(',').map(Number), out = []; let n = 0;
       const stepI = Math.max(1, Math.round(o.step / DS));
       for (let i = 2; i < T.N - 2; i += stepI) for (const lat of lats) { n++;
-        rc.set(pos(i, lat), dn); rc.far = 6.5; const h = rc.intersectObjects(objs, false)[0];
+        rc.set(pos(i, T.hw ? lat * T.hw[i] / 5 : lat), dn); rc.far = 6.5; /* v15b：yt 依半寬縮放橫向位置 */ const h = rc.intersectObjects(objs, false)[0];
         if (!h || isRoad(h.object)) continue;
         const roadY = T.PY[i], dy = h.point.y - roadY; if (dy < -0.5 || Math.abs(dy) < o.min) continue;
         const ob = h.object, nm = (ob.name || '') + '[' + ob.type + (ob.material && ob.material.type ? '/' + ob.material.type : '') + (ob.geometry ? '/v' + ob.geometry.attributes.position.count : '') + ']';
