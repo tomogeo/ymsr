@@ -242,7 +242,7 @@ function render(dt,time){
     cam.position.set(o1.x+camOff.x-Math.sin(camYaw)*sx,o1.y+camOff.y+sy,o1.z+camOff.z+Math.cos(camYaw)*sx);cam.lookAt(o1.x+Math.cos(camYaw)*7,o1.y+.9+sy*.5,o1.z+Math.sin(camYaw)*7);
     var fov=64+sp*16+(pl.boost>0?6:0);if(cam.aspect<1)fov+=14;cam.fov+=(fov-cam.fov)*Math.min(1,dt*4);cam.updateProjectionMatrix();
     var hx=Math.cos(yaw),hz=Math.sin(yaw);spot.position.set(o1.x+hx*1.5,o1.y+1.3,o1.z+hz*1.5);spotT.position.set(o1.x+hx*30,o1.y-3,o1.z+hz*30);
-    smokeT-=dt;if((P.db>.35||pl.boost>0)&&smokeT<=0&&state==='race'){smokeT=.04/Math.max(.35,pl.boost>0?1:P.db);puff(o1.x-hx*1.6+(Math.random()-.5),o1.y+.3,o1.z-hz*1.6+(Math.random()-.5),pl.boost>0?0x6fd3ff:0xdddddd);}
+    smokeT-=dt;if((P.db>.35||pl.boost>0)&&smokeT<=0&&state==='race'){smokeT=.04*smk().iv/Math.max(.35,pl.boost>0?1:P.db);puff(o1.x-hx*1.6+(Math.random()-.5),o1.y+.3,o1.z-hz*1.6+(Math.random()-.5),pl.boost>0?0x6fd3ff:0xdddddd);}
     rivFx(rv,o2,dt,state==='race');
     sparkT-=dt;if((pl.scrape>0||pl.rub)&&pl.v>4&&sparkT<=0&&state==='race'){sparkT=.03;var ws=pl.d>0?1:-1,fo=pl.scrape>0?.6+Math.random()*1.2:-(TYPES[pl.c.type|0].Ln/2-.3),fx=o1.x+hx*fo-hz*ws*.95,fz=o1.z+hz*fo+hx*ws*.95;
       spark(fx,o1.y+.35+Math.random()*.3,fz,Math.random()<.5?0xffb030:0xffe060,-hx*pl.v*.35,-hz*pl.v*.35);}
@@ -257,11 +257,12 @@ function render(dt,time){
   }else{renderAttract(dt);}
   for(var i=0;i<steam.length;i++){var s=steam[i],u=s.userData,ph=(time*.18+u.ph)%1;var kq=u.k||1;s.position.set(u.x+Math.sin(ph*5+i)*1.5*kq,u.y+ph*16*kq,u.z);var sc=(3+ph*11)*kq;s.scale.set(sc,sc,1);s.material.opacity=.42*(1-ph)*Math.min(1,ph*6);}
   jetUpd(dt);
-  for(i=0;i<smoke.length;i++){var m=smoke[i],U=m.userData;if(U.life>0){U.life-=dt;var l=Math.max(0,U.life/U.max);
+  var SMKz=smk().sz;for(i=0;i<smoke.length;i++){var m=smoke[i],U=m.userData;if(U.life>0){U.life-=dt;var l=Math.max(0,U.life/U.max);
     if(U.spk){var sc3=.5+.45*l;m.scale.set(sc3,sc3,1);m.position.x+=U.vx*dt;m.position.z+=U.vz*dt;U.vy-=9*dt;m.position.y+=U.vy*dt;m.material.opacity=l;}
-    else{var sc2=1+(1-l)*3.2;m.scale.set(sc2,sc2,1);m.position.y+=dt*1.2;m.material.opacity=.5*l;}
+    else{m.position.y+=dt*1.2;var cd=m.position.distanceTo(cam.position),sc2=Math.min((1+(1-l)*3.2)*SMKz,.45*cd);m.scale.set(sc2,sc2,1);   // v14.2：離鏡頭越近越小、越淡，太近直接不畫（省顯示卡）
+      m.material.opacity=.5*l*clamp((cd-1.4)/2.6,0,1);m.visible=cd>1.6;}
     if(U.life<=0)m.visible=false;}}
   stars.position.set(cam.position.x,0,cam.position.z);sky.position.copy(cam.position);skyD.position.copy(cam.position);moon.position.copy(cam.position).addScaledVector(MOONV,3000);if(curScn.frame)curScn.frame();
   if(racing&&pCar&&state!=='done')drawRadar(pcx,pcz,pth,Math.round(pl.s/DS),rvx,rvz,pl.a);
   if(racing&&pCar&&state!=='done')hudDraw(dt);
-  csmFrame();drawFrame(dt);}
+  if(window.__noDraw)return;csmFrame();drawFrame(dt);}   // __noDraw：測試用，只跑邏輯不畫

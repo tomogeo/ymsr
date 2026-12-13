@@ -336,13 +336,15 @@ function* sceneryYJ(G){   // v13.3：generator（見 sceneryBL）
 var smoke=[];for(var sm=0;sm<56;sm++){var ss=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xdddddd,transparent:true,opacity:0,depthWrite:false}));ss.userData={life:0};ss.visible=false;scene.add(ss);smoke.push(ss);}
 // v11a：對手甩尾的胎煙＋胎嘯（依距離衰減、左右聲道）
 var rSmokeT=0;function rivFx(r,o,dt,snd){var sl=r.slip||0,a=Math.abs(sl),yw=o.th+sl;
-  rSmokeT-=dt;if(a>.14&&rSmokeT<=0){rSmokeT=.07/clamp(a/.35,.5,1.4);var hx=Math.cos(yw),hz=Math.sin(yw);puff(o.x-hx*1.7+(Math.random()-.5)*.8,o.y+.3,o.z-hz*1.7+(Math.random()-.5)*.8,0xd8d8d8);}
+  rSmokeT-=dt;if(a>.14&&rSmokeT<=0){rSmokeT=.07*smk().iv/clamp(a/.35,.5,1.4);var hx=Math.cos(yw),hz=Math.sin(yw);puff(o.x-hx*1.7+(Math.random()-.5)*.8,o.y+.3,o.z-hz*1.7+(Math.random()-.5)*.8,0xd8d8d8);}
   if(!AC||!snd||quiet)return;var dx=o.x-cam.position.x,dz=o.z-cam.position.z,dist=Math.sqrt(dx*dx+dz*dz),cy=Math.cos(camYaw),sy=Math.sin(camYaw),
     side=(-dx*sy+dz*cy)/Math.max(1,dist),att=1/(1+Math.pow(dist/14,2)),g=a>.1?clamp((a-.1)/.3,0,1)*att*.9:0;
   SND.rivalSkid(g,clamp(side*.9,-.9,.9),.88+.15*clamp(r.v/45,0,1));}
-var smokeI=0;function puff(x,y,z,col){var s=smoke[smokeI++%smoke.length],U=s.userData;s.position.set(x,y,z);U.life=U.max=.6;U.spk=false;s.material.blending=THREE.NormalBlending;s.material.color.setHex(col||0xdddddd);s.visible=true;}
+// v14.2 胎煙變省（甩尾掉幀主因之一：大片半透明煙擋在鏡頭前，顯示卡同一點要重畫好幾次）：依畫質限制同時煙片數 n、噴煙間隔倍率 iv、大小倍率 sz
+var SMK={high:{n:40,iv:1.3,sz:.9},mid:{n:28,iv:1.45,sz:.8},low:{n:18,iv:1.9,sz:.7}};function smk(){return SMK[save.quality]||SMK.high;}
+var smokeI=0;function puff(x,y,z,col){var s=smoke[smokeI++%smk().n],U=s.userData;s.position.set(x,y,z);U.life=U.max=.6;U.spk=false;s.material.blending=THREE.NormalBlending;s.material.color.setHex(col||0xdddddd);s.visible=true;}
 // 火花：短命、加亮、往後飛並下墜
-function spark(x,y,z,col,vx,vz){var s=smoke[smokeI++%smoke.length],U=s.userData;s.position.set(x,y,z);U.life=U.max=.18+Math.random()*.1;U.spk=true;U.vx=vx+(Math.random()-.5)*3;U.vz=vz+(Math.random()-.5)*3;U.vy=1.5+Math.random()*2;
+function spark(x,y,z,col,vx,vz){var s=smoke[smokeI++%smk().n],U=s.userData;s.position.set(x,y,z);U.life=U.max=.18+Math.random()*.1;U.spk=true;U.vx=vx+(Math.random()-.5)*3;U.vz=vz+(Math.random()-.5)*3;U.vy=1.5+Math.random()*2;
   s.material.blending=THREE.AdditiveBlending;s.material.color.setHex(col);s.visible=true;}
 
 

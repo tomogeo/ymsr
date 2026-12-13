@@ -61,14 +61,29 @@ function fxState(){var q=QS[save.quality]||QS.high,dayT=(typeof isTouch!=='undef
   if(bloomP)bloomP.enabled=!(AR.cut>=1||dayT);   // 手機白天光暈幾乎看不到 → 直接關（省 Bloom 的多次模糊）
   if(q.csm)csmApply(AR.cut>=2?{csm:q.csm,shadow:Math.max(512,q.shadow/2),csmFar:Math.round(q.csmFar*.7)}:q);}
 function applyPR(){var q=QS[save.quality]||QS.high;PR=Math.min(window.devicePixelRatio||1,q.pr)*AR.scale;resize();}
-function arTick(ms){if(AR.last<0){AR.last=ms;return;}var d=(ms-AR.last)/1000;AR.last=ms;if(!AR.on||d<=0||d>.4||document.hidden)return;
+// v14.2 比賽中（倒數＋比賽）不要來回切解析度：每次切都要重建畫面緩衝區，會頓一下（甩尾變慢→降、直線變快→升，就一直頓）
+// → 比賽中最多往下降一次、不升回、不復原、不關陰影光暈（那些要重新編譯畫面），等回選單／下一場再調
+function arTick(ms){perfTick(ms);if(AR.last<0){AR.last=ms;return;}var d=(ms-AR.last)/1000;AR.last=ms;if(!AR.on||d<=0||d>.4||document.hidden)return;
+  var racing=state==='race'||state==='countdown';if(!racing)AR.raceCut=false;
   AR.acc+=d;AR.n++;if(AR.acc<.5)return;var fps=AR.n/AR.acc;AR.fps=fps;AR.acc=0;AR.n=0;
-  if(AR.lock>0){AR.lock-=.5;if(AR.lock<=0&&AR.chk){if(AR.chk===-2){if(fps<AR.fps0*1.08){AR.cut--;AR.cutStop=true;fxState();}}else if(fps<AR.fps0*1.08&&AR.chk<0){AR.scale=Math.min(1,AR.scale/.85);AR.stop=true;applyPR();}AR.chk=0;}return;}
+  if(AR.lock>0){AR.lock-=.5;if(AR.lock<=0&&AR.chk){if(racing){AR.stop=true;}else if(AR.chk===-2){if(fps<AR.fps0*1.08){AR.cut--;AR.cutStop=true;fxState();}}else if(fps<AR.fps0*1.08&&AR.chk<0){AR.scale=Math.min(1,AR.scale/.85);AR.stop=true;applyPR();}AR.chk=0;}return;}
   if(state==='garage')return;
-  if(fps<45){AR.low+=.5;AR.high=0;if(AR.low>=3&&!AR.stop&&AR.scale>.61){AR.fps0=fps;AR.scale=Math.max(.6,AR.scale*.85);AR.low=0;AR.lock=8;AR.chk=-1;applyPR();}
-    else if(AR.low>=3&&!AR.stop&&AR.scale<=.61&&AR.cut<2&&!AR.cutStop&&save.quality!=='low'){AR.fps0=fps;AR.cut++;AR.low=0;AR.lock=8;AR.chk=-2;fxState();}}
-  else if(fps>57){AR.high+=.5;AR.low=0;if(AR.high>=10&&AR.scale<1){AR.scale=Math.min(1,AR.scale/.85);AR.high=0;AR.lock=8;AR.chk=0;applyPR();}}
+  if(fps<45){AR.low+=.5;AR.high=0;if(AR.low>=3&&!AR.stop&&AR.scale>.61&&!(racing&&AR.raceCut)){AR.fps0=fps;AR.scale=Math.max(.6,AR.scale*.85);AR.low=0;AR.lock=8;AR.chk=-1;if(racing)AR.raceCut=true;applyPR();}
+    else if(AR.low>=3&&!racing&&!AR.stop&&AR.scale<=.61&&AR.cut<2&&!AR.cutStop&&save.quality!=='low'){AR.fps0=fps;AR.cut++;AR.low=0;AR.lock=8;AR.chk=-2;fxState();}}
+  else if(fps>57){AR.high+=.5;AR.low=0;if(AR.high>=10&&AR.scale<1&&!racing){AR.scale=Math.min(1,AR.scale/.85);AR.high=0;AR.lock=8;AR.chk=0;applyPR();}}
   else{AR.low=0;AR.high=0;}}
+// v14.2 效能顯示（設定「效能顯示：開」）：FPS、最慢一幀、解析度、顯示卡、引擎聲在哪算、胎煙數；每 0.5 秒更新，給老師截圖回報
+var PF={el:null,acc:0,n:0,mx:0,last:-1,gpu:null};
+function perfTick(ms){if(save.perf!=='1'){if(PF.el&&PF.el.style.display!=='none')PF.el.style.display='none';PF.last=-1;return;}
+  if(!PF.el){PF.el=document.createElement('div');PF.el.id='perfHud';PF.el.style.cssText='position:fixed;left:50%;top:2px;transform:translateX(-50%);z-index:9999;pointer-events:none;font:11px/1.35 ui-monospace,Menlo,Consolas,monospace;color:#ffd400;background:rgba(0,0,0,.62);padding:2px 8px;border-radius:4px;white-space:nowrap;max-width:98vw;overflow:hidden';document.body.appendChild(PF.el);}
+  if(PF.el.style.display==='none')PF.el.style.display='';
+  if(PF.last<0){PF.last=ms;PF.acc=0;PF.n=0;PF.mx=0;return;}var d=ms-PF.last;PF.last=ms;if(d<=0||d>2000)return;PF.acc+=d;PF.n++;if(d>PF.mx)PF.mx=d;if(PF.acc<500)return;
+  if(!PF.gpu){try{var gl=renderer.getContext(),ex=gl.getExtension('WEBGL_debug_renderer_info');PF.gpu=String(ex?gl.getParameter(ex.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER));}catch(e){PF.gpu='?';}
+    PF.gpu=PF.gpu.replace(/^ANGLE \(/,'').replace(/,? ?(Direct3D|D3D|OpenGL|Vulkan|Metal).*$/,'').replace(/\(0x[0-9A-Fa-f]+\)/g,'').replace(/\s+/g,' ').trim().slice(0,46);}
+  var es=typeof ENG!=='undefined'&&ENG.state?ENG.state():null,em=es&&es.on?({worklet:'背景',scriptprocessor:'主執行緒',oscillator:'簡易',motor:'電動'}[es.kind]||es.kind):'—',ns=0;
+  if(typeof smoke!=='undefined')for(var i=0;i<smoke.length;i++)if(smoke[i].visible)ns++;
+  PF.el.textContent=Math.round(PF.n*1000/PF.acc)+' FPS｜最慢 '+Math.round(PF.mx)+'ms｜'+({high:'高',mid:'中',low:'低'}[save.quality]||save.quality)+' 解析度×'+PR.toFixed(2)+(AR.cut?' 省'+AR.cut:'')+'｜煙'+ns+'｜引擎聲:'+em+'｜'+PF.gpu;
+  PF.acc=0;PF.n=0;PF.mx=0;}
 
 // v10b：分層陰影（CSM）。高畫質 3 層（2048）、中畫質 2 層（1024）、低畫質維持原本設定。
 // 有 CSM 時原本的 sun 隱藏，改由 CSM 的方向光照明＋投影；Lambert 材質只吃第一盞（避免重複加亮）。
