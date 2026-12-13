@@ -149,7 +149,7 @@ function refreshSeg(){var L2=document.querySelectorAll('.seg[data-k]');for(var i
   for(var j=0;j<bs.length;j++){bs[j].classList.toggle('on',bs[j].dataset.v===v);if(R.t)bs[j].firstChild.textContent=R.t([bs[j].dataset.v],v);}}}
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.sg[data-k]');if(!b)return;var R=SROWS[b.dataset.k];if(b.dataset.v!==R.get()||R.t)uiTick();R.set(b.dataset.v);refreshSeg();});
 function setNight(on){night=!!on;save.night=night;persist();applySky();labels();}
-function setQ(q,instant){if(!QN[q])return;
+function setQ(q,instant){if(!QN[q])return;if(!instant)save.qPick=1;   // v14.2b：自己選過畫質，就不再自動改
   if(instant){save.quality=q;persist();applyQuality();labels();qualityChanged();return;}   // instant＝測試用同步版
   if(LD.busy||q===save.quality)return;   // 讀取中不能切；選一樣的畫質＝沒東西要做
   if(!ldBegin('切換畫質',.1,'重建特效…'))return;

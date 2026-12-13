@@ -1,6 +1,10 @@
 /* ---------- Three 場景 ---------- */
 // v13.2：有 Bloom 後製時畫面平滑由後製處理（MSAA 或 FXAA），畫布本身不再開抗鋸齒（以前兩邊都做，白費效能）
 var renderer=new THREE.WebGLRenderer({canvas:$('gl'),antialias:save.quality==='low'||!(THREE.EffectComposer&&THREE.UnrealBloomPass),powerPreference:'high-performance'});
+// v14.2b 內建顯示卡（Intel UHD／HD／Iris、AMD 內顯）：還沒自己選過畫質的人，第一次自動從「高」改「中」，提示一次（老師 MSI 跑在 Intel UHD 630，主選單高畫質才 22 FPS）
+var GPU_NAME='';try{var _gl=renderer.getContext(),_ex=_gl.getExtension('WEBGL_debug_renderer_info');GPU_NAME=String(_ex?_gl.getParameter(_ex.UNMASKED_RENDERER_WEBGL):_gl.getParameter(_gl.RENDERER));}catch(e){}
+var GPU_IGPU=/Intel/i.test(GPU_NAME)&&!/\bArc\b/i.test(GPU_NAME)||/AMD Radeon\(TM\) (Graphics|Vega)|Radeon Vega \d+ Graphics|AMD Radeon Graphics/i.test(GPU_NAME);
+var GPU_MSG='';if(GPU_IGPU&&!save.qPick&&!save.gpuChk){save.gpuChk=1;if(save.quality==='high'){save.quality='mid';GPU_MSG='偵測到內建顯示卡，畫質自動改成「中」（設定可調整）';}try{persist();}catch(e){}}
 renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1;
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 
