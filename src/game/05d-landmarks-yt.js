@@ -226,10 +226,10 @@ function* landmarksYT(G,X){
     LANT.push.apply(LANT,LA);})();
   // 旅館屋簷下的燈籠（每家 6 顆，沿面路側屋簷）
   HOT.forEach(function(B,n){if(!B.w||n%2)return;var cs=Math.cos(B.rot),sn=Math.sin(B.rot),sd=B.lat<0?1:-1;for(var u=-2;u<=2;u++)LANT.push([B.x+cs*u*3.3+(-sn)*sd*(B.d/2+.7),B.hi+3.2,B.z+sn*u*3.3+cs*sd*(B.d/2+.7)]);});
-  var lanM=new THREE.MeshBasicMaterial({color:0xb3261e,toneMapped:false}),lanG=new THREE.IcosahedronGeometry(.3,1);lanG.scale(1,1.3,1);var lanI=new THREE.InstancedMesh(lanG,lanM,Math.max(1,LANT.length));
+  var lanM=new THREE.MeshBasicMaterial({color:0xb3261e,toneMapped:false}),lanG=new THREE.IcosahedronGeometry(.19,1);lanG.scale(1,1.35,1);var lanI=new THREE.InstancedMesh(lanG,lanM,Math.max(1,LANT.length));
   LANT.forEach(function(l,n){dummy.position.set(l[0],l[1],l[2]);dummy.rotation.set(0,0,0);dummy.scale.set(1,1,1);dummy.updateMatrix();lanI.setMatrixAt(n,dummy.matrix);});lanI.count=LANT.length;lanI.instanceMatrix.needsUpdate=true;lanI.geometry.boundingSphere=new THREE.Sphere(new THREE.Vector3(EX,PY[N-1],EZ),400);lanI.frustumCulled=true;G.add(lanI);TRI.n+=LANT.length*80;
   var lanPts=[];LANT.forEach(function(l){lanPts.push(l[0],l[1],l[2]);});var lanGlow=points(lanPts,2.6,0xff5a22,false,G);lanGlow.visible=false;SKYF.push(function(n){lanGlow.visible=!!n;});   // v15c.1：燈籠光暈只有夜晚（白天變成大紅點）
-  SKYF.push(function(n){lanM.color.setRGB(n?2.4:.75,n?.26:.12,n?.08:.08);lanGlow.visible=n;});
+  SKYF.push(function(n){lanM.color.setRGB(n?2.4:.42,n?.26:.05,n?.08:.04);lanGlow.visible=n;});
   QF.push(function(q2){lanI.count=q2==='low'?Math.floor(LANT.length*.6):LANT.length;});
   // 溫泉街夜晚暖色窗光點（每棟 2～3 個大光點，遠處看得到）
   var winPts=[];HOT.forEach(function(B,n){if(!B.w)return;for(var u=0;u<3;u++){var cs=Math.cos(B.rot),sn=Math.sin(B.rot),sd=B.lat<0?1:-1;winPts.push(B.x+cs*(u-1)*5+(-sn)*sd*B.d*.4,B.hi+2+u%2*3.6,B.z+sn*(u-1)*5+cs*sd*B.d*.4);}});
