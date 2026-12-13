@@ -279,7 +279,7 @@ function mpBegin(goPerf){if(LD.busy){setTimeout(function(){if(!MPA)mpBegin(goPer
 function mpBegin0(goPerf){attractHide();mpHide();show('garage',false);garageHookSet=null;MP.pendingInitial='';MPA=true;MP.goPerf=goPerf;
   if(pCar)scene.remove(pCar);if(rCar)scene.remove(rCar);show('title',false);if(A.car)A.car.visible=false;if(A.rcar)A.rcar.visible=false;setFade(0);
   if(useTrack(MP.cfg.tr))attractReset(14);curCh=Math.max(0,CHT.indexOf(MP.cfg.tr));
-  var host=MP.role==='host',c=CARS[MP.car],rc=CARS[MP.rCar>=0?MP.rCar:(function(){var k=(MP.car+1)%CARS.length;while(!carUnlocked(k))k=(k+1)%CARS.length;return k;})()];mpMus=MP.cfg.tr==='yd'||MP.cfg.tr==='bl'||MP.cfg.tr==='yt'?5:2;   // v15：yt 暫用巴拉卡的曲號（跟 bl 一樣）
+  var host=MP.role==='host',c=CARS[MP.car],rc=CARS[MP.rCar>=0?MP.rCar:(function(){var k=(MP.car+1)%CARS.length;while(!carUnlocked(k))k=(k+1)%CARS.length;return k;})()];mpMus=MP.cfg.tr==='yt'?11:(MP.cfg.tr==='yd'||MP.cfg.tr==='bl'?5:2);   // v15：yt 暫用巴拉卡的曲號（跟 bl 一樣）
   pCar=mpPre.p||makeCar(c);rCar=mpPre.r||makeCar(rc);
   pl={s:14,d:host?-1.7:1.7,v:0,a:0,steer:0,drift:false,dir:0,charge:0,thr:0,bt:0,brk:0,da:DA0,dbs:0,vrec:0,boost:0,slip:0,c:c,fin:false,db:0,dist:0,scrape:0,wa:0,ax:0,ay:0,sus:newSus()};
   rv={s:14,d:host?1.7:-1.7,v:0,a:0,wa:0,c:rc,fin:false,dv:0,dist:0,slip:0,sus:newSus()};snapPrev();accT=0;camInit=false;
