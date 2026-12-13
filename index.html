@@ -535,7 +535,7 @@ body.tch #turn{top:calc(40px + var(--sat))}
     <div class="tRow2"><div class="tSub">下坡對決</div><div class="tEn en">DOWNHILL BATTLE</div></div>
   </div>
   <div class="tTap"><div class="tTap1">點一下開始</div><div class="tTap2 en">TAP · 或按任意鍵</div><div class="tTapL"></div></div>
-  <div class="tFoot l en">陽金公路　・　仰德大道　・　巴拉卡公路</div><div class="tFoot r en">VER 14.0</div>
+  <div class="tFoot l en">陽金公路　・　仰德大道　・　巴拉卡公路</div><div class="tFoot r en">VER 14.1</div>
   <div class="tBlack"></div>
 </div>
 
@@ -3797,7 +3797,7 @@ var CARS=[
  {name:'RD28',sub:'電動超跑',desc:'三馬達電動四驅，主動尾翼；起步與出彎噴出白氣',stat:'極速★★★★★ 加速★★★★★ 過彎★★★★★',type:9,color:0xe4e6e8,trim:0x101214,vmax:57.5,acc:13.8,grip:17.3,lock:'困難模式 9 關全破解鎖'}
 ];
 // v14：新車解鎖條件（破第一／二／三章＝贏了關卡 2／5／8；RD28＝困難模式 9 關全破）。UNLOCK_ALL 是測試開關
-var UNLOCK_ALL=false;try{if(/unlockall/.test(location.hash))UNLOCK_ALL=true;}catch(e){}   // 試作測試：網址加 #unlockall 就全部解鎖（不存檔）
+var UNLOCK_ALL=false;   // 測試用：__game.unlockAll(true)（正式版拿掉網址 #unlockall）
 function carUnlocked(i){var b=save.best||{},h=save.bestH||{};
   if(UNLOCK_ALL||i<6)return true;
   if(i===6)return !!b[2];if(i===7)return !!b[5];if(i===8)return !!b[8];
@@ -6170,7 +6170,7 @@ function buildCarGeo(ti,lvl){
   if(ti>=6)return buildLux(ti,lvl);   // v14r3：高級車改用多斷面曲面（06b-lux.js）
   var low=lvl===0,md=lvl>=1,hi=lvl===2;   // v8：0＝低（同 v7.1）1＝中 2＝高
   var T=TYPES[ti],Ln=T.Ln,W=T.W,R=T.R,cl=T.cl,i;
-  var P={body:[],roof:[],black:[],glass:[],trim:[],head:[],tail:[],tire:[],rim:[],cal:[],chrome:[],lens:[],red:[],mesh:[],ti:[]},nw=ti>=6;   // nw＝v14 高級車（有自己的燈組與細節）
+  var P={body:[],roof:[],black:[],glass:[],trim:[],head:[],beam:[],tail:[],tire:[],rim:[],cal:[],chrome:[],lens:[],red:[],mesh:[],ti:[]},nw=ti>=6;   // nw＝v14 高級車（有自己的燈組與細節）
   var ER=new THREE.Euler(),M4=new THREE.Matrix4();
   function add(k,geo,x,y,z,rx,ry,rz){ER.set(rx||0,ry||0,rz||0);M4.makeRotationFromEuler(ER);M4.setPosition(x,y,z);P[k].push([geo,M4.clone()]);}
   function bx(k,w,h,d,x,y,z,rz,ry){add(k,new THREE.BoxGeometry(w,h,d),x,y,z,0,ry||0,rz||0);}
@@ -6353,12 +6353,13 @@ function buildCarGeo(ti,lvl){
   var LO={hous:.002,refl:.0048,red:.0045,ring:.0058,pdark:.0064,core:.0072,led:.0082,lens:.0118};
   function lampUnit(O,rear,fill,items,glow){var SO=O.strip?O:null;
     function lay(key,gr,off){if(SO)plateStrip(key,SO.strip,SO.w+gr*2,off,rear);else plate(key,pS(gr?grow(O,gr):O),off,rear,key==='lens'?(hi?.04:.055):0);}
-    if(low){lay(rear?'tail':'head',0,.004);}
-    else{lay('black',.006,LO.hous);lay(fill,0,fill==='red'?LO.red:LO.hous+.0008);
+    if(low){if(rear)lay('tail',0,.004);else{lay('black',0,.004);   // v14：低畫質前燈＝深色燈殼＋LED 線（白天）＋投射燈（夜晚才亮），不再整片白
+      items.forEach(function(it){if(it[0]==='led')plateStrip('head',it[1],it[2],.006,false);else if(it[0]==='proj')plate('beam',pS(circ(it[1],it[2],it[3]*.5,8)),.006,false);});}}
+    else{lay('black',.003,LO.hous);lay(fill,0,fill==='red'?LO.red:LO.hous+.0008);
       items.forEach(function(it){var t=it[0];
         if(t==='led')plateStrip(rear?'tail':'head',it[1],it[2],LO.led,rear);
         else if(t==='poly')plate(it[1],pS(it[2]),it[3]||LO.refl,rear);
-        else if(t==='proj'){var z=it[1],y=it[2],r=it[3];plate('chrome',ringS(z,y,r*.62,r),LO.ring,rear);plate('black',pS(circ(z,y,r*.64)),LO.pdark,rear);plate(rear?'tail':'head',pS(circ(z,y,r*.24,hi?10:8)),LO.core,rear);}
+        else if(t==='proj'){var z=it[1],y=it[2],r=it[3];plate('chrome',ringS(z,y,r*.62,r),LO.ring,rear);plate('black',pS(circ(z,y,r*.64)),LO.pdark,rear);plate(rear?'tail':'beam',pS(circ(z,y,r*.24,hi?10:8)),LO.core,rear);}
         else if(t==='bowl')plate('chrome',pS(circ(it[1],it[2],it[3])),LO.refl,rear);
         else if(t==='ring')plate(it[1],ringS(it[2],it[3],it[4],it[5],it[7]),it[6]||LO.ring,rear);});
       lay('lens',.007,LO.lens);}
@@ -6515,7 +6516,7 @@ function buildCarGeo(ti,lvl){
     if(ti===3||ti===0)both(function(s){var yv=cl+(ti===0?.2:.3),fv=fxs(yv);bx('black',.03,.11,.15,fv-.006,yv,s*(halfW(fv,yv)-.15));bx('black',.012,.008,.13,fv+.01,yv,s*(halfW(fv,yv)-.15));});
     // 霧燈：黑框＋鍍鉻反射杯＋小燈泡
     if(ti!==1&&ti!==5&&!nw)both(function(s){var yf=cl+.12,ff=Math.max(fxs(yf),fxl+.013),zf=fwb-.2;
-      add('black',cyl(.06,.066,.03,hi?14:10),ff,yf,s*zf);add('chrome',cyl(.045,.045,.012,hi?14:10),ff+.012,yf,s*zf);add('head',cyl(.018,.018,.01,8),ff+.018,yf,s*zf);
+      add('black',cyl(.06,.066,.03,hi?14:10),ff,yf,s*zf);add('chrome',cyl(.045,.045,.012,hi?14:10),ff+.012,yf,s*zf);add('beam',cyl(.018,.018,.01,8),ff+.018,yf,s*zf);
       add('lens',cyl(.05,.05,.016,hi?14:10),ff+.016,yf,s*zf);});
     // 後擴散器＋導流鰭
     if(!nw){bx('black',.14,.03,(rwb-BT)*2-.14,rxl+.0,cl+.025,0);
@@ -8271,7 +8272,7 @@ function release() {
 function build(c) {
   if (!AC || !sfxG || X.eng || X.building || X.fails > 2) return;
   var sc = SC[c.name]; if (!sc || volK() === 0) return;
-  var gen = ++X.gen; X.building = true;
+  var gen = ++X.gen; X.building = true; X.bName = c.name;
   function go() {
     if (gen !== X.gen || !AC) return; X.building = false;
     try {
@@ -8289,7 +8290,8 @@ function applyState(eng, o, t) {
   if (o.shift) eng.shift(t);
 }
 var ENG = {
-  start: function (car) { clearTimeout(X.rel); X.rel = 0; if (X.eng && car && X.name !== car.name) release(); X.fails = 0; if (car) build(car); },
+  start: function (car) { clearTimeout(X.rel); X.rel = 0; if (X.eng && car && X.name !== car.name) release(); if (X.building && car && X.bName !== car.name) { X.gen++; X.building = false; }   // 還在建立別台車的聲音：取消舊的，改建這台
+    X.fails = 0; if (car) build(car); },
   /* 結束／暫停／回主選單：淡出靜音；1.2 秒內沒恢復就釋放節點（恢復時 frame 會重建） */
   stop: function () {
     if (X.out && AC) { try { X.out.gain.cancelScheduledValues(AC.currentTime); X.out.gain.setTargetAtTime(0, AC.currentTime, 0.05); } catch (e) { } }
