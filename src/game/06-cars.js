@@ -645,7 +645,8 @@ function makeCar(c,target,sil){   // sil＝true：黑色剪影（車庫裡還沒
     lvl===1?new THREE.MeshStandardMaterial({color:C(c.color),roughness:.24,metalness:met,envMapIntensity:1.2}):
     new THREE.MeshStandardMaterial({color:C(c.color),roughness:.3,metalness:.35});
   var M={body:bodyM,
-    glass:T.gl?new THREE.MeshStandardMaterial({color:C(T.gl),emissive:C(0xb88510),roughness:.1,metalness:.85,envMapIntensity:low?1.2:2.2}):(low?new THREE.MeshStandardMaterial({color:C(0x10161e),roughness:.08,metalness:.7}):new THREE.MeshStandardMaterial({color:C(0x0a0d12),roughness:.03,metalness:.25,envMapIntensity:2.2})),
+    glass:T.gl?new THREE.MeshStandardMaterial({color:C(0xa8741c),emissive:C(0x3a2a12),roughness:.06,metalness:1,envMapIntensity:low?1.4:2.2}):   // v14.2e RD28 鍍金膜鏡面（老師選 A）：拿掉亮金自發光（以前整片芥末黃），金色靠反光，晚上古銅金
+    (low?new THREE.MeshStandardMaterial({color:C(0x10161e),roughness:.08,metalness:.7}):new THREE.MeshStandardMaterial({color:C(0x0a0d12),roughness:.03,metalness:.25,envMapIntensity:2.2})),
     black:new THREE.MeshStandardMaterial({color:C(0x121316),roughness:low?.55:.45,metalness:.1}),
     trim:new THREE.MeshStandardMaterial({color:C(c.trim),roughness:.35,metalness:.5}),
     tire:low?new THREE.MeshLambertMaterial({color:C(0x0d0d0e),side:THREE.DoubleSide}):new THREE.MeshLambertMaterial({color:0xffffff,map:getTireTex(),side:THREE.DoubleSide}),
