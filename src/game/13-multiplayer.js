@@ -286,7 +286,7 @@ function mpBegin0(goPerf){attractHide();mpHide();show('garage',false);garageHook
   MP.rdy=false;MP.rRdy=false;MP.rS=null;MP.snapped=false;MP.rq=-1;MP.seq=0;MP.myT=null;MP.rT=null;MP.rFin=false;MP.finAt=-1;MP.resT=-1;MP.res=null;MP.rBrk=0;MP.sendAcc=0;MP.bump=0;MP.ghost=false;MP.dim=0;MP.banT='';MP.banB=false;
   raceT=0;cdT=Math.max(.5,(goPerf-mpNow())/1000);cdN=99;endT=0;won=false;zoneShown=-1;camYaw=TH[0];shake=0;state='countdown';
   SND.resetRace();SND.setIntensity(1);sndL=1;sndLog=[{t:0,s:pl.s,L:1}];curTrk=null;sndQuiet();ENG.start(c);musFor();
-  hudReset();
+  hudReset();mirReset();
   $('cd').textContent='';
   $('pRetry').classList.add('hide');$('pMenu').textContent='離開對戰';$('pz').textContent='選單';$('pause').classList.add('mpz');
   show('menu',false);show('pause',false);show('result',false);show('hud',true);show('pz',true);show('fsb',true);hudCv(true);show('touch',isTouch);show('cd',true);show('mpNet',true);mpBanner('');labels();}

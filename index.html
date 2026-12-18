@@ -502,6 +502,16 @@ body.tch #turn{top:calc(40px + var(--sat))}
 }
 @media (min-width:601px) and (min-height:341px) and (max-height:520px){#mMp{right:calc(max(20px,var(--sar)) + 12px);top:auto;bottom:calc(82px + var(--sab))}}
 @media (max-width:600px){#mMp{right:20px;top:auto;bottom:calc(76px + var(--sab))}}
+/* v16 後照鏡（畫面上方中間）＋後方接近提示；開著時分段計時框、急彎提示往下移 */
+#mirF{position:absolute;left:50%;top:calc(8px + var(--sat));width:clamp(180px,28vw,440px);aspect-ratio:4/1;transform:translateX(-50%);box-sizing:border-box;border:2px solid rgba(14,16,24,.95);border-radius:10px;box-shadow:0 0 0 1px rgba(255,255,255,.28),0 4px 14px rgba(0,0,0,.55)}
+body.tch #mirF{width:clamp(170px,26vw,300px);top:calc(6px + var(--sat))}
+#rearW{position:absolute;left:50%;top:calc(var(--mirB,52px) + 3px);transform:translateX(-50%) skewX(-6deg);font-size:16px;font-weight:900;font-style:italic;color:#ff5a4a;text-shadow:0 2px 6px #000,0 0 10px rgba(255,60,40,.6);opacity:0;transition:opacity .2s;white-space:nowrap}
+#rearW.on{opacity:1;animation:rwB .45s ease-in-out infinite alternate}
+@keyframes rwB{from{color:#ff5a4a}to{color:#ffd400}}
+body.tch #rearW{font-size:13px}
+body.mir #split{top:calc(var(--mirB) + 24px)}
+body.mir #hud #turn{top:calc(var(--mirB) + 56px)}
+body.tch.mir #hud #turn{top:calc(var(--mirB) + 50px)}
 </style>
 </head>
 <body>
@@ -513,6 +523,8 @@ body.tch #turn{top:calc(40px + var(--sat))}
   <canvas id="radar" class="hide"></canvas>
   <canvas id="gauge" class="hide"></canvas>
   <div id="turn" class="hide" aria-hidden="true"><div class="tw"></div><div class="tl"></div></div>
+  <div id="mirF" class="hide" aria-hidden="true"></div>
+  <div id="rearW" aria-hidden="true"></div>
   <div id="toast"></div>
   <div id="mpNet" class="hide"><i></i><span>—</span></div>
   <div id="mpBan" class="hide"></div>
@@ -535,7 +547,7 @@ body.tch #turn{top:calc(40px + var(--sat))}
     <div class="tRow2"><div class="tSub">下坡對決</div><div class="tEn en">DOWNHILL BATTLE</div></div>
   </div>
   <div class="tTap"><div class="tTap1">點一下開始</div><div class="tTap2 en">TAP · 或按任意鍵</div><div class="tTapL"></div></div>
-  <div class="tFoot l en">陽金公路　・　仰德大道　・　巴拉卡公路　・　陽投公路</div><div class="tFoot r en">VER 15.1</div>
+  <div class="tFoot l en">陽金公路　・　仰德大道　・　巴拉卡公路　・　陽投公路</div><div class="tFoot r en">VER 16.0</div>
   <div class="tBlack"></div>
 </div>
 
@@ -3835,7 +3847,11 @@ function rerollRival(i){rivPick[i]=randCarX(rivUsed(i),rivPick[i]);}
 // v11a：對手強度＝關卡數值×難度倍率（grip＝彎道速度上限、vmax＝極速、acc＝加速）；一般模式也比 v10c.1 快一點
 var RIVK={0:{g:[1.06,1.05,1.035,1.05,1.04,1.03,1.035,1.03,1.03,1.03,1.03,1.025],v:[1,1,1,1,1,1,1,1,1,1,1,1],a:[1,1,1,1,1,1,1,1,1,1,1,1]},1:{g:[1.12,1.10,1.085,1.12,1.11,1.10,1.105,1.10,1.095,1.095,1.09,1.09],v:[1.02,1.02,1.02,1.03,1.03,1.03,1.03,1.03,1.03,1.03,1.03,1.03],a:[1.04,1.04,1.04,1.04,1.04,1.04,1.04,1.04,1.04,1.04,1.04,1.04]}};   // v15：第 9–11 個值＝第四章
 // v11a：對手甩尾（每關：甩尾機率、最大車尾角度 rad）
-var RUBB=[[2000,.07],[1800,.09]];
+var RUBB=[[2000,.07],[1800,.09]];   // v11a 舊追趕（v16 起改用 CHASE，留著給 v11tune 測試）
+// v16 追逐感（一般／困難）：k＝對手被甩開時最多加速；near＝在你後方這距離內就只跟住施壓；lead0～lead＝對手領先超過幾秒開始放慢、到 lead 秒時慢 slow（再多就更慢），像頭文字D 對手不會跑到看不見；fin＝最後幾公尺全力衝的倍率；cap＝彎中最多超過自己過彎極限多少
+var CHASE={k:[.12,.16],near:[30,25],lead0:[.6,.8],lead:[1.8,2.8],slow:[.08,.06],fin:[500,1.04,1.06],cap:[1.04,1.05],atk:[1.03,1.04]};
+// v16 每章三關個性：s＝直線倍率、c＝彎道倍率（第 1 關直線追趕型、第 2 關彎道強型、第 3 關緊咬王者）
+var RPERS=[{s:1.035,c:.97},{s:.98,c:1.03},{s:1.01,c:1.01}];
 var RDRIFT={p:[.4,.7,.95],ang:[.26,.38,.5]};
 // v14 困難模式：全部車再加強一點（HARDX），開高級車（6～9 號）時對手再依車的性能跟著變強（跟 LN45／Z33S 級距比）
 var HARDX={v:1.01,a:1.02,g:1.02};
@@ -9335,7 +9351,7 @@ function applySky(){var n=night,K=n?SKYC.n:SKYC.d;
   carGlow(pCar);carGlow(rCar);if(A&&A.car){carGlow(A.car);carGlow(A.rcar);}updEnv();}
 function toast(t){var e=$('toast');e.textContent=t;e.style.opacity=1;toastT=2.2;}
 function show(id,on){$(id).classList.toggle('hide',!on);}
-function toMenu(){state='menu';show('title',false);show('pause',false);show('result',false);show('hud',false);show('pz',false);show('fsb',false);hudCv(false);show('touch',false);show('cd',false);
+function toMenu(){state='menu';mirLayout();show('title',false);show('pause',false);show('result',false);show('hud',false);show('pz',false);show('fsb',false);hudCv(false);show('touch',false);show('cd',false);
   if(pCar)pCar.visible=false;if(rCar)rCar.visible=false;sndQuiet();musFor();
   if(A.mode!=='shots'){A.mode='shots';$('title').classList.add('hide');startShot('A');A.noFade=true;}else A.cut=true;
   for(var ri in raced)rerollRival(+ri);raced={};curCh=STAGES[selRiv].ch;
@@ -9375,7 +9391,7 @@ function launch(c,r,nP,nR,oldP,oldR){
   rv={s:22,d:-2.2,v:0,c:r,fin:false,dv:0,dist:0,sus:newSus()};snapPrev();accT=0;camInit=false;
   raceT=0;cdT=3.2;cdN=4;endT=0;won=false;zoneShown=-1;camYaw=TH[0];shake=0;state='countdown';
   SND.resetRace();SND.setIntensity(1);sndL=1;sndLog=[{t:0,s:pl.s,L:1}];curTrk=null;musFor();   // 讀取畫面期間音樂是暫停的，musFor 只換曲，ldEnd 收尾時才從頭淡入
-  hudReset();
+  hudReset();mirReset();
   show('menu',false);show('pause',false);show('result',false);show('hud',true);show('pz',true);show('fsb',true);hudCv(true);show('touch',isTouch);show('cd',true);labels();}
 function togglePause(){if(MPA){mpPause();return;}if(state==='race'){state='paused';labels();show('pause',true);sndQuiet();}else if(state==='paused'){state='race';show('pause',false);}}
 document.addEventListener('visibilitychange',function(){if(document.hidden&&state==='race')togglePause();});
@@ -9502,11 +9518,23 @@ function updPlayer(dt){var p=pl,c=p.c,H=hnd(c),HD=H.D,si=key.r-key.l,Tc=samp(T,p
   p.ax=(p.v-v0)/dt;p.ay=p.v*(p.v*Tc+clamp((p.a-a0)/dt,-2,2));
   p.s=Math.min(p.s,L-6);}
 function updRival(dt){var r=rv,c=r.c,i=clamp(Math.round(r.s/DS),0,N-1),gap=r.s-pl.s;
-  var RB=c.hard?RUBB[1]:RUBB[0],rb=1-clamp(gap/RB[0],-RB[1],.05),vt=r.fin?0:vp[i]*rb;   // v11a：被甩很遠時追得比較兇（一般最多 +7%、困難 +9%）
-  if(r.v<vt)r.v=Math.min(vt,r.v+c.acc*(1-r.v/(c.vmax*1.08))*dt);else r.v=Math.max(vt,r.v-13*dt);
+  // v16 追逐感：個性（直線／彎道倍率）×追趕倍率 mb（平滑）。彎中加速有上限，看起來像靠出彎和直線追上
+  var h=c.hard?1:0,P=RPERS[(c.si||0)%3],cf=clamp((1-vp[i]/c.vmax)/.45,0,1),pers=P.s*(1-cf)+P.c*cf,pv=Math.max(10,pl.v),m=1,bh=-gap;
+  var u=0;if(bh>0){if(bh>CHASE.near[h]){u=clamp((bh-CHASE.near[h])/70,0,1);u=u*u*(3-2*u);m=1+.02+CHASE.k[h]*u;}else if(bh>8)m=1.015;}
+  else{var tl=gap/pv,L0=CHASE.lead0[h],L1=CHASE.lead[h];if(tl>L0)m=1-CHASE.slow[h]*clamp((tl-L0)/(L1-L0),0,1)-.06*clamp((tl-L1)/1.5,0,1);}
+  if(FIN-r.s<CHASE.fin[0]&&gap/pv<CHASE.lead[h])m*=CHASE.fin[1+h];
+  r.mb=(r.mb||1)+(m-(r.mb||1))*Math.min(1,dt*.8);
+  var mb=cf>.25?Math.min(r.mb,CHASE.cap[h]+.09*u):r.mb,vt=r.fin?0:vp[i]*pers*mb;
+  if(u>0&&!r.fin)vt=Math.max(vt,Math.min(cf<.25?pl.v*(1+.07*u)+1.5*u:pl.v*(.98+.05*u),vp[i]*1.25));   // 被甩很遠：直線比你快、彎道跟你差不多（最多超過自己過彎極限 25%），一定追得回來
   var Ta=T[Math.min(N-1,i+9)],dt0=clamp(Ta*200,-1,1)*2.7,lim=3.7;
   if(HWA){var wq=wallAt(r.s);dt0*=wq/WALL;lim=wq-.35;}   // v15b 窄路（陽投農路段）：車道中心、橫向上限跟著路寬縮（離護欄同樣留 0.35 m）
-  if(gap<0&&gap>-16&&Math.abs(r.d-pl.d)<2.3)dt0=pl.d>0?pl.d-2.7:pl.d+2.7;
+  r.atk=0;
+  if(gap<0&&gap>-16){var ov=Math.abs(r.d-pl.d)<2.3;
+    // v16 超車：先搶彎內側；你擋住內側就在後面施壓（不硬撞），到直線換邊並排超；車道空了就多催一點
+    if(Math.abs(Ta)>.004&&pl.d*dt0>0&&Math.abs(pl.d)>1){dt0=pl.d>0?pl.d-2.7:pl.d+2.7;if(Math.abs(r.d-dt0)>1)vt=Math.min(vt,pl.v+.3);}
+    else if(ov)dt0=pl.d>0?pl.d-2.7:pl.d+2.7;
+    if(!ov&&!r.fin){vt*=CHASE.atk[h];r.atk=1;}else if(gap>-9)vt=Math.min(vt,pl.v+.5);}
+  if(r.v<vt)r.v=Math.min(vt,r.v+c.acc*(1+Math.max(0,r.mb-1)*2)*(1-r.v/Math.max(c.vmax*1.08,vt*1.06))*dt);else r.v=Math.max(vt,r.v-13*dt);
   var nd=r.d+(clamp(dt0,-lim,lim)-r.d)*Math.min(1,dt*1.8);r.dv=(nd-r.d)/Math.max(dt,.001);r.d=nd;
   r.s=Math.min(L-6,r.s+r.v*dt/clamp(1-r.d*T[i],.6,1.6));
   rivDrift(r,i,dt);}
@@ -9581,6 +9609,7 @@ function render(dt,time){
     rivFx(rv,o2,dt,state==='race');
     sparkT-=dt;if((pl.scrape>0||pl.rub)&&pl.v>4&&sparkT<=0&&state==='race'){sparkT=.03;var ws=pl.d>0?1:-1,fo=pl.scrape>0?.6+Math.random()*1.2:-(TYPES[pl.c.type|0].Ln/2-.3),fx=o1.x+hx*fo-hz*ws*.95,fz=o1.z+hz*fo+hx*ws*.95;
       spark(fx,o1.y+.35+Math.random()*.3,fz,Math.random()<.5?0xffb030:0xffe060,-hx*pl.v*.35,-hz*pl.v*.35);}
+    rivFlash(dt);rearWarn(dt);   // v16
     // HUD
     hudFrame(dt);
     pcx=o1.x;pcz=o1.z;pth=o1.th;rvx=o2.x;rvz=o2.z;updTurn(pl.s,pl.v);
@@ -9600,7 +9629,7 @@ function render(dt,time){
   stars.position.set(cam.position.x,0,cam.position.z);sky.position.copy(cam.position);skyD.position.copy(cam.position);moon.position.copy(cam.position).addScaledVector(MOONV,3000);if(curScn.frame)curScn.frame();
   if(racing&&pCar&&state!=='done')drawRadar(pcx,pcz,pth,Math.round(pl.s/DS),rvx,rvz,pl.a);
   if(racing&&pCar&&state!=='done')hudDraw(dt);
-  if(window.__noDraw)return;csmFrame();drawFrame(dt);}   // __noDraw：測試用，只跑邏輯不畫
+  if(window.__noDraw)return;csmFrame();drawFrame(dt);if(racing&&pCar)mirDraw();}   // __noDraw：測試用，只跑邏輯不畫
 /* ---------- v13 HUD：名次／差距／計時、分段計時、局部雷達、全程路線圖、A 日系街機圓錶 ----------
    只讀 pl／rv／raceT 顯示，不改物理與音效；不用 Math.random。body.tch＝觸控版版面（和 #touch 同步）、body.hsimple＝簡易顯示 */
 var HUD={tch:false,simple:false,dpr:1,rs:150,mw:180,mh:130,gr:112,gp:16,acc:1,mapKey:'',gauKey:'',radKey:'',
@@ -9765,6 +9794,48 @@ function drawGauge(){var R=HUD.gr,P=HUD.gp,S=2*(R+P),cx=S/2,cy=S/2,k=HUD.tch,sm=
   g.rotate(-t);g.beginPath();g.arc(0,0,R*.08,0,6.2832);g.fillStyle='#222';g.fill();g.strokeStyle='#888';g.lineWidth=1.5;g.stroke();g.restore();}
 // 每幀：圓錶每幀畫；全程圖約 10 Hz
 function hudDraw(dt){drawGauge();}
+/* v16 後照鏡＋對手施壓（閃遠光燈、後方接近提示）
+   後照鏡：第二台相機放在車尾往後看，先畫進低解析度貼圖，再左右翻轉貼到畫面上方中間（#mirF 的位置）。
+   不重算陰影（沿用主畫面那張陰影圖）、不跑後製。設定「後照鏡」：開／關；沒設定過時，低畫質預設關。
+   只在比賽畫面（countdown／race／paused／done）畫；選單、車庫不畫。 */
+var MIR={cam:new THREE.PerspectiveCamera(24,4,.3,6000),rt:null,enc:-1,blit:null,bcam:new THREE.OrthographicCamera(-1,1,1,-1,0,1),rect:null,f:0,on:false,
+  fl:{t:0,cd:0,on:0},warn:{t:0,cd:0,show:false}};
+(function(){var g=new THREE.PlaneGeometry(2,2),uv=g.attributes.uv;for(var i=0;i<uv.count;i++)uv.setX(i,1-uv.getX(i));   // 左右翻轉＝鏡像
+  var m=new THREE.MeshBasicMaterial({toneMapped:false,depthTest:false,depthWrite:false});MIR.blit=new THREE.Scene();MIR.bq=new THREE.Mesh(g,m);MIR.blit.add(MIR.bq);})();
+function mirOn(){return save.mirror==='1'||(save.mirror!=='0'&&save.quality!=='low');}
+function mirLayout(){var e=$('mirF');if(!e)return;var on=mirOn()&&!!pCar&&state!=='menu'&&state!=='title'&&state!=='garage';
+  e.classList.toggle('hide',!on);document.body.classList.toggle('mir',on);MIR.on=on;
+  if(!on){MIR.rect=null;return;}
+  var r=e.getBoundingClientRect();if(r.width<10){MIR.dirty=1;MIR.rect=null;return;}MIR.rect={x:r.left+2,y:window.innerHeight-r.bottom+2,w:Math.max(8,r.width-4),h:Math.max(4,r.height-4)};
+  document.body.style.setProperty('--mirB',Math.round(r.bottom)+'px');}
+// 主畫面畫完之後呼叫：畫鏡子（render target 要跟主畫面同一種輸出編碼，材質才不會再編譯一次）
+function mirDraw(){if(MIR.dirty){MIR.dirty=0;mirLayout();}if(!MIR.on||!MIR.rect||!pCar)return;var R=MIR.rect;
+  if(isTouch&&(MIR.f++&1)&&MIR.rt)return blitMir(R);   // 手機每兩格更新一次畫面（貼圖每格都貼）
+  var pr=Math.min(PR,isTouch?1.1:1.5),w=Math.max(16,Math.round(R.w*pr)),h=Math.max(8,Math.round(R.h*pr)),enc=useFx&&composer?THREE.LinearEncoding:renderer.outputEncoding;
+  if(!MIR.rt||MIR.rt.width!==w||MIR.rt.height!==h||MIR.enc!==enc){if(MIR.rt)MIR.rt.dispose();MIR.rt=new THREE.WebGLRenderTarget(w,h,{format:THREE.RGBAFormat,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,encoding:enc});MIR.enc=enc;MIR.bq.material.map=MIR.rt.texture;MIR.bq.material.needsUpdate=true;}
+  // 相機：車尾、略高，往後看；跟主相機一樣有甩尾時的車身角度
+  var P=IP,yaw=o1.th+P.a+P.slip,L=TYPES[pl.c.type|0].Ln/2+.15,hx=Math.cos(yaw),hz=Math.sin(yaw),c=MIR.cam;
+  c.position.set(o1.x-hx*L,o1.y+1.15,o1.z-hz*L);c.lookAt(o1.x-hx*(L+30),o1.y+.6,o1.z-hz*(L+30));
+  c.aspect=R.w/R.h;c.far=cam.far;c.updateProjectionMatrix();c.updateMatrixWorld();
+  var au=renderer.shadowMap.autoUpdate;renderer.shadowMap.autoUpdate=false;
+  renderer.setRenderTarget(MIR.rt);renderer.render(scene,c);renderer.setRenderTarget(null);renderer.shadowMap.autoUpdate=au;
+  blitMir(R);}
+function blitMir(R){var W=window.innerWidth,H=window.innerHeight;renderer.setScissorTest(true);renderer.setScissor(R.x,R.y,R.w,R.h);renderer.setViewport(R.x,R.y,R.w,R.h);
+  renderer.render(MIR.blit,MIR.bcam);renderer.setScissorTest(false);renderer.setViewport(0,0,W,H);renderer.setScissor(0,0,W,H);}
+// 夜晚對手貼在後面 8～35 m：每 3～4 秒閃兩下遠光燈（只改車燈亮度，不改物理）
+function rivFlash(dt){var F=MIR.fl,b=pl.s-rv.s;if(MPA||!rCar||!night||state!=='race'){if(F.on&&rCar)carGlow(rCar);F.on=0;F.t=0;return 0;}
+  F.cd-=dt;if(F.t>0){F.t-=dt;var ph=.9-F.t;F.on=(ph<.16||(ph>.3&&ph<.46))?1:0;}else F.on=0;
+  if(F.t<=0&&F.cd<=0&&b>8&&b<35){F.t=.9;F.cd=3+((rv.s*7.3)%1.2);}
+  var u=rCar.userData,k=1+2.2*F.on;if(u.head)u.head.color.setRGB(4.4*k,4.15*k,3.3*k);if(u.beam)u.beam.color.setRGB(4.4*k,4.15*k,3.3*k);
+  u.hg.forEach(function(s){var q=1.1+1.6*F.on;s.scale.set(q,q,1);});return F.on;}
+// 後方 20 m 內提示：一次最多 3 秒，之後冷卻 6 秒；對手掉到 40 m 外就重設冷卻
+function rearWarn(dt){var W=MIR.warn,e=$('rearW');if(!e)return;var b=pl.s-rv.s,ok=state==='race'&&!pl.fin&&!rv.fin&&!MPA&&b>2&&b<20;
+  W.cd-=dt;if(b>40)W.cd=0;
+  if(ok){if(W.cd<=0){W.show=true;W.t+=dt;if(W.t>3){W.show=false;W.t=0;W.cd=6;}}}
+  else if(W.show){W.show=false;W.t=0;W.cd=Math.max(W.cd,1.5);}
+  if(W.show)e.textContent='後方 '+Math.max(1,Math.round(b))+' m！';e.classList.toggle('on',W.show);}
+function mirReset(){MIR.fl.t=MIR.fl.cd=0;MIR.fl.on=0;MIR.warn.t=MIR.warn.cd=0;MIR.warn.show=false;var e=$('rearW');if(e)e.classList.remove('on');mirLayout();MIR.dirty=1;}
+window.addEventListener('resize',function(){MIR.dirty=1;});
 /* ================= v6：背景示範運鏡（電腦自動駕駛，和比賽完全分開） ================= */
 var quiet=false;
 var A={pl:null,rv:null,key:{l:0,r:0,g:0,b:0,d:0},vp:null,vpi:-1,car:null,rcar:null,ci:-1,ri:-1,q:'',bc:0,
@@ -10006,11 +10077,12 @@ var SROWS={
   assist:{l:'甩尾輔助',h:'靠近護欄時自動把車頭往路中間修一點',o:[['off','關'],['weak','弱'],['strong','強']],get:function(){return save.assist;},set:function(v){if(ASSIST_K.hasOwnProperty(v)){save.assist=v;persist();labels();}}},
   steer:{l:'轉向靈敏度',h:'覺得車子太鈍就調高',o:[['low','低'],['mid','中'],['high','高']],get:function(){return save.steerSens;},set:function(v){if(QN[v]){save.steerSens=v;persist();labels();}}},
   music:{l:'音樂',h:'原創 Eurobeat',o:[['0','關'],['lo','小'],['mid','中'],['hi','大']],get:function(){return save.musVol;},set:function(v){audioInit();setMusVol(v);}},
+  mirror:{l:'後照鏡',h:'畫面上方看後面的對手（低畫質預設關）',o:[['1','開'],['0','關']],get:function(){return mirOn()?'1':'0';},set:function(v){save.mirror=v==='1'?'1':'0';persist();mirLayout();}},
   perf:{l:'效能顯示',h:'上方顯示 FPS、顯示卡；畫面不順時開來截圖',o:[['0','關'],['1','開']],get:function(){return save.perf==='1'?'1':'0';},set:function(v){save.perf=v==='1'?'1':'0';persist();}},
   hud:{l:'顯示',h:'簡易＝雷達和儀表縮小',o:[['full','一般'],['simple','簡易']],get:function(){return save.hud;},set:function(v){save.hud=v==='simple'?'simple':'full';persist();hudMode();}},
   eng:{l:'引擎聲',h:'依車型、車速、油門即時合成',o:[['0','關'],['lo','小'],['mid','中'],['hi','大']],get:function(){return save.engVol;},set:function(v){audioInit();save.engVol=v;persist();ENG.setVol();labels();}},
   sfx:{l:'音效',h:'甩尾、加速、撞擊',o:[['lo','小'],['mid','中'],['hi','大']],get:function(){return save.sfxVol;},set:function(v){audioInit();setSfxVol(v);}}};
-var SGRP=[['遊戲','GAME',['night','auto']],['畫面','DISPLAY',['quality','fs','hud','perf']],['操控','CONTROL',['steer','assist']],['聲音','SOUND',['music','sfx','eng']]];
+var SGRP=[['遊戲','GAME',['night','auto']],['畫面','DISPLAY',['quality','fs','hud','mirror','perf']],['操控','CONTROL',['steer','assist']],['聲音','SOUND',['music','sfx','eng']]];
 function segH(k){var R=SROWS[k],v=R.get(),h='<div class="seg" data-k="'+k+'">';
   R.o.forEach(function(o){h+='<button class="sg'+(o[0]===v?' on':'')+'" data-k="'+k+'" data-v="'+o[0]+'"><span>'+(R.t?R.t(o,v):o[1])+'</span></button>';});return h+'</div>';}
 function rowH(k){var R=SROWS[k];return '<div class="sRow"><div><div class="sL">'+R.l+'</div><div class="sH">'+R.h+'</div></div>'+segH(k)+'</div>';}
@@ -10342,7 +10414,7 @@ function mpBegin0(goPerf){attractHide();mpHide();show('garage',false);garageHook
   MP.rdy=false;MP.rRdy=false;MP.rS=null;MP.snapped=false;MP.rq=-1;MP.seq=0;MP.myT=null;MP.rT=null;MP.rFin=false;MP.finAt=-1;MP.resT=-1;MP.res=null;MP.rBrk=0;MP.sendAcc=0;MP.bump=0;MP.ghost=false;MP.dim=0;MP.banT='';MP.banB=false;
   raceT=0;cdT=Math.max(.5,(goPerf-mpNow())/1000);cdN=99;endT=0;won=false;zoneShown=-1;camYaw=TH[0];shake=0;state='countdown';
   SND.resetRace();SND.setIntensity(1);sndL=1;sndLog=[{t:0,s:pl.s,L:1}];curTrk=null;sndQuiet();ENG.start(c);musFor();
-  hudReset();
+  hudReset();mirReset();
   $('cd').textContent='';
   $('pRetry').classList.add('hide');$('pMenu').textContent='離開對戰';$('pz').textContent='選單';$('pause').classList.add('mpz');
   show('menu',false);show('pause',false);show('result',false);show('hud',true);show('pz',true);show('fsb',true);hudCv(true);show('touch',isTouch);show('cd',true);show('mpNet',true);mpBanner('');labels();}

@@ -495,3 +495,13 @@ body.tch #turn{top:calc(40px + var(--sat))}
 }
 @media (min-width:601px) and (min-height:341px) and (max-height:520px){#mMp{right:calc(max(20px,var(--sar)) + 12px);top:auto;bottom:calc(82px + var(--sab))}}
 @media (max-width:600px){#mMp{right:20px;top:auto;bottom:calc(76px + var(--sab))}}
+/* v16 後照鏡（畫面上方中間）＋後方接近提示；開著時分段計時框、急彎提示往下移 */
+#mirF{position:absolute;left:50%;top:calc(8px + var(--sat));width:clamp(180px,28vw,440px);aspect-ratio:4/1;transform:translateX(-50%);box-sizing:border-box;border:2px solid rgba(14,16,24,.95);border-radius:10px;box-shadow:0 0 0 1px rgba(255,255,255,.28),0 4px 14px rgba(0,0,0,.55)}
+body.tch #mirF{width:clamp(170px,26vw,300px);top:calc(6px + var(--sat))}
+#rearW{position:absolute;left:50%;top:calc(var(--mirB,52px) + 3px);transform:translateX(-50%) skewX(-6deg);font-size:16px;font-weight:900;font-style:italic;color:#ff5a4a;text-shadow:0 2px 6px #000,0 0 10px rgba(255,60,40,.6);opacity:0;transition:opacity .2s;white-space:nowrap}
+#rearW.on{opacity:1;animation:rwB .45s ease-in-out infinite alternate}
+@keyframes rwB{from{color:#ff5a4a}to{color:#ffd400}}
+body.tch #rearW{font-size:13px}
+body.mir #split{top:calc(var(--mirB) + 24px)}
+body.mir #hud #turn{top:calc(var(--mirB) + 56px)}
+body.tch.mir #hud #turn{top:calc(var(--mirB) + 50px)}

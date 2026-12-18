@@ -25,7 +25,7 @@ function applySky(){var n=night,K=n?SKYC.n:SKYC.d;
   carGlow(pCar);carGlow(rCar);if(A&&A.car){carGlow(A.car);carGlow(A.rcar);}updEnv();}
 function toast(t){var e=$('toast');e.textContent=t;e.style.opacity=1;toastT=2.2;}
 function show(id,on){$(id).classList.toggle('hide',!on);}
-function toMenu(){state='menu';show('title',false);show('pause',false);show('result',false);show('hud',false);show('pz',false);show('fsb',false);hudCv(false);show('touch',false);show('cd',false);
+function toMenu(){state='menu';mirLayout();show('title',false);show('pause',false);show('result',false);show('hud',false);show('pz',false);show('fsb',false);hudCv(false);show('touch',false);show('cd',false);
   if(pCar)pCar.visible=false;if(rCar)rCar.visible=false;sndQuiet();musFor();
   if(A.mode!=='shots'){A.mode='shots';$('title').classList.add('hide');startShot('A');A.noFade=true;}else A.cut=true;
   for(var ri in raced)rerollRival(+ri);raced={};curCh=STAGES[selRiv].ch;
@@ -65,7 +65,7 @@ function launch(c,r,nP,nR,oldP,oldR){
   rv={s:22,d:-2.2,v:0,c:r,fin:false,dv:0,dist:0,sus:newSus()};snapPrev();accT=0;camInit=false;
   raceT=0;cdT=3.2;cdN=4;endT=0;won=false;zoneShown=-1;camYaw=TH[0];shake=0;state='countdown';
   SND.resetRace();SND.setIntensity(1);sndL=1;sndLog=[{t:0,s:pl.s,L:1}];curTrk=null;musFor();   // 讀取畫面期間音樂是暫停的，musFor 只換曲，ldEnd 收尾時才從頭淡入
-  hudReset();
+  hudReset();mirReset();
   show('menu',false);show('pause',false);show('result',false);show('hud',true);show('pz',true);show('fsb',true);hudCv(true);show('touch',isTouch);show('cd',true);labels();}
 function togglePause(){if(MPA){mpPause();return;}if(state==='race'){state='paused';labels();show('pause',true);sndQuiet();}else if(state==='paused'){state='race';show('pause',false);}}
 document.addEventListener('visibilitychange',function(){if(document.hidden&&state==='race')togglePause();});
@@ -192,11 +192,23 @@ function updPlayer(dt){var p=pl,c=p.c,H=hnd(c),HD=H.D,si=key.r-key.l,Tc=samp(T,p
   p.ax=(p.v-v0)/dt;p.ay=p.v*(p.v*Tc+clamp((p.a-a0)/dt,-2,2));
   p.s=Math.min(p.s,L-6);}
 function updRival(dt){var r=rv,c=r.c,i=clamp(Math.round(r.s/DS),0,N-1),gap=r.s-pl.s;
-  var RB=c.hard?RUBB[1]:RUBB[0],rb=1-clamp(gap/RB[0],-RB[1],.05),vt=r.fin?0:vp[i]*rb;   // v11a：被甩很遠時追得比較兇（一般最多 +7%、困難 +9%）
-  if(r.v<vt)r.v=Math.min(vt,r.v+c.acc*(1-r.v/(c.vmax*1.08))*dt);else r.v=Math.max(vt,r.v-13*dt);
+  // v16 追逐感：個性（直線／彎道倍率）×追趕倍率 mb（平滑）。彎中加速有上限，看起來像靠出彎和直線追上
+  var h=c.hard?1:0,P=RPERS[(c.si||0)%3],cf=clamp((1-vp[i]/c.vmax)/.45,0,1),pers=P.s*(1-cf)+P.c*cf,pv=Math.max(10,pl.v),m=1,bh=-gap;
+  var u=0;if(bh>0){if(bh>CHASE.near[h]){u=clamp((bh-CHASE.near[h])/70,0,1);u=u*u*(3-2*u);m=1+.02+CHASE.k[h]*u;}else if(bh>8)m=1.015;}
+  else{var tl=gap/pv,L0=CHASE.lead0[h],L1=CHASE.lead[h];if(tl>L0)m=1-CHASE.slow[h]*clamp((tl-L0)/(L1-L0),0,1)-.06*clamp((tl-L1)/1.5,0,1);}
+  if(FIN-r.s<CHASE.fin[0]&&gap/pv<CHASE.lead[h])m*=CHASE.fin[1+h];
+  r.mb=(r.mb||1)+(m-(r.mb||1))*Math.min(1,dt*.8);
+  var mb=cf>.25?Math.min(r.mb,CHASE.cap[h]+.09*u):r.mb,vt=r.fin?0:vp[i]*pers*mb;
+  if(u>0&&!r.fin)vt=Math.max(vt,Math.min(cf<.25?pl.v*(1+.07*u)+1.5*u:pl.v*(.98+.05*u),vp[i]*1.25));   // 被甩很遠：直線比你快、彎道跟你差不多（最多超過自己過彎極限 25%），一定追得回來
   var Ta=T[Math.min(N-1,i+9)],dt0=clamp(Ta*200,-1,1)*2.7,lim=3.7;
   if(HWA){var wq=wallAt(r.s);dt0*=wq/WALL;lim=wq-.35;}   // v15b 窄路（陽投農路段）：車道中心、橫向上限跟著路寬縮（離護欄同樣留 0.35 m）
-  if(gap<0&&gap>-16&&Math.abs(r.d-pl.d)<2.3)dt0=pl.d>0?pl.d-2.7:pl.d+2.7;
+  r.atk=0;
+  if(gap<0&&gap>-16){var ov=Math.abs(r.d-pl.d)<2.3;
+    // v16 超車：先搶彎內側；你擋住內側就在後面施壓（不硬撞），到直線換邊並排超；車道空了就多催一點
+    if(Math.abs(Ta)>.004&&pl.d*dt0>0&&Math.abs(pl.d)>1){dt0=pl.d>0?pl.d-2.7:pl.d+2.7;if(Math.abs(r.d-dt0)>1)vt=Math.min(vt,pl.v+.3);}
+    else if(ov)dt0=pl.d>0?pl.d-2.7:pl.d+2.7;
+    if(!ov&&!r.fin){vt*=CHASE.atk[h];r.atk=1;}else if(gap>-9)vt=Math.min(vt,pl.v+.5);}
+  if(r.v<vt)r.v=Math.min(vt,r.v+c.acc*(1+Math.max(0,r.mb-1)*2)*(1-r.v/Math.max(c.vmax*1.08,vt*1.06))*dt);else r.v=Math.max(vt,r.v-13*dt);
   var nd=r.d+(clamp(dt0,-lim,lim)-r.d)*Math.min(1,dt*1.8);r.dv=(nd-r.d)/Math.max(dt,.001);r.d=nd;
   r.s=Math.min(L-6,r.s+r.v*dt/clamp(1-r.d*T[i],.6,1.6));
   rivDrift(r,i,dt);}
@@ -271,6 +283,7 @@ function render(dt,time){
     rivFx(rv,o2,dt,state==='race');
     sparkT-=dt;if((pl.scrape>0||pl.rub)&&pl.v>4&&sparkT<=0&&state==='race'){sparkT=.03;var ws=pl.d>0?1:-1,fo=pl.scrape>0?.6+Math.random()*1.2:-(TYPES[pl.c.type|0].Ln/2-.3),fx=o1.x+hx*fo-hz*ws*.95,fz=o1.z+hz*fo+hx*ws*.95;
       spark(fx,o1.y+.35+Math.random()*.3,fz,Math.random()<.5?0xffb030:0xffe060,-hx*pl.v*.35,-hz*pl.v*.35);}
+    rivFlash(dt);rearWarn(dt);   // v16
     // HUD
     hudFrame(dt);
     pcx=o1.x;pcz=o1.z;pth=o1.th;rvx=o2.x;rvz=o2.z;updTurn(pl.s,pl.v);
@@ -290,4 +303,4 @@ function render(dt,time){
   stars.position.set(cam.position.x,0,cam.position.z);sky.position.copy(cam.position);skyD.position.copy(cam.position);moon.position.copy(cam.position).addScaledVector(MOONV,3000);if(curScn.frame)curScn.frame();
   if(racing&&pCar&&state!=='done')drawRadar(pcx,pcz,pth,Math.round(pl.s/DS),rvx,rvz,pl.a);
   if(racing&&pCar&&state!=='done')hudDraw(dt);
-  if(window.__noDraw)return;csmFrame();drawFrame(dt);}   // __noDraw：測試用，只跑邏輯不畫
+  if(window.__noDraw)return;csmFrame();drawFrame(dt);if(racing&&pCar)mirDraw();}   // __noDraw：測試用，只跑邏輯不畫

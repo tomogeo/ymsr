@@ -136,11 +136,12 @@ var SROWS={
   assist:{l:'甩尾輔助',h:'靠近護欄時自動把車頭往路中間修一點',o:[['off','關'],['weak','弱'],['strong','強']],get:function(){return save.assist;},set:function(v){if(ASSIST_K.hasOwnProperty(v)){save.assist=v;persist();labels();}}},
   steer:{l:'轉向靈敏度',h:'覺得車子太鈍就調高',o:[['low','低'],['mid','中'],['high','高']],get:function(){return save.steerSens;},set:function(v){if(QN[v]){save.steerSens=v;persist();labels();}}},
   music:{l:'音樂',h:'原創 Eurobeat',o:[['0','關'],['lo','小'],['mid','中'],['hi','大']],get:function(){return save.musVol;},set:function(v){audioInit();setMusVol(v);}},
+  mirror:{l:'後照鏡',h:'畫面上方看後面的對手（低畫質預設關）',o:[['1','開'],['0','關']],get:function(){return mirOn()?'1':'0';},set:function(v){save.mirror=v==='1'?'1':'0';persist();mirLayout();}},
   perf:{l:'效能顯示',h:'上方顯示 FPS、顯示卡；畫面不順時開來截圖',o:[['0','關'],['1','開']],get:function(){return save.perf==='1'?'1':'0';},set:function(v){save.perf=v==='1'?'1':'0';persist();}},
   hud:{l:'顯示',h:'簡易＝雷達和儀表縮小',o:[['full','一般'],['simple','簡易']],get:function(){return save.hud;},set:function(v){save.hud=v==='simple'?'simple':'full';persist();hudMode();}},
   eng:{l:'引擎聲',h:'依車型、車速、油門即時合成',o:[['0','關'],['lo','小'],['mid','中'],['hi','大']],get:function(){return save.engVol;},set:function(v){audioInit();save.engVol=v;persist();ENG.setVol();labels();}},
   sfx:{l:'音效',h:'甩尾、加速、撞擊',o:[['lo','小'],['mid','中'],['hi','大']],get:function(){return save.sfxVol;},set:function(v){audioInit();setSfxVol(v);}}};
-var SGRP=[['遊戲','GAME',['night','auto']],['畫面','DISPLAY',['quality','fs','hud','perf']],['操控','CONTROL',['steer','assist']],['聲音','SOUND',['music','sfx','eng']]];
+var SGRP=[['遊戲','GAME',['night','auto']],['畫面','DISPLAY',['quality','fs','hud','mirror','perf']],['操控','CONTROL',['steer','assist']],['聲音','SOUND',['music','sfx','eng']]];
 function segH(k){var R=SROWS[k],v=R.get(),h='<div class="seg" data-k="'+k+'">';
   R.o.forEach(function(o){h+='<button class="sg'+(o[0]===v?' on':'')+'" data-k="'+k+'" data-v="'+o[0]+'"><span>'+(R.t?R.t(o,v):o[1])+'</span></button>';});return h+'</div>';}
 function rowH(k){var R=SROWS[k];return '<div class="sRow"><div><div class="sL">'+R.l+'</div><div class="sH">'+R.h+'</div></div>'+segH(k)+'</div>';}
