@@ -45,6 +45,7 @@ var CARS=[
 var UNLOCK_ALL=false;   // 測試用：__game.unlockAll(true)（正式版拿掉網址 #unlockall）
 function carUnlocked(i){var b=save.best||{},h=save.bestH||{};
   if(UNLOCK_ALL||i<6)return true;
+  if(typeof MP!=='undefined'&&(MP.role||MPA))return true;   // v15.1 老師：連線對戰時雙方都能選全部車子（地圖本來就全開），不寫進存檔
   if(i===6)return !!b[2];if(i===7)return !!b[5];if(i===8)return !!b[8];
   if(i===9){for(var k=0;k<9;k++)if(!h[k])return false;return true;}   // v15：RD28＝困難「前 9 關（關卡 0–8，前三章）」全破，不隨 NST 變 12 而改（第四章不算）
   return true;}
