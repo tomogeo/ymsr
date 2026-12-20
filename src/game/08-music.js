@@ -231,9 +231,57 @@ var SND = (function () {
         zones: [0, 2700, 6900], zf: [['A', 'A2'], ['B', 'B2', 'D'], ['C']], zl: [0, 0, 0], tr: .04, form: ['in'], loop: 0 };
     });
   })();
+  /* v17（第五章「擎天崗→故宮」）原創〈擎天・櫻風〉：和風旋律＋Eurobeat
+     jp:1＝和風編排：琶音改成「箏」撥弦音（kp＝五聲音階位置；小調用平調子 1‧2‧♭3‧5‧♭6，大調用陽音階 1‧2‧3‧5‧6）、前段加太鼓；
+     旋律只用五聲音階的音。依玩家里程切三段（zones，路線定案後再對里程）：
+       前段（擎天崗草原～冷水坑）：E 小調、箏＋太鼓＋柔和主旋律、鼓輕
+       中段（菁山路～平等里櫻花）：鼓組全上、Eurobeat 推進、逐步加速（tr）
+       最後段（外雙溪～故宮）：關係大調 G 大調（ko＝+3）陽音階、IV–V–iii–vi 王道進行、全部樂器；L4 再升 kc 半音
+     三關：E→F→F# 小調、BPM 152／156／160 */
+  (function () {
+    var KP = [0, -1, 2, 4, -1, 3, 1, -1, 0, -1, 2, 4, 5, -1, 4, 2], KP2 = [0, 2, 4, 2, 5, 4, 2, 4, 7, 5, 4, 2, 4, 2, 1, 2];
+    var sec = {
+      'in': { bars: 4, ch: ['0m', '8', '10', '0m'], stab: null, fill: 1, pd: .1, pf: 1500, kp: KP, kg: 0.28, taiko: 1 },
+      A: { bars: 8, ch: ['0m', '8', '10', '0m', '5m', '8', '10', '0m'], bl: 1, pd: .09, pf: 1700, lv: .7, lc: 1800, kp: KP, kg: 0.25, taiko: 1,
+        mel: ['5 - - - 6 - - - ^1 - - - 6 - 5 -', '3 - - - - - 2 - 3 - - - 5 - - -',
+              '6 - - - ^1 - - - ^2 - - - ^3 - ^2 -', '^1 - - - - - - - 6 - - - 5 - - -',
+              '5 - - - 6 - - - ^1 - - - ^2 - ^3 -', '^2 - - - ^1 - - - 6 - - - 5 - 3 -',
+              '2 - - - 3 - - - 5 - - - 3 - 2 -', '1 - - - - - - - - - - - . . . .'] },
+      A2: { bars: 8, ch: ['8', '10', '0m', '0m', '8', '10', '5m', '0m'], bl: 1, pd: .09, pf: 1800, lv: .75, lc: 2000, kp: KP2, kg: 0.24, taiko: 1, fill: 1,
+        mel: ['^1 - - - ^2 - ^3 - ^2 - - - ^1 - 6 -', '5 - - - 6 - - - 5 - 3 - 2 - - -',
+              '3 - - - 5 - - - 6 - - - ^1 - - -', '^2 - - - - - ^1 - ^2 - - - ^3 - - -',
+              '^5 - - - ^3 - - - ^2 - - - ^1 - ^2 -', '^3 - - - ^2 - - - ^1 - - - 6 - - -',
+              '5 - - 6 - - 5 - 3 - - 2 - - 3 -', '1 - - - - - - - . . . . . . . .'] },
+      B: { bars: 8, ch: ['0m', '8', '10', '5m', '0m', '8', '5m', '7m'], stab: [0, 6, 10], crash: 1, pd: .07, pf: 2200, lv: .9, kp: KP2, kg: 0.18,
+        mel: ['^1 - . ^1 - ^2 - ^3 - ^5 - . ^3 - ^2 -', '^1 - . 6 - 5 - 6 - ^1 - . 6 - 5 -',
+              '3 - . 3 - 5 - 6 - ^1 - . 6 - 5 -', '6 - - - ^1 - - - ^2 - - - . . . .',
+              '^3 - . ^3 - ^5 - ^6 - ^5 - . ^3 - ^2 -', '^1 - . ^2 - ^3 - ^2 - ^1 - . 6 - 5 -',
+              '6 - - ^1 - - 6 - 5 - - 3 - 5 - 6', '5 - - - 6 - - - 5 - - - . . . .'] },
+      B2: { bars: 8, ch: ['0m', '8', '10', '0m', '5m', '8', '10', '7m'], stab: [0, 3, 6, 10, 12], crash: 1, fill: 1, pd: .07, pf: 2200, lv: .9, kp: KP2, kg: 0.18,
+        mel: ['^5 - ^3 ^2 - ^1 - ^2 - ^3 - ^5 - ^3 ^2 -', '^1 - 6 5 - 6 - ^1 - ^2 - ^3 - ^2 ^1 -',
+              '6 - 5 3 - 5 - 6 - ^1 - ^2 - ^1 6 -', '5 - - - 6 - - - ^1 - - - ^2 - ^3 -',
+              '^6 - ^5 ^3 - ^2 - ^3 - ^5 - ^6 - ^5 ^3 -', '^2 - ^1 6 - ^1 - ^2 - ^3 - ^2 - ^1 6 -',
+              '5 - 6 ^1 - ^2 - ^1 - 6 - 5 - 3 2 -', '3 - - - 2 - - - 5 - - - . . . .'] },
+      C: { bars: 16, mode: 'maj', ko: 3, ch: ['5', '7', '4m', '9m', '5', '7', '0', '0'], stab: [0, 3, 6, 10, 12], crash: 1, pd: .06, pf: 3000, lv: 1, kp: KP2, kg: 0.17,
+        mel: ['^1 - ^2 - ^3 - - ^5 - ^3 - ^2 - ^1 - -', '^2 - ^3 - ^5 - - ^6 - ^5 - ^3 - ^2 - -',
+              '^3 - - ^5 - ^3 - ^2 - ^3 - - ^5 - ^6 -', '^6 - - - ^5 - - - ^3 - - - ^5 - ^6 -',
+              '^1 - ^2 - ^3 - - ^5 - ^6 - ^5 - ^3 - -', '^2 - ^3 - ^5 - - ^3 - ^2 - ^1 - 6 - -',
+              '^1 - - - ^2 - - - ^3 - - - ^5 - ^3 -', '^1 - - - - - - - . . . . ^3 ^5 ^6 ^^1',
+              '^^1 - - ^6 - ^5 - ^6 - ^^1 - ^6 - ^5 - ^3', '^5 - - ^3 - ^2 - ^3 - ^5 - ^6 - ^5 - ^3',
+              '^3 - - ^2 - ^3 - ^5 - ^3 - ^2 - ^1 - 6', '6 - - - ^1 - - - ^3 - - - ^6 - ^5 -',
+              '^6 - ^6 ^5 - ^3 - ^5 - ^6 - ^^1 - ^6 - -', '^5 - ^5 ^3 - ^2 - ^3 - ^5 - ^6 - ^5 - -',
+              '^3 - - ^5 - - ^6 - - ^5 - - ^3 - ^2 -', '^1 - - - - - - - ^5 - ^3 - ^2 - ^1 -'] },
+      F: { bars: 1, mode: 'maj', ko: 3, ch: ['7'], stab: [0, 3, 6], kp: KP2, kg: 0.17 }
+    };
+    [[64, 152], [65, 156], [66, 160]].forEach(function (v, n) {
+      TRK[12 + n] = { name: '擎天・櫻風 第' + (n + 1) + '關', bpm: v[1], key: v[0], mode: 'min', kc: 2, fierce: 0, seed: 97, sec: sec, jp: 1,
+        zones: [0, 3200, 7800], zf: [['A', 'A2'], ['B', 'B2'], ['C']], zl: [0, 0, 0], tr: .04, form: ['in'], loop: 0 };
+    });
+  })();
   /* 〈北投・夜行〉bass 型（NBP[e]：e＝0 前段／1 中段／2 最後段）：r＝根音（低八度，帶 sub）、o＝高八度、.＝休止；每型一定 16 字 */
   var NBP = ['r..or.o.r..or.o.', 'r.oor.o.r.oor.oo', 'rrooroorrrooroor'];
   var SCL = { maj: [0, 2, 4, 5, 7, 9, 11], min: [0, 2, 3, 5, 7, 8, 10] };
+  var PENT = { maj: [0, 2, 4, 7, 9], min: [0, 2, 3, 7, 8] };   // v17：箏用五聲音階（陽音階／平調子）
 
   function pTok(tok, mode) {
     if (tok === '.') return null; if (tok === '-') return 'h';
@@ -384,6 +432,22 @@ var SND = (function () {
   function hat(t, v, d) { var s = nsrc(t, d), g = C.createGain(); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + d); s.connect(g); g.connect(hatF); }
   function tom(t, f, v) { var o = C.createOscillator(), g = C.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * .55, t + .2);
     g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + .24); o.connect(g); g.connect(drumBus); o.start(t); o.stop(t + .26); }
+  function koto(t, n, v) {   // v17：箏撥弦（三角波＋鋸齒波、起音略高再落下、濾波器快速收暗、約 1 秒衰減）
+    var f = mf(n), a = C.createOscillator(), b = C.createOscillator(), bg = G(.32), lp = F('lowpass', f * 9, 2.2), g = C.createGain(), rs = G(.4), pn = PN(((n % 7) - 3) * .08);
+    a.type = 'triangle'; b.type = 'sawtooth';
+    [a, b].forEach(function (o) { o.frequency.setValueAtTime(f * 1.012, t); o.frequency.exponentialRampToValueAtTime(f, t + .035); });
+    lp.frequency.setValueAtTime(f * 9, t); lp.frequency.exponentialRampToValueAtTime(f * 1.6, t + .45);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .003); g.gain.exponentialRampToValueAtTime(v * .35, t + .12); g.gain.exponentialRampToValueAtTime(.0008, t + 1.15);
+    a.connect(lp); b.connect(bg); bg.connect(lp); lp.connect(g); link(g, pn, musBus); g.connect(rs); rs.connect(rvbSend);
+    a.start(t); b.start(t); a.stop(t + 1.2); b.stop(t + 1.2);
+  }
+  function taiko(t, v) {   // v17：太鼓（低頻下掃＋皮面雜訊，較長的鼓腔餘韻）
+    var o = C.createOscillator(), g = C.createGain(); o.type = 'sine';
+    o.frequency.setValueAtTime(110, t); o.frequency.exponentialRampToValueAtTime(52, t + .22);
+    g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + .7); o.connect(g); g.connect(drumBus); o.start(t); o.stop(t + .75);
+    var s = nsrc(t, .12), f = F('bandpass', 260, 1.2), h = C.createGain(); h.gain.setValueAtTime(v * .9, t); h.gain.exponentialRampToValueAtTime(.001, t + .12);
+    s.connect(f); f.connect(h); h.connect(drumBus); var r = G(.3); h.connect(r); r.connect(rvbSend);
+  }
   function crash(t, v) { var s = nsrc(t, 1.8), g = C.createGain(); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + 1.8); s.connect(g); g.connect(crashF); }
   function riser(t, d, v) { var s = nsrc(t, d), f = F('bandpass', 300, 2.5), g = C.createGain();
     f.frequency.setValueAtTime(300, t); f.frequency.exponentialRampToValueAtTime(7000, t + d);
@@ -517,9 +581,11 @@ var SND = (function () {
     if (p.c && (s === 4 || s === 12) && !fz) clap(t, .6);
     if (p.o && s % 4 === 2 && !fz) hat(t, (lt || (NT && ne === 0)) ? .16 : .3, .1);
     if (p.h && !fz && (p.x ? s % 4 !== 2 : s % 2 === 1)) hat(t, .11, .03);
-    if (fz) {   // 過門：tom 由高到低 → 小鼓滾奏漸強
-      if (s < 12) tom(t, [230, 230, 170, 170][s - 8], .55); else clap(t, .3 + .1 * (s - 12));
+    if (fz) {   // 過門：tom 由高到低 → 小鼓滾奏漸強（和風曲：太鼓連打）
+      if (TR.jp) { if (s % 2 === 0 || s >= 12) taiko(t, .45 + .05 * (s - 8)); }
+      else if (s < 12) tom(t, [230, 230, 170, 170][s - 8], .55); else clap(t, .3 + .1 * (s - 12));
     }
+    if (TR.jp && S.taiko && !fz && (s === 0 || s === 6 || s === 8 || (pos.bar % 2 === 1 && s === 14))) taiko(t, s === 0 ? .6 : .42);
     /* 貝斯：八度跳躍、八分音符；L3 起加 16 分音符「馬蹄」 */
     if (p.b && NT) {   // v15：夜行 bass（r 根音＋sub、o 高八度），型見 NBP
       var nlo = key + ch.r; while (nlo < 33) nlo += 12; while (nlo >= 45) nlo -= 12;
@@ -551,7 +617,11 @@ var SND = (function () {
       bfq.setTargetAtTime(4200, t, .003); bfq.setTargetAtTime(long ? 1400 : 900, t + .012, long ? .4 : .07);
     }
     /* 琶音 */
-    if (p.a) { var tn = voice(ch, key, 64), ex = [tn[0], tn[1], tn[2], tn[0] + 12, tn[1] + 12, tn[2] + 12];
+    if (p.a && TR.jp && S.kp) {   // v17：箏（五聲音階位置 kp；在 [62,74) 起算兩個八度）
+      var pm = PENT[S.mode || TR.mode], kb = key; while (kb < 62) kb += 12; while (kb >= 74) kb -= 12;
+      var ki = S.kp[s]; if (ki >= 0) koto(t, kb + pm[ki % 5] + 12 * Math.floor(ki / 5), (S.kg || .15) * (pos.z === 0 ? 1.1 : 1));
+    }
+    else if (p.a) { var tn = voice(ch, key, 64), ex = [tn[0], tn[1], tn[2], tn[0] + 12, tn[1] + 12, tn[2] + 12];
       var ai = S.ap ? S.ap[s] : ARP[s]; if (ai >= 0) vNote(V.arp, ex[ai], t, sp * (S.ad || .7), S.ag || .11, .002, .05, .5, .015); }
     /* 主旋律（supersaw）與 L4 低八度加厚 */
     if (p.l && S.ml) { var ml = S.ml, idx = (pos.bar * 16 + s) % ml.length, tok = ml[idx];

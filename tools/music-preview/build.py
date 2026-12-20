@@ -9,8 +9,10 @@ STUB = "  var SKID_SR = 24000, SKID_MK = 1, SKID_B64 = 'AAAAAAAA';   // 試聽�
 src, n = re.subn(r'^\s*//@include assets/skid-pcm\.js\s*$', STUB.rstrip('\n'), src, flags=re.M)
 assert n == 1, 'skid include 找不到'
 assert '</script' not in src
-tpl = open(os.path.join(HERE, 'template.html'), encoding='utf-8').read()
+import sys
+TPL = sys.argv[1] if len(sys.argv) > 1 else 'template.html'; OUT = sys.argv[2] if len(sys.argv) > 2 else 'index.html'
+tpl = open(os.path.join(HERE, TPL), encoding='utf-8').read()
 assert tpl.count('/*@@SND@@*/') == 1
 out = tpl.replace('/*@@SND@@*/', src)
-open(os.path.join(HERE, 'index.html'), 'w', encoding='utf-8').write(out)
-print('music-preview/index.html', len(out.encode('utf-8')), 'bytes')
+open(os.path.join(HERE, OUT), 'w', encoding='utf-8').write(out)
+print('music-preview/' + OUT, len(out.encode('utf-8')), 'bytes')
