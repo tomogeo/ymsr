@@ -117,7 +117,7 @@ function* lmQJb(G,X){
     // 路燈（庭院）
     var lampPts=[];[-60,-30,0,30,60].forEach(function(uu){var pp=loc(uu,-18),gy=surfY(pp[0],pp[1]);A.add(UB,MX(pp[0],gy+3.3,pp[1],0,0,0,.14,6.6,.14),lc('#6a6e70'));lampPts.push(pp[0],gy+6.8,pp[1]);});
     [[-52,8,15],[-14,26,12],[26,10,10],[58,24,8]].forEach(function(dp){var pp=loc(dp[0],dp[1]-dp[2]*.5),gy=surfY(pp[0],pp[1]);lampPts.push(pp[0],gy+1.2,pp[1]);});   // 天線底部投光
-    var lg=points(lampPts,6,0xfff0c8,false,G);lg.visible=false;SKYF.push(function(n){lg.visible=!!n;});
+    var lg=points(lampPts,3.5,0xfff0c8,false,G);lg.visible=false;SKYF.push(function(n){lg.visible=!!n;});
     var gm=addMesh(A.geo(),matS,true);SKYF.push(function(n){matS.emissive.setHex(n?0x101214:0x2c3034);});
     // 路邊招牌
     var bp=at(C0.s-24,sg2*(hwA(C0.i)+3.2));board('中華電信 陽明山衛星站',bp.x,bp.z,7.4,1.7,'#1d5aa8',1.7,40);
@@ -243,7 +243,7 @@ function* lmQJb(G,X){
   var lanT=[],lanP=[];[-1,1].forEach(function(sg5){for(var s5=SAK0+10+(sg5>0?9:0);s5<SAK1-4;s5+=27){var i5=Math.round(s5/DS),p5=at(s5,sg5*(hwA(i5)+2.7));if(distRoad(p5.x,p5.z,9)<hwA(i5)+2.2)continue;var gy=surfY(p5.x,p5.z);KR.box(p5.x,gy-.2,p5.z,.12,3.4,.12,0,lc('#3e3a36'),0,null,5,gy,true);KR.box(p5.x,gy+3.15,p5.z,.7,.16,.7,0,lc('#3e3a36'),0,null,5,gy+3.1,true);lanT.push([p5.x,gy+2.85,p5.z]);lanP.push(p5.x,gy+2.85,p5.z);}});
   var lanM2=new THREE.MeshBasicMaterial({color:0xd8c8a0,toneMapped:false}),lanG2=new THREE.BoxGeometry(.42,.52,.42),lanI2=new THREE.InstancedMesh(lanG2,lanM2,Math.max(1,lanT.length));lanT.forEach(function(l,n){dummy.position.set(l[0],l[1],l[2]);dummy.rotation.set(0,0,0);dummy.scale.set(1,1,1);dummy.updateMatrix();lanI2.setMatrixAt(n,dummy.matrix);});lanI2.count=lanT.length;
   (function(){var c0=at((SAK0+SAK1)/2,0);lanI2.geometry.boundingSphere=new THREE.Sphere(new THREE.Vector3(c0.x,PY[Math.round((SAK0+SAK1)/2/DS)],c0.z),520);})();lanI2.frustumCulled=true;G.add(lanI2);TRI.n+=lanT.length*12;
-  var lanGlow2=points(lanP,6,0xffb25a,false,G);lanGlow2.visible=false;SKYF.push(function(n){lanGlow2.visible=!!n;lanM2.color.setRGB(n?2.6:.85,n?1.7:.78,n?.8:.62);});
+  var lanGlow2=points(lanP,3,0xffb25a,false,G);lanGlow2.visible=false;SKYF.push(function(n){lanGlow2.visible=!!n;lanM2.color.setRGB(n?2.6:.85,n?1.7:.78,n?.8:.62);});
   // 紅瓦老屋（櫻花巷兩側，樹後面）
   var RH=[[9318,1],[9352,-1],[9398,1],[9440,-1],[9486,1],[9524,-1],[9578,1],[9628,-1],[9676,1],[9722,-1],[9770,1],[9812,-1]];
   RH.forEach(function(h,n){var w=9+rr()*3,d=6.5+rr()*1.5,B=spot(h[0],h[1],hwA(Math.round(h[0]/DS))+13+d/2,w,d,{slope:4.5,tries:12,stepOut:3.2,stepAlong:5});if(!B)return;var K=KR,hh=3.1,cs=Math.cos(B.rot),sn=Math.sin(B.rot),fl=n%4===3?2:1;
