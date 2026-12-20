@@ -505,3 +505,7 @@ body.tch #rearW{font-size:13px}
 body.mir #split{top:calc(var(--mirB) + 24px)}
 body.mir #hud #turn{top:calc(var(--mirB) + 56px)}
 body.tch.mir #hud #turn{top:calc(var(--mirB) + 50px)}
+/* v17c：六章分頁——章名裡的路名放在 em；矮畫面（手機橫向）、窄畫面只有選中的那章顯示路名，其他只顯示「第N章」 */
+#mCh em,.pTabs em{font-style:normal}
+@media (max-height:520px){#mCh .sg:not(.on) em,.pTabs span:not(.on) em{display:none}}
+@media (max-width:599px){#mCh em,.pTabs em{display:none}}

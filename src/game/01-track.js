@@ -159,24 +159,35 @@ function* mkBLg(){
   return t;}
 // v15 第四章 陽投公路（竹子湖→新北投）：路線資料由 tools/route-yt/export.py 產生（目前是示意路線，之後整份換成真實道路幾何即可）；總長約 7.73 km、高度 619→57 m（真實道路，hybrid.py）
 //@include assets/route-yt.js
-function mkYT(){var g=mkYTg(),r;while(!(r=g.next()).done);return r.value;}
+function runG(g){var r;while(!(r=g.next()).done);return r.value;}
+function mkYT(){return runG(mkYTg());}
 // v13.3：陽投公路賽道資料改成可分段計算（讀取畫面不卡）；同步版用上面 mkYT
-function* mkYTg(){
-  var K=b64i16(YT.K),E=b64i16(YT.E10),N=K.length,i,j;
+// v17c：陽投／第五章 qj／第六章 zs 共用 mkRealG（真實道路資料 D＝{K,E10,TH0,M,HP[,W10]}）。o.marks(M)＝地名、o.hw(N)＝每點半寬、o.zone(M)＝zoneOf、o.basin(h,gx,gz,PX,PZ,N,XMN)＝遠處地形修正（可省略）
+// 陽投的運算順序跟 v15c 的 mkYTg 完全一樣（輸出逐位不變）
+function mkYTg(){return mkRealG(YT,'yt','陽投公路',{
+  marks:function(M){return [{s:0,name:'竹子湖',np:1},{s:M.leiyin,name:'雷隱橋'},{s:M.fengwei,name:'風尾'},{s:M.shibafen,name:'十八份'},{s:M.sulfur,name:'硫磺谷'},{s:M.finish-60,name:'新北投'}];},
+  // v15b：農路段（猴崁產業道路 0～2600 m）路寬 7 m（半寬 3.5），2600～2700 m 漸變回 10 m
+  hw:function(N){var HW=new Float32Array(N),FARM_S=2600,FARM_E=2700,HW_F=3.5;for(var i=0;i<N;i++)HW[i]=HW_F+(HALF-HW_F)*smoothstep(FARM_S,FARM_E,i*DS);return HW;},farmS:2600,farmE:2700,
+  zone:function(M){return function(s){return s<M.leiyin?0:s<M.shibafen?1:s<M.sulfur?2:3;};},
+  basin:function(h,gx,gz,PX,PZ,N,XMN){return h-(h+45)*Math.max(smoothstep(PZ[N-1]-360,PZ[N-1]+740,gz),(1-smoothstep(XMN-1700,XMN+100,gx))*smoothstep(2400,3300,gz));}});}   // v15c：終點南邊、西南邊的地面往台北盆地一路降到 −45 m（燈海才看得到；只影響遠處地形，路旁 Lo／U 限制照舊）
+// v17c：W10（半寬×100，每 10 m 一點）→ 每個取樣點的半寬
+function hwW10(D){return function(N){var W=b64i16(D.W10),HW=new Float32Array(N);for(var i=0;i<N;i++){var f=i*DS/10,j=Math.min(W.length-2,f|0);f=Math.min(1,f-j);HW[i]=(W[j]*(1-f)+W[j+1]*f)/100;}return HW;};}
+function* mkRealG(D,id,name,o){
+  var K=b64i16(D.K),E=b64i16(D.E10),N=K.length,i,j;
   var T=new Float32Array(N),TH=new Float32Array(N),PX=new Float32Array(N),PZ=new Float32Array(N),PY=new Float32Array(N),SL=new Float32Array(N);
   for(i=0;i<N;i++)T[i]=K[i]/1e5;
-  var x=0,z=0,th=YT.TH0;
+  var x=0,z=0,th=D.TH0;
   for(i=0;i<N;i++){TH[i]=th;PX[i]=x;PZ[i]=z;var f=i*DS/10;j=Math.min(E.length-2,f|0);f=Math.min(1,f-j);PY[i]=(E[j]*(1-f)+E[j+1]*f)/10;
     x+=Math.cos(th)*DS;z+=Math.sin(th)*DS;th+=T[i]*DS;}
   for(i=0;i<N;i++){var a=Math.max(0,i-3),b=Math.min(N-1,i+3);SL[i]=(PY[a]-PY[b])/((b-a)*DS);}
-  var L=(N-1)*DS,M=YT.M,HP=YT.HP;
+  var L=(N-1)*DS,M=D.M,HP=D.HP;
   function slopeAt(s){var f=clamp(s/DS,0,N-1.001),k=f|0;f-=k;return SL[k]*(1-f)+SL[k+1]*f;}
-  var marks=[{s:0,name:'竹子湖',np:1},{s:M.leiyin,name:'雷隱橋'},{s:M.fengwei,name:'風尾'},{s:M.shibafen,name:'十八份'},{s:M.sulfur,name:'硫磺谷'},{s:M.finish-60,name:'新北投'}];
-  var t={id:'yt',name:'陽投公路',L:L,N:N,T:T,TH:TH,PX:PX,PZ:PZ,PY:PY,marks:marks,slope:slopeAt,BR0:-1,BR1:-1,FIN:L-60,SEA_S:L+1e4};
-  // v15b：農路段（猴崁產業道路 0～2600 m）路寬 7 m（半寬 3.5），2600～2700 m 漸變回 10 m。t.hw＝每個取樣點的半寬（只有 yt 有；其他賽道沒有這個陣列 → 一律用常數 HALF／WALL／RAIL）
-  var HW=new Float32Array(N),FARM_S=2600,FARM_E=2700,HW_F=3.5;for(i=0;i<N;i++)HW[i]=HW_F+(HALF-HW_F)*smoothstep(FARM_S,FARM_E,i*DS);
-  t.hw=HW;t.farmS=FARM_S;t.farmE=FARM_E;
-  t.zoneOf=function(s){return s<M.leiyin?0:s<M.shibafen?1:s<M.sulfur?2:3;};
+  var marks=o.marks(M);
+  var t={id:id,name:name,L:L,N:N,T:T,TH:TH,PX:PX,PZ:PZ,PY:PY,marks:marks,slope:slopeAt,BR0:-1,BR1:-1,FIN:L-60,SEA_S:L+1e4};
+  // t.hw＝每個取樣點的半寬（yt／qj／zs 有；yj／yd／bl 沒有這個陣列 → 一律用常數 HALF／WALL／RAIL）
+  var HW=o.hw(N);
+  t.hw=HW;if(o.farmS!=null){t.farmS=o.farmS;t.farmE=o.farmE;}
+  t.zoneOf=o.zone(M);
   t.onBridge=function(){return false;};
   t.far={};
   // ---- 區域地形高度場（30 m 格點）：以路面高度為錨的趨勢＋雜訊，並限制「離路越近越不能高過／低過路面」 ----
@@ -205,7 +216,7 @@ function* mkYTg(){
         if(d<dmin)dmin=d;var e=Math.max(0,d-10);U=Math.min(U,PY[k4]-1.6+.5*e);Lo=Math.max(Lo,PY[k4]-2.5-.65*e);}}
     var h=tr+nz2*smoothstep(30,260,dmin)*smoothstep(5,80,tr);
     if(h<4)h=4;
-    h-=(h+45)*Math.max(smoothstep(PZ[N-1]-360,PZ[N-1]+740,gz),(1-smoothstep(XMN-1700,XMN+100,gx))*smoothstep(2400,3300,gz));   // v15c：終點南邊、西南邊的地面往台北盆地一路降到 −45 m（燈海才看得到、不會被台地邊緣擋住；只影響遠處地形，路旁 Lo／U 限制照舊）
+    if(o.basin)h=o.basin(h,gx,gz,PX,PZ,N,XMN);
     h=Math.max(h,Lo);h=Math.min(h,U);
     H[r*nx+c]=h;Dm[r*nx+c]=dmin;}}
   // 路面底下的地形網格點一律壓低（三角形內插不會穿出路面／護欄）
@@ -222,9 +233,23 @@ function* mkYTg(){
     var px=PX[i]-Math.sin(TH[i])*lat,pz=PZ[i]+Math.cos(TH[i])*lat,h=sampleH(px,pz);
     if(al<e0+6.5){var w=(al-e0)/6.5;return (PY[i]-.15)*(1-w)+(h-.35)*w;}return h-.2;};
   return t;}
+// v17c 第五章 菁山路・平菁街（擎天崗→平等國小）：tools/route-qz/gen.py 產生；10.3 km、759→407 m、半寬 4.0（0～7670 m）／3.5（平菁街 7790 m 起）
+//@include assets/route-qj.js
+function mkQJg(){return mkRealG(QJ,'qj','菁山路・平菁街',{
+  marks:function(M){return [{s:0,name:'擎天崗',np:1},{s:M.lsk,name:'冷水坑'},{s:M.sat,name:'衛星站'},{s:M.pjj,name:'平菁街'},{s:M.sakura,name:'平等里'}];},
+  hw:hwW10(QJ),zone:function(M){return function(s){return s<M.lsk?0:s<M.sat?1:s<M.pjj?2:3;};}});}
+// v17c 第六章 至善路71巷（平等國小→故宮）：7.3 km、405→23 m、半寬 3.5／3.25（71巷 約 1910～4650 m）／5.0（至善路 4808 m 起）
+//@include assets/route-zs.js
+function mkZSg(){return mkRealG(ZS,'zs','至善路71巷',{
+  marks:function(M){return [{s:0,name:'平等國小',np:1},{s:M.xs,name:'溪山'},{s:M.hp71,name:'71巷'},{s:M.zsr,name:'外雙溪'},{s:M.gg-60,name:'故宮'}];},
+  hw:hwW10(ZS),zone:function(M){return function(s){return s<M.h71?0:s<M.hp71?1:s<M.zsr?2:3;};},
+  // 終點故宮在外雙溪谷底，南邊是台北盆地（士林）：終點南方 1 km 外的遠處地形慢慢降到約 8 m（路旁 Lo／U 限制照舊，不會穿幫）
+  basin:function(h,gx,gz,PX,PZ,N){var w=smoothstep(PZ[N-1]+300,PZ[N-1]+1400,gz);return h>8?h-(h-8)*w:h;}});}
+// 生成器表：讀取畫面分段計算用（trackGen）
+var TRKG={bl:function(){return mkBLg();},yt:mkYTg,qj:mkQJg,zs:mkZSg};
 var TRS={},CT=null,L=0,N=0,T=null,TH=null,PX=null,PZ=null,PY=null,marks=[],BR0=0,BR1=0,FIN=0,SEA_S=0;
-function getTrack(id){return TRS[id]||(TRS[id]=(id==='yt'?mkYT():id==='bl'?mkBL():id==='yd'?mkYD():mkYJ()));}
-// v15b 依里程的路寬：HWA＝目前賽道的半寬陣列（只有 yt 有）。沒有陣列 → 直接回傳原本常數（舊賽道不多做任何浮點運算）
+function getTrack(id){return TRS[id]||(TRS[id]=(id==='qj'||id==='zs'?runG(TRKG[id]()):id==='yt'?mkYT():id==='bl'?mkBL():id==='yd'?mkYD():mkYJ()));}
+// v15b 依里程的路寬：HWA＝目前賽道的半寬陣列（yt／qj／zs 有）。沒有陣列 → 直接回傳原本常數（舊賽道不多做任何浮點運算）
 var HWA=null;
 function hwAt(s){var f=clamp(s/DS,0,N-1.001),i=f|0;f-=i;return HWA[i]*(1-f)+HWA[i+1]*f;}   // 只在 HWA 存在時呼叫
 function halfAt(s){return HWA?hwAt(s):HALF;}

@@ -1,13 +1,13 @@
-// 甩尾過彎測試：node tools/drift.js [--file x.html] [--car 5] [--assist off|weak|strong]
+// 甩尾過彎測試：node tools/drift.js [--file x.html] [--car 5] [--assist off|weak|strong] [--track yj,yd,bl,yt,qj,zs]（預設舊四條）
 // 每條賽道挑最急的 4 個彎，從外側車道進彎、按住甩尾（往內打一直按／起甩後放開），印出最遠往外、離護欄最近、車尾有沒有穿過護欄、進出彎車速
 const { open, args } = require('./lib');
 const DIM = [[3.9,1.74],[4.6,1.86],[4.6,1.86],[4.4,1.8],[4.6,1.86],[4.7,1.86],[4.52,1.85],[4.71,1.9],[4.55,1.95],[4.4,1.95]];   // 依車號（v14 加 6～9）
 (async () => {
-  const a = args({ car: 5, assist: 'off' });
+  const a = args({ car: 5, assist: 'off', track: 'yj,yd,bl,yt' });
   const { browser, page, errors } = await open({ quality: 'low', file: a.file });
-  for (const tr of ['yj', 'yd', 'bl', 'yt']) {
+  for (const tr of String(a.track).split(',')) {
     const out = await page.evaluate(o => {
-      const g = __game; g.setCar(o.car); g.assist(o.assist); g.setAuto(true); g.setRival(o.tr === 'yj' ? 0 : o.tr === 'yd' ? 3 : o.tr === 'bl' ? 6 : 9); g.start();
+      const g = __game; g.setCar(o.car); g.assist(o.assist); g.setAuto(true); g.setRival(g.STAGES.findIndex(x => x.tr === o.tr)); g.start();
       for (let i = 0; i < 120 * 5; i++) g.step(1);
       const T = g.T, N = g.N, DS = g.DS, picks = [];
       const idx = []; for (let i = 60; i < N - 60; i++) idx.push(i); idx.sort((x, y) => Math.abs(T[y]) - Math.abs(T[x]));

@@ -23,14 +23,18 @@
 | `assets/route-yt.js` | `YT`＝陽投公路路線資料（格式同 route-bl.js），由 `tools/route-yt/export.py` 讀 `yt_route.npz` 產生（`yt.py` 產生 K／E／M／HP，`plan_yt.py` 畫俯視圖）。路線資料可整份替換（改 hybrid.py 參數重跑即可）（地標鍵 start leiyin fengwei shibafen sulfur finish 要保留，01-track 地名、zoneOf、05c 路牌用到；產生：`cd tools/route-yt && python3 hybrid.py && python3 export.py`），01-track.js 引入 |
 | `assets/skid-pcm.js` | `SKID_B64`＝甩尾真實錄音 PCM（一行 17 萬字），在 08-music.js 的 SND 裡引入 |
 | `src/game/00-core.js` | IIFE 開頭、存檔 `save`／`persist`、`CARS`、`STAGES`、對手抽車 `rivCar`、對手強度 `RIVK`、`rivalObj`、常數 `DS=2 HALF=5 WALL=4.05`（v15b：yt 的路寬依里程，見下方「依里程路寬」） |
-| `01-track.js` | 賽道：`samp`、`mkYJ`（陽金）、`mkYD`（仰德）、`mkBL`（巴拉卡）、`mkYT`（陽投，另有 generator 版 `mkYTg`）、`getTrack`、`setTrackData`、`wpos`、`groundY`、`profile`（對手速度曲線）、`lapTime` |
+| `01-track.js` | 賽道：`samp`、`mkYJ`（陽金）、`mkYD`（仰德）、`mkBL`（巴拉卡）、`mkYT`（陽投，另有 generator 版 `mkYTg`）；v17c 真實道路共用 generator `mkRealG(D,id,name,o)`（o.marks／hw／zone／basin），`mkYTg`／`mkQJg`／`mkZSg` 都走它（陽投輸出逐位不變）、`hwW10(D)`＝W10 內插成每點半寬、`TRKG` 生成器表（trackGen 用）、`getTrack`、`setTrackData`、`wpos`、`groundY`、`profile`（對手速度曲線）、`lapTime` |
 | `02-render.js` | Three 場景、霧、畫質 `QS`／`buildFx`／自動解析度 `AR`、CSM 陰影、`resize`、`drawFrame`、天空、共用小工具 `grid`／`P`／`points`／`sign` |
 | `03-scenery-common.js` | v10 寫實化共用：材質 `v10mats()`（`roadMatP` 路面）、植物幾何、風吹 shader、路面淨空移除 |
 | `04-scenery-yj.js` | `sceneryYJ`（陽金全線景物、馬槽橋、金山房子）＋胎煙 `smoke`／`spark` |
 | `05-scenery-yd.js` | `sceneryYD`（仰德全線、建築外牆、地標）＋**切換賽道 `useTrack`**（最後 10 行） |
 | `05b-scenery-bl.js` | `sceneryBL`（v12b 第三章巴拉卡公路暫用景物：由 sceneryYD 精簡，保留路面／護欄／地形／樹林／路燈／導標，拿掉房屋與地標；完整景觀之後再做） |
 | `05c-scenery-yt.js` | `sceneryYT`（v15a 第四章陽投公路暫用景物：由 sceneryBL 精簡，保留路面／路肩／護欄／地形／樹林／路燈／導標／路牌／終點拱門，拿掉海岸、塔、湖、牌坊、霧區、遠景；燈海、硫磺白煙、溫泉街之後再做） |
+| `assets/route-qj.js`／`route-zs.js` | v17b `QJ`／`ZS`＝第五章（擎天崗→平等國小）／第六章（平等國小→故宮）路線資料，格式同 route-yt.js 再多 `W10`（半寬×100、每 10 m 一點）。由 `tools/route-qz/gen.py` 產生（說明在檔頭），01-track.js `//@include` 引入。地標鍵 qj：qtg lsk zz sat pjj sakura pd；zs：pd h71 xs hp71 zsr gg（01-track 地名、zoneOf、05e／05f 路牌、植物分區用到，要保留） |
 | `05d-landmarks-yt.js` | `landmarksYT(G,X)`（v15c 第四章大景點，generator，05c 最後 `yield*` 呼叫、回傳 steam／ENDX／ENDZ／city／frame／sky／quality）：台北盆地遠景（燈海、101、關渡平原、淡水河、觀音山，CITY 群組以相機為中心縮放、垂直誇張 VEX=4）、硫磺谷／龍鳳谷裸地＋噴氣孔白煙＋飄過路面的淡煙、地熱谷綠池、北投溫泉街（旅館、紅燈籠、溫泉博物館、新北投站）、竹子湖海芋田＋農舍＋觀景台＋陽明書屋、七星／大屯／紗帽／中正山、農路段竹林與菜田。自己用 `hash()`，不動共用亂數；視覺用 `window.__lmYT` 看面數。終點南／西南的地形在 01-track.js `mkYTg` 降到 −45 m 讓燈海看得到 |
+| `05e-scenery-qj.js` | v17c 共用暫用景物 `sceneryReal(G,CF)`（由 05c 複製改寫：路面依半寬、路肩、護欄／矮牆、擋土牆、地形、樹林、芒草、路燈、導標、路牌、終點拱門；不呼叫 landmarksYT）＋第五章設定 `sceneryQJ`。CF＝{id,D,fa,fb（農路外觀區間）,lamp30,vz/pT/pG/pS/pC（植物分區）,fk/fc（片狀樹林）,start,signs,lm} |
+| `05f-scenery-zs.js` | v17c 第六章設定 `sceneryZS`（71巷 `fa=h71−60～fb=zsr−80` 用農路外觀 farmMats＋矮水泥牆；至善路之後路燈 30 m） |
+| `05g-landmarks-qj.js`／`05h-landmarks-zs.js` | v17c 大景點**空殼** `landmarksQJ(G,X)`／`landmarksZS(G,X)`（05e 最後 `yield*` 呼叫；X 有 hf surfY gY own hb distRoad nearRoad rowsNear occ occSet M cx cz WO FM SIDE LM LK）。回傳 {steam,ENDX,ENDZ,city,frame,sky,quality} 都可省略（ENDX/ENDZ 省略＝起點→終點方向） |
 | `06-cars.js` | 車子程序模型 `TYPES`、`buildCarGeo`、輪子、`makeCar`、車燈 `carGlow`、`carPose` |
 | `06b-lux.js` | v14r3 高級車 6～9 號：`LUX[ti].S` 斷面表（欄位 `LXK`）→ `buildLux` 多斷面曲面（loft）車身＋窗＋輪拱；`lxRecess` 嵌入式燈組／凹槽（規格寫在 `LUX_EL[ti]`，同軸一次挖洞 `cut`）；`luxCommon` 後視鏡／門縫／前下巴 |
 | `07-garage.js` | 3D 車庫選車 |
@@ -44,12 +48,13 @@
 | `13-multiplayer.js` | v11b 連線對戰（PeerJS＋MQTT 雙軌）。hook 位置見交接檔 |
 | `14-debug-boot.js` | 測試介面 `window.__game`、開機程式、IIFE 結尾 |
 
-### 依里程路寬（v15b，只有第四章 yt）
+### 依里程路寬（v15b 第四章 yt；v17c 起 qj／zs 也有）
 - `mkYTg` 產生 `t.hw`（Float32Array，每個取樣點的半寬）：0～2600 m 農路段 3.5（路寬 7 m）、2600～2700 m smoothstep 漸變回 5、之後 5；`t.farmS=2600`。其他三條賽道**沒有** `hw`。
 - 01-track.js：`setTrackData` 設 `HWA=t.hw||null`；`halfAt(s)`／`wallAt(s)`／`railAt(s)`＝沒有 HWA 直接回傳常數 HALF／WALL／RAIL（舊賽道不多算任何浮點數，數字逐位相同），有 HWA 時＝常數＋(hw−5)。呼叫處一律寫成 `HWA?wallAt(s):WALL` 或直接 wallAt。
 - 用到的地方：10-race.js `updPlayer`（甩尾循彎靠彎內護欄 gin、甩尾輔助 gw、撞牆推回）、`slipFit(d,a,slip,ti,s)`（多了 s）、`updRival`（車道中心 ×wall/WALL、橫向上限 wall−0.35）、`collide`；13-multiplayer.js 對方車 d 限制、碰撞推開；11-attract-title.js `demoDrive` 目標橫向、選單 B 鏡頭側拍位置；03-scenery-common.js `v10cSweep` 淨空（7.2＋hw−5）；05c-scenery-yt.js 全部路旁橫向數字＋`WO(i)`（hw−5）、`FM(i)` 農路段；`__game.hw／wallAt／railAt`；tools/drift.js、scan.js 也依半寬。雷達、HUD、教學沒有用到路寬。
 - 農路段外觀（05c）：`farmMats()` 舊路面（較暗、補丁裂縫、兩側青苔落葉、無黃線、極淡斷續白邊線），路面 mesh `userData.road=1`（scan.js 認得兩種路面）；護欄改 0.6 m 矮水泥牆（內面＝hw+0.38＝railAt）；上坡側擋土牆（山壁）在農路段直接貼在 hw+0.38；路燈 84 m 一支。區塊 CHR=100 列，第 13 塊起（2600 m）恢復原樣。
 - 淨空：農路段景物離中心線 ≥ hw+0.8（植物實際 ≥5.7 m），其他照 6.5 m。
+- v17c qj／zs：`t.hw` 由 W10 內插（`hwW10`）。qj 0～7670 m 半寬 4.0（8 m）→ 7790 m 起 3.5（平菁街 7 m，一般路面縮窄）；zs 0～約 1910 m 3.5、71巷 約 2030～4650 m 3.25（6.5 m，農路外觀 FM）、4808 m 起 5.0（至善路 10 m）。05e 的 FM(i)＝[CF.fa, CF.fb)（不是 yt 的 farmS）；qj 沒有農路外觀。
 
 找東西：`grep -n 關鍵字 src/game/*.js | cut -c1-160`（一定要 cut，很多行很長）。
 
@@ -58,8 +63,8 @@
 - `node tools/race.js [--stages 0,1,2,3,4,5,6,7,8] [--car 0] [--diff 0] [--mode auto|manual]`：機器人跑關，印贏輸與差秒（亂數固定，可重現）
 - `node tools/chase.js [--stages 0,2] [--car 7] [--diff 0] [--miss 1]`：v16 追逐感量測（50 m 內時間比例、雙方最大領先、換位次數）；--car 7＝模擬開得快的玩家，--miss 1＝每 25 秒失誤一次
 - `node tools/perf-cars.js`：列 0、5、6～9 號車面數／mesh 數／建模 ms（`Q=high,mid,low node tools/perf-cars.js` 可選畫質）
-- `node tools/drift.js [--car 5] [--assist off|weak|strong] [--file x.html]`：v13.3 甩尾過彎測試。每條賽道最急 4 個彎，外側車道 72／90 km/h 進彎、往內打／放開兩種，印往外偏多少、車身穿入護欄（含甩尾角造成的部分）、中心貼牆秒數、出彎速度。v13.3 基準：48 種全部 往外0m、穿入0m
-- `node tools/scan.js [--track yj|yd|bl|yt|both]`：路面淨空掃描（約 4 分鐘，Bash timeout 開 600000）
+- `node tools/drift.js [--car 5] [--assist off|weak|strong] [--file x.html] [--track yj,yd,bl,yt,qj,zs]`（預設舊四條）：v13.3 甩尾過彎測試。每條賽道最急 4 個彎，外側車道 72／90 km/h 進彎、往內打／放開兩種，印往外偏多少、車身穿入護欄（含甩尾角造成的部分）、中心貼牆秒數、出彎速度。v13.3 基準：48 種全部 往外0m、穿入0m
+- `node tools/scan.js [--track yj|yd|bl|yt|qj|zs|both|new]`（new＝qj,zs）：路面淨空掃描（約 4 分鐘，Bash timeout 開 600000）
 - `node tools/shot.js --track yj --s 1349,1470 [--d -3] [--yaw 0.3] [--night] [--w 890 --h 268]`：截圖，印出 JPG 路徑
   - v13 選項：`--touch` 觸控版面、`--manual` 手動油門、`--simple` 簡易顯示、`--split` 拍分段計時框、`--full` 雷達切全程圖
 - 所有工具都可加 `--file 其他.html` 測舊版本
@@ -69,7 +74,8 @@
 
 ### 關卡編號（v12b、v15a）
 0–2＝第一章陽金（yj）、3–5＝第二章仰德（yd）、6–8＝第三章巴拉卡公路（bl，路線約 9.2 km、801→111 m、髮夾彎 4＋3 個、最小半徑約 16 m）、**9–11＝第四章陽投公路（yt，竹子湖→新北投，真實道路（hybrid.py）約 8.15 km、619→57 m、最小半徑 10 m（0～2600 m 猴崁農路）、2600 m 後 ≥16 m；暫用景物；v15b 農路段已改路寬 7 m）**。第 N 章解鎖＝打贏上一章最後一關（`chUnlocked(ch)` 用 `unlocked>=ch*3+1`；第四章＝打贏關卡 8）；音樂：6–8 用〈巴拉卡・霧中〉TRK[6..8]，9–11 用〈北投・夜行〉TRK[9..11]（zones [0,2700,6900]；`node tools/music-preview/check.js` 檢查）。
-**寫死的數字（別改）**：`save.unlocked` 上限 12（＝NST，00-core.js 讀檔那行，STAGES 還沒定義所以寫 12）；`unl()` 的 UNLOCK_ALL 回傳 NST；**高級車解鎖不隨關卡數變**——RD28＝困難「前 9 關（關卡 0–8）」全破（00-core.js `carUnlocked`，迴圈寫死 `k<9`，不要改成 NST）、P92／R36／V12S＝破關卡 2／5／8；連線對戰賽道清單用 `CHT`（00-core.js），不用寫死 yj／yd／bl。
+**12–14＝第五章 菁山路・平菁街（qj，擎天崗→平等國小 10.3 km、759→407 m、17 個髮夾彎、最小半徑 13 m）、15–17＝第六章 至善路71巷（zs，平等國小→故宮 7.3 km、405→23 m、8 個髮夾彎、最小半徑 10 m）（v17c，暫用景物）**；音樂兩章共用〈擎天・櫻風〉：12–14＝TRK[12..14] zones [0,3300,1e9]（A/A2 → B/B2 到終點）、15–17＝TRK[15..17] zones [0,4700,1e9]、zf [B/B2]→[C]、key/BPM [65,158][66,162][67,166]；新欄位 `l4c:1`＝到不了 z2 也能在 L4 插 F 進 C（L4 結束回本區段落）、`zr2`＝逐步加速的終點里程（舊曲沒有這兩個欄位，行為不變）。連線對戰 qj 用 TRK 14、zs 用 TRK 17。
+**寫死的數字（別改）**：`save.unlocked` 上限 18（v17c；＝NST，00-core.js 讀檔那兩行，STAGES 還沒定義所以寫 18）；`unl()` 的 UNLOCK_ALL 回傳 NST；**高級車解鎖不隨關卡數變**——RD28＝困難「前 9 關（關卡 0–8）」全破（00-core.js `carUnlocked`，迴圈寫死 `k<9`，不要改成 NST）、P92／R36／V12S＝破關卡 2／5／8；連線對戰賽道清單用 `CHT`（00-core.js），不用寫死 yj／yd／bl。
 
 ### 基準（v14，2026-12-13 量；v14 改了各車手感 HND 表，舊 v12 基準作廢）
 - race.js（auto、Z33S、一般）：關卡0 +8.86、1 +1.23、2 −0.95、3 +1.58、4 −0.06、5 −0.80、6 +0.89、7 −1.53、8 −3.72 s；困難（--diff 1）Z33S：+5.56 −0.49 −2.49 −0.62 −2.13 −5.18 −1.99 −5.23 −8.90
@@ -83,6 +89,11 @@
 - 10-race.js `updRival`：舊 RUBB 停用，改 00-core.js `CHASE`（被甩開 30 m 外在 70 m 內加到 +12%／困難 +16%，直線至少比玩家快、彎道跟玩家差不多但不超過自己過彎極限 25%；領先 0.6 秒起慢慢放慢、到 1.8 秒（困難 0.8→2.8）慢 8%；最後 500 m ×1.04／1.06）＋`RPERS` 每章三關個性（直線型／彎道型／王者）；後方 16 m 內先搶彎內側、被擋就跟在後面不硬撞、車道空了 ×1.03 超車
 - 新檔 10c-mirror.js：後照鏡（車尾相機→低解析度 render target，輸出編碼跟主畫面一樣避免重編譯、不重算陰影→翻轉 UV 用 scissor 貼到 #mirF）；手機每兩格更新一次；設定「後照鏡」save.mirror（沒設過＝低畫質關、其他開）；`rivFlash` 夜晚對手 8～35 m 閃遠光燈；`rearWarn` 後方 20 m 提示（3 秒、冷卻 6 秒）；body.mir 時 #split、#turn 往下移
 - 基準（chase.js 一般 Z33S）：關卡0 +1.01、1 +0.15、2 −1.45、3 +0.87、4 −0.45、5 −0.70、6 +0.08、7 −1.75、8 −2.35、9 +0.24、10 +0.10、11 −1.74（race.js 數字跟著變，v14 那組作廢）
+
+### v17c 第五／六章（2026-12-20）
+- race.js（auto、Z33S、一般）0–11 跟 v16 基準逐位相同（對手車名因抽車順序不同而變，秒數不變）。新關卡：12 +1.45（385.53）、13 −0.83（384.78）、14 −0.86（384.75）、15 −0.06（241.76）、16 −1.55（240.65）、17 −2.16（239.86）
+- scan.js `--track new`（＝qj,zs）：qj 0 段、zs 0 段；drift.js `--track qj,zs --car 0／5／9`：穿入全部 0 m；qj 8850 m（半徑 13，平菁街 7 m 段）往外 0.1～0.2 m，其他 0 m
+- 選單章節分頁：路名包在 `<em>`；矮畫面（max-height 520）只有選中的章顯示路名、直式（max-width 599）全部只顯示「第N章」
 
 ## 改程式規則（踩過的坑）
 - `//` 行註解後面不能接程式碼（v11b.2 金山房子牆壁就是這樣消失）

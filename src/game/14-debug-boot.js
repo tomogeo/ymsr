@@ -23,6 +23,7 @@ window.__game={eng:function(){return ENG.state();},engStop:function(){ENG.stop()
   od:function(){var n=0,cov=0,v=new THREE.Vector3(),th=Math.tan(cam.fov*Math.PI/360);for(var i=0;i<smoke.length;i++){var m=smoke[i];if(!m.visible||m.material.opacity<=0)continue;v.copy(m.position).applyMatrix4(cam.matrixWorldInverse);var d=-v.z;if(d<=.05)continue;n++;var h=m.scale.y/(2*d*th),w=m.scale.x/(2*d*th*cam.aspect);cov+=Math.min(1,h)*Math.min(1,w);}return {n:n,cov:cov};}};   // v14.2 測試用：量響度
 if(isTouch)document.body.classList.add('touch');
 $('pSetGrid').innerHTML=['auto','steer','assist','quality','music','sfx','eng'].map(rowH).join('');
-curCh=((save.ch===1||save.ch===2||save.ch===3)&&chUnlocked(save.ch))?save.ch:((save.ch===0)?0:(chUnlocked(3)&&unl()<NST?3:chUnlocked(2)&&unl()<9?2:(chUnlocked(1)&&unl()<6?1:0)));selRiv=nextStage(curCh);useTrack(STAGES[selRiv].tr);attractReset(14);applyQuality();buildMenu();show('title',true);updShotDots();requestAnimationFrame(loop);
+// v17c：開機章節＝存檔的章（已解鎖）；沒存過 → 通式：第 c 章已解鎖且還沒全破就停在那章
+curCh=(save.ch>=1&&save.ch<CHT.length&&chUnlocked(save.ch))?save.ch:((save.ch===0)?0:(function(){for(var c=CHT.length-1;c>=1;c--)if(chUnlocked(c)&&unl()<(c+1)*3)return c;return 0;})());selRiv=nextStage(curCh);useTrack(STAGES[selRiv].tr);attractReset(14);applyQuality();buildMenu();show('title',true);updShotDots();requestAnimationFrame(loop);
 if(GPU_MSG)setTimeout(function(){fsMsg(GPU_MSG);clearTimeout(fsMsgTm);fsMsgTm=setTimeout(function(){$('fsmsg').classList.add('hide');},5000);},1500);   // v14.2b 內建顯示卡自動改畫質提示（只一次）
 })();

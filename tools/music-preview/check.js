@@ -6,6 +6,6 @@ const SND=new Function('module',src+';return SND;')(undefined);
 const r=SND.verify(); let extra=[];
 for(const id in SND.tracks){const T=SND.tracks[id];for(const k in T.sec){const S=T.sec[k];
   if(S.ap&&S.ap.length!==16)extra.push(id+'/'+k+' ap'); if(S.mel&&S.mel!=='solo'&&S.ml.length!==S.bars*16)extra.push(id+'/'+k+' mel');}}
-const nt=[9,10,11].filter(i=>SND.tracks[i]).length;
-console.log(r.ok&&!extra.length?'PASS':'FAIL','曲數',r.tracks,'有旋律的小節數',r.bars,'新曲(9-11)',nt,r.errors.concat(extra).join('; '));
-process.exit(r.ok&&!extra.length&&nt===3?0:1);
+const want=[9,10,11,12,13,14,15,16,17],nt=want.filter(i=>SND.tracks[i]).length;
+console.log(r.ok&&!extra.length?'PASS':'FAIL','曲數',r.tracks,'有旋律的小節數',r.bars,'新曲(9-17)',nt,r.errors.concat(extra).join('; '));
+process.exit(r.ok&&!extra.length&&nt===want.length?0:1);

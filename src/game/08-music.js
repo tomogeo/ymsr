@@ -273,9 +273,17 @@ var SND = (function () {
               '^3 - - ^5 - - ^6 - - ^5 - - ^3 - ^2 -', '^1 - - - - - - - ^5 - ^3 - ^2 - ^1 -'] },
       F: { bars: 1, mode: 'maj', ko: 3, ch: ['7'], stab: [0, 3, 6], kp: KP2, kg: 0.17 }
     };
+    // v17c 老師決定兩章共用、分段重排：
+    //   第五章（關卡 12–14，擎天崗→平等國小 10.3 km）：前段 A/A2（～菁山路之字彎 3300 m）、中段 B/B2 一路到終點（第 3 區不會到）；
+    //     l4c:1＝到不了 z2 的曲子在 L4（最後衝刺）也插 F 過門進 C；zr2＝逐步加速的終點里程（zones[2] 是 1e9，不能拿來算）
+    //   第六章（關卡 15–17，平等國小→故宮 7.3 km）：直接從 B/B2 開始（in 前奏只在倒數時循環），至善路（4700 m）之後進 C；調高一點、BPM 快一點
     [[64, 152], [65, 156], [66, 160]].forEach(function (v, n) {
-      TRK[12 + n] = { name: '擎天・櫻風 第' + (n + 1) + '關', bpm: v[1], key: v[0], mode: 'min', kc: 2, fierce: 0, seed: 97, sec: sec, jp: 1,
-        zones: [0, 3200, 7800], zf: [['A', 'A2'], ['B', 'B2'], ['C']], zl: [0, 0, 0], tr: .04, form: ['in'], loop: 0 };
+      TRK[12 + n] = { name: '擎天・櫻風 第五章 第' + (n + 1) + '關', bpm: v[1], key: v[0], mode: 'min', kc: 2, fierce: 0, seed: 97, sec: sec, jp: 1,
+        zones: [0, 3300, 1e9], zf: [['A', 'A2'], ['B', 'B2'], ['C']], zl: [0, 0, 0], tr: .04, zr2: 10300, l4c: 1, form: ['in'], loop: 0 };
+    });
+    [[65, 158], [66, 162], [67, 166]].forEach(function (v, n) {
+      TRK[15 + n] = { name: '擎天・櫻風 第六章 第' + (n + 1) + '關', bpm: v[1], key: v[0], mode: 'min', kc: 2, fierce: 0, seed: 97, sec: sec, jp: 1,
+        zones: [0, 4700, 1e9], zf: [['B', 'B2'], ['C'], ['C']], zl: [0, 0, 0], tr: .04, zr2: 7300, l4c: 1, form: ['in'], loop: 0 };
     });
   })();
   /* 〈北投・夜行〉bass 型（NBP[e]：e＝0 前段／1 中段／2 最後段）：r＝根音（低八度，帶 sub）、o＝高八度、.＝休止；每型一定 16 字 */
@@ -510,14 +518,15 @@ var SND = (function () {
     if (pos.sec === null) { pos.l4 = false; pos.nz = null; if (prog < 80) { pos.z = 0; pos.sec = 'in'; pos.bar = 0; pos.fi = 0; } else enterZone(zoneAt(prog)); return; }
     if (L <= 1 && pos.sec === 'in') { pos.bar = (pos.bar + 1) % S['in'].bars; return; }
     if (pos.sec === 'F') { pos.sec = 'C'; pos.fi = 0; pos.bar = 0; pos.l4 = true; return; }   // 過門後升調進最後衝刺
-    if (L < 4) pos.l4 = false;
-    if (pos.nz !== null) { var z = pos.nz; pos.nz = null; enterZone(z); if (z !== 2) pos.l4 = false; }
+    if (L < 4) { if (pos.l4 && TR.l4c && pos.z !== 2 && pos.sec === 'C' && TR.zf[pos.z].indexOf('C') < 0) { pos.l4 = false; enterZone(pos.z); return; } pos.l4 = false; }   // v17c l4c：L4 結束 → 回到本區段落（本區沒有 C 才回）
+    if (pos.nz !== null) { var z = pos.nz; pos.nz = null; enterZone(z); if (z !== 2 && !(TR.l4c && L >= 4)) pos.l4 = false; }
     else {
       pos.bar++;
       if (pos.sec === 'in') { if (pos.bar >= S['in'].bars) enterZone(zoneAt(prog)); }
+      else if (pos.bar >= S[pos.sec].bars && TR.l4c && pos.l4 && pos.sec === 'C') pos.bar = 0;   // v17c：l4c 曲子 L4 期間 C 一直循環
       else if (pos.bar >= S[pos.sec].bars) { var f = TR.zf[pos.z]; pos.fi++; if (pos.fi >= f.length) pos.fi = TR.zl[pos.z]; pos.sec = f[pos.fi]; pos.bar = 0; }
     }
-    if (pos.z === 2 && L >= 4 && !pos.l4) { pos.sec = 'F'; pos.bar = 0; }   // 海景段遇 L4：先插一小節過門再升調
+    if ((pos.z === 2 || TR.l4c) && L >= 4 && !pos.l4 && pos.sec !== 'in') { pos.sec = 'F'; pos.bar = 0; }   // 海景段遇 L4：先插一小節過門再升調（v17c：l4c 曲子任何區段都可以）
   }
   function advance(L) {
     if (TR.zones) return advanceZ(L);
@@ -540,7 +549,7 @@ var SND = (function () {
     var L = pendL; pos.L = L;
     advance(L);
     if (TR.zones) {   // 出霧後逐步加速（速度比例跟里程走；每小節只動一點點）
-      var zr = clamp((prog - TR.zones[1]) / (TR.zones[2] - TR.zones[1]), 0, 1);
+      var zr = clamp((prog - TR.zones[1]) / ((TR.zr2 || TR.zones[2]) - TR.zones[1]), 0, 1);
       pos.sp = 60 / TR.bpm / 4 / (1 + TR.tr * zr); dly.delayTime.setTargetAtTime(pos.sp * 3, t, .3);
     }
     var S = TR.sec[pos.sec], bd = pos.sp * 16;
