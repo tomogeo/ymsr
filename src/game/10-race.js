@@ -20,7 +20,7 @@ function applySky(){var n=night,K=n?SKYC.n:SKYC.d;
   renderer.toneMappingExposure=n?1.1:1.0;
   setC(hemi.color,n?0x8fa4d8:0xdbeaff);setC(hemi.groundColor,n?0x1a2236:0x6e6a52);hemi.intensity=n?.5:.7;
   setC(sun.color,n?0x9fb4ff:0xfff1dc);sun.intensity=n?.45:2.0;spot.intensity=n?4.5:0;spot.castShadow=!!QS[save.quality].spot&&n;
-  stars.visible=n;skyD.visible=!n;sky.visible=n;moon.visible=n;SKYU.hazeCol.value.copy(scene.fog.color);FOGU.mist.value=n?.25:.3;curScn.sky(n);skyReady=true;v18Atlas();
+  stars.visible=n;skyD.visible=!n;sky.visible=n;moon.visible=n;SKYU.hazeCol.value.copy(scene.fog.color);FOGU.mist.value=n?.25:.3;curScn.sky(n);skyReady=true;v18Atlas();cEnvSet();
   if(bloomP){bloomP.strength=n?.9:.25;bloomP.radius=n?.55:.4;bloomP.threshold=n?.75:.9;bloomP.enabled=!(AR.cut>=1||(isTouch&&!n));}
   carGlow(pCar);carGlow(rCar);if(A&&A.car){carGlow(A.car);carGlow(A.rcar);}updEnv();}
 function toast(t){var e=$('toast');e.textContent=t;e.style.opacity=1;toastT=2.2;}
@@ -266,8 +266,8 @@ function render(dt,time){
   if(racing&&pCar){
     interp(alphaT);var P=IP,Q=IR;
     wpos(P.s,P.d,o1);var sl=-Math.atan(slopeAt(P.s)),yaw=o1.th+P.a+P.slip;
-    place(pCar,o1,yaw,sl,0);carPose(pCar,P,P.dist,P.wa);pCar.visible=true;if(pCar.userData.noz){jetStep(pCar,P,P.wa,state==='race'&&pl.thr>.9,dt,yaw);ENG.jet(pCar.userData);}var pu=pCar.userData,brk=(key.b||pl.fin||pl.brk>0);pu.bl+=((brk?1:0)-pu.bl)*(1-Math.exp(-dt*14));var bl=pu.bl;pu.tail.color.setRGB(pu.tk+(7-pu.tk)*bl,pu.tk*.02+(.6-pu.tk*.02)*bl,pu.tk*.018+(.45-pu.tk*.018)*bl);pu.tg.forEach(function(t){t.scale.setScalar(.34+.46*bl);});
-    wpos(Q.s,Q.d,o2);var ra=MPA?Q.a:clamp(Q.dv*.03,-.3,.3);place(rCar,o2,o2.th+ra+slipFit(Q.d,ra,Q.slip,rv.c&&rv.c.type,Q.s),-Math.atan(slopeAt(Q.s)),0);carPose(rCar,Q,Q.dist,MPA?Q.wa:rivWA(Q));rCar.visible=true;if(rCar.userData.noz)jetStep(rCar,Q,MPA?Q.wa:rivWA(Q),state==='race'?null:false,dt,o2.th);if(MPA)mpRenderFx();
+    place(pCar,o1,yaw,sl,0);carPose(pCar,P,P.dist,P.wa);pCar.visible=true;if(pCar.userData.noz){jetStep(pCar,P,P.wa,state==='race'&&pl.thr>.9,dt,yaw);ENG.jet(pCar.userData);}var pu=pCar.userData,brk=(key.b||pl.fin||pl.brk>0);pu.bl+=((brk?1:0)-pu.bl)*(1-Math.exp(-dt*14));var bl=pu.bl;pu.tail.color.setRGB(pu.tk+(7-pu.tk)*bl,pu.tk*.02+(.6-pu.tk*.02)*bl,pu.tk*.018+(.45-pu.tk*.018)*bl);pu.tg.forEach(function(t){t.scale.setScalar(.34+.46*bl);});carRefl(pCar,P.s,o1.th,P.v,(night?.16:0)+bl*(night?.7:.3));
+    wpos(Q.s,Q.d,o2);var ra=MPA?Q.a:clamp(Q.dv*.03,-.3,.3);place(rCar,o2,o2.th+ra+slipFit(Q.d,ra,Q.slip,rv.c&&rv.c.type,Q.s),-Math.atan(slopeAt(Q.s)),0);carPose(rCar,Q,Q.dist,MPA?Q.wa:rivWA(Q));rCar.visible=true;carRefl(rCar,Q.s,o2.th,Q.v,night?.16:0);if(rCar.userData.noz)jetStep(rCar,Q,MPA?Q.wa:rivWA(Q),state==='race'?null:false,dt,o2.th);if(MPA)mpRenderFx();
     // 相機：彈簧臂（相對車子的位移做指數平滑，跟幀率無關）
     var kf=function(k){return 1-Math.exp(-k*dt);};
     var ty=o1.th+P.a*.55+P.slip*.3;if(!camInit)camYaw=ty;camYaw+=(ty-camYaw)*kf(5);
