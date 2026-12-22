@@ -331,8 +331,8 @@ function luxCommon(D,o){var L=D.L,T=D.T,F=D.F,low=D.low;
     var mg=new THREE.SphereGeometry(1,D.hi?12:8,D.hi?7:5);mg.scale(.085,.045,.07);D.add('body',mg,mx,my+.01,s*mz,0,s*.1,0);
     var mgl=new THREE.CircleGeometry(1,D.hi?12:8);mgl.scale(.042,.036,1);mgl.rotateY(-Math.PI/2);D.add('black',mgl,mx-.084,my+.01,s*mz,0,s*.1,0);});}
   // 門縫、門把
-  if(D.md){o.dr.forEach(function(x){var p=F(x);D.line('s','black',[[x,p[1]+.17],[x+(o.ds||0),p[6]-.06]],.007,.0015);});
-    var hx=o.dr[1]+.22,hp=F(hx);D.line('s','black',[[hx-.07,hp[6]-.11],[hx+.07,hp[6]-.11]],.018,.002);}
+  if(D.md){o.dr.forEach(function(x){var p=F(x);D.line('s','black',[[x,p[1]+.17],[x+(o.ds||0),p[6]-.06]],.009,.006);});
+    var hx=o.dr[1]+.22,hp=F(hx);D.line('s','black',[[hx-.07,hp[6]-.11],[hx+.07,hp[6]-.11]],.018,.007);}
   // 前下巴（黑色分流板）、後擴散器鰭片
   var pf=F(D.Ln/2-.25),pr=F(-D.Ln/2+.2);
   D.bx('black',.16,.022,(pf[2]-.16)*2,D.Ln/2-.16,pf[1]+.006,0);
@@ -384,7 +384,7 @@ var LUX_EL={
   {ax:'r',c:1,ol:[[-.80,.78],[.80,.78],[.80,.815],[-.80,.815]],dep:.02,hs:'red',lens:1,glow:[.6,.80],it:[['led',[[-.79,.797],[.79,.797]],.013]]},
   {ax:'r',c:1,noz:1,ol:[[-.66,.36],[.66,.36],[.68,.53],[-.68,.53]],dep:.07,it:[['pipe',.16,.435,.072,'mesh'],['pipe',.48,.435,.072,'mesh'],['pipe',-.16,.435,.072,'mesh'],['pipe',-.48,.435,.072,'mesh']]},
   {fn:function(D){luxCommon(D,{dr:[.80,-.40]});
-    if(D.md){D.line('t','black',[[2.06,.02],[.92,.60]],.012,.002);D.line('s','trim',[[-1.9,.70],[1.6,.62],[1.95,.545]],.01,.002);}
+    if(D.md){D.line('t','black',[[2.06,.02],[.92,.60]],.012,.006);D.line('s','trim',[[-1.9,.70],[1.6,.62],[1.95,.545]],.011,.006);}
     var dk=D.q('t',-1.95,0),y0=dk?dk.p[1]:.975;
     D.aw={x:-1.95,y0:y0,blade:D.exZ([[.23,0],[.23,.014],[-.05,.034],[-.23,.022],[-.23,.0],[-.06,-.01]],1.74),stem:(function(){var g=new THREE.BoxGeometry(.07,1,.11);g.translate(0,.5,0);return g;})()};}}]; }
 };

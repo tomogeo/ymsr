@@ -30,7 +30,7 @@ var CP_F='uniform float uNt;uniform vec3 uSkT;uniform vec3 uSkH;uniform vec3 uTr
  'float cLine(float d,float w){float a=max(fwidth(d),1e-4);return clamp((w-abs(d))/a+.5,0.0,1.0)*min(1.0,w*2.0/a+.15);}\n'+
  // 反射：xz 分成「沿路」與「橫向」，打到離路 9 m 的樹牆
  'vec3 cRefl(vec3 R,float gl){\n'+
- 'if(uGar>.5){float b=smoothstep(.55,.72,R.y)*smoothstep(.98,.86,R.y);float sd=smoothstep(.10,.04,abs(R.y-.24))*smoothstep(.35,.7,abs(R.x));return vec3(.012,.015,.022)+vec3(1.5,1.6,1.8)*b+vec3(1.1,1.15,1.3)*sd+vec3(.05,.045,.02)*smoothstep(.0,-.3,R.y);}\n'+
+ 'if(uGar>.5){float b=smoothstep(.45,.70,R.y)*smoothstep(1.02,.86,R.y);float sd=smoothstep(.17,.06,abs(R.y-.26))*smoothstep(.10,.5,abs(R.x));return vec3(.012,.015,.022)+vec3(1.5,1.6,1.8)*b+vec3(1.1,1.15,1.3)*sd+vec3(.05,.045,.02)*smoothstep(.0,-.3,R.y);}\n'+
  'float a=dot(R.xz,uRd.xy),l=dot(R.xz,vec2(-uRd.y,uRd.x));float t=min(9.0/max(abs(l),.09),100.0),h=1.0+R.y*t,s=uRd.z+a*t+(l>0.0?0.0:57.3);\n'+
  'float top=1.5+8.0*cN(s*.13)*cN(s*.41+7.0)+2.2*cN(s*1.1);float bl=(.25+t*.03)*gl;float m=(1.0-smoothstep(top-bl,top+bl,h));\n'+
  'vec3 c=mix(uSkH,uSkT,smoothstep(.0,.65,R.y));c=mix(c,uTrC*(.45+1.1*cN(s*1.7+h*.8)),m);c=mix(c,uGrC,smoothstep(.03,-.05-.05*gl,R.y));\n'+
@@ -67,7 +67,7 @@ function carMat(c,garage){var T=TYPES[c.type],q=V18R[c.type],bc=new THREE.Color(
      .replace('#include <roughnessmap_fragment>','float roughnessFactor=mix(vPar.x,.5,cPl);').replace('#include <metalnessmap_fragment>','float metalnessFactor=vPar.y*(1.0-cPl);')
      .replace('#include <normal_fragment_maps>','if(isW<.5&&vS<1.5){float fl=max(rear,side)*uBl.z;float bd=fl*((vCP.y-.68)*.85);float yb=(vCP.y-uBl.x)/.035;bd+=rear*(.42*exp(-(yb-1.0)*(yb-1.0))-.42*exp(-(yb+1.0)*(yb+1.0)));normal=normalize(normal+vAy*bd+vAz*rear*uBl.z*vCP.z*.42);}\n')
      .replace('gl_FragColor = vec4( outgoingLight, diffuseColor.a );',
-      'outgoingLight*=cAO;vec3 Nw=normalize((vec4(normal,0.0)*viewMatrix).xyz),Vw=normalize(cameraPosition-vWP2);\n'+
+      'if(uGar>.5){cAO=mix(cAO,1.0,.35);outgoingLight*=1.55;}outgoingLight*=cAO;vec3 Nw=normalize((vec4(normal,0.0)*viewMatrix).xyz),Vw=normalize(cameraPosition-vWP2);\n'+
       '#ifndef CP_LOW\nif(vPar.z>.02){vec3 Rw=reflect(-Vw,Nw);float fr=1.0-max(dot(Nw,Vw),0.0);fr=.055+.945*fr*fr*fr*fr*fr;vec3 rc=cRefl(Rw,1.0+vPar.x*2.0);\n'+
       'float k=min(1.0,fr*vPar.z)*(1.0-.9*cGv)*(1.0-cPl)*mix(.35,1.0,cAO);outgoingLight=outgoingLight*(1.0-k)+rc*k*1.25;}\n#endif\n'+
       'if(isW<.5){vec2 tq=vec2(abs(vCP.z)-uTl.y,vCP.y-uTl.x);float tg=exp(-dot(tq*vec2(1.6,3.2),tq*vec2(1.6,3.2))*5.0)*smoothstep(.1,-.4,cN0.x)*smoothstep(-uBl.w*.72,-uBl.w,vCP.x);outgoingLight+=vec3(1.0,.05,.03)*uTl.z*tg*(vPal.rgb*.7+.05);}\n'+
