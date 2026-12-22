@@ -341,14 +341,14 @@ var rSmokeT=0;function rivFx(r,o,dt,snd){var sl=r.slip||0,a=Math.abs(sl),yw=o.th
     side=(-dx*sy+dz*cy)/Math.max(1,dist),att=1/(1+Math.pow(dist/14,2)),g=a>.1?clamp((a-.1)/.3,0,1)*att*.9:0;
   SND.rivalSkid(g,clamp(side*.9,-.9,.9),.88+.15*clamp(r.v/45,0,1));}
 // v14.2 胎煙變省（甩尾掉幀主因之一：大片半透明煙擋在鏡頭前，顯示卡同一點要重畫好幾次）：依畫質限制同時煙片數 n、噴煙間隔倍率 iv、大小倍率 sz
-var SMK={high:{n:40,iv:1.3,sz:.9},mid:{n:28,iv:1.45,sz:.8},low:{n:18,iv:1.9,sz:.7}};function smk(){return SMK[save.quality]||SMK.high;}
+var SMK={high:{n:40,iv:1.3,sz:.86},mid:{n:26,iv:1.5,sz:.66},low:{n:16,iv:2.0,sz:.56}};function smk(){return SMK[save.quality]||SMK.high;}
 // v18 煙團貼圖：很多小團疊成一朵，上亮下暗（四種）；數量跟以前一樣，但壽命長一點、會旋轉
 var smokeTex=null;
 function getSmokeTex(){if(smokeTex)return smokeTex;smokeTex=[0,1,2,3].map(function(k){return cvs(128,128,function(g){var i,h=function(n){return hash(n*3.17+k*41.3);};
   for(i=0;i<46;i++){var a=h(i)*6.283,r=Math.pow(h(i+99),.7)*34,x=64+Math.cos(a)*r,y=64+Math.sin(a)*r*.86,R=11+h(i+50)*17,l=Math.round(255*clamp(.98-(y-38)/190,.72,1)),al=.13+.10*h(i+7),gr=g.createRadialGradient(x,y,0,x,y,R);
     gr.addColorStop(0,'rgba('+l+','+l+','+Math.min(255,l+4)+','+al+')');gr.addColorStop(.55,'rgba('+l+','+l+','+l+','+al*.55+')');gr.addColorStop(1,'rgba('+l+','+l+','+l+',0)');g.fillStyle=gr;g.fillRect(x-R,y-R,R*2,R*2);}});});return smokeTex;}
-var smokeI=0,_smkC=new THREE.Color();function puff(x,y,z,col,vx,vz){var s=smoke[smokeI++%smk().n],U=s.userData,m=s.material;s.position.set(x,y,z);U.life=U.max=.85+Math.random()*.25;U.spk=false;U.vx=(vx||0)+(Math.random()-.5)*1.6;U.vz=(vz||0)+(Math.random()-.5)*1.6;U.gy=y-.28;U.rv=(Math.random()-.5)*1.8;U.k=.8+Math.random()*.5;
-  m.map=getSmokeTex()[smokeI&3];m.rotation=Math.random()*6.28;m.blending=THREE.NormalBlending;m.color.setHex(col===0xdddddd||col===0xd8d8d8||!col?0xf4f5f7:col);if(night){m.color.multiplyScalar(.13);if(!col||col===0xdddddd||col===0xd8d8d8){m.color.r+=.035;m.color.b+=.03;}}s.visible=true;}
+var smokeI=0,_smkC=new THREE.Color();function puff(x,y,z,col,vx,vz){var s=smoke[smokeI++%smk().n],U=s.userData,m=s.material;s.position.set(x,y,z);U.life=U.max=.68+Math.random()*.22;U.spk=false;U.vx=(vx||0)+(Math.random()-.5)*1.6;U.vz=(vz||0)+(Math.random()-.5)*1.6;U.gy=y-.28;U.rv=(Math.random()-.5)*1.8;U.k=.8+Math.random()*.5;
+  m.map=getSmokeTex()[smokeI&3];m.rotation=Math.random()*6.28;m.blending=THREE.NormalBlending;m.color.setHex(col===0xdddddd||col===0xd8d8d8||!col?0xf4f5f7:col);if(night){m.color.multiplyScalar(.13);if(!col||col===0xdddddd||col===0xd8d8d8){m.color.r+=.022;m.color.g+=.012;m.color.b+=.016;}}s.visible=true;}
 // 火花：短命、加亮、往後飛並下墜
 function spark(x,y,z,col,vx,vz){var s=smoke[smokeI++%smk().n],U=s.userData;s.position.set(x,y,z);U.life=U.max=.18+Math.random()*.1;U.spk=true;U.vx=vx+(Math.random()-.5)*3;U.vz=vz+(Math.random()-.5)*3;U.vy=1.5+Math.random()*2;
   s.material.map=glowTex;s.material.rotation=0;s.material.blending=THREE.AdditiveBlending;s.material.color.setHex(col);s.visible=true;}

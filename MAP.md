@@ -108,3 +108,11 @@
 - headless：要用 setTimeout 等真的 RAF；`__game.frame()` 會把鏡頭弄到原點；`setCh(1)` 不會切仰德（用 `useTrack`）；`teleport` 的 d 給 0 會變 2.2
 - v13.2 霧：夜晚高出地平線的物體，霧色跟天空一樣（越高越暗、朝城市方向帶橘光，FOGU.gc／gd／hi／ha 由 applySky 設）；低於地平線（海面）不變
 - 沙盒連不到 cdnjs／jsdelivr／github.io／peerjs／emqx（GitHub git、npm 可以）；FPS 以老師實機為準
+
+### v18 畫面升級＋手機省效能（2026-12-22，分支 v18）
+- 新檔 `03z-opt.js`（V18）：`v18Opt(G)` 由 trackGen 蓋好賽道後呼叫（六條共用，不用改景物檔）。大地形切 1000 m 塊、植物 InstancedMesh 遠於 `V18.near`(36 m，離區塊球面) 改畫照片圖集 `v18Atlas`（8 方位，applySky 時重拍）、`v18Far` 把 v10bb 片狀樹換成真樹照片、小物件距離／像素裁切（用 layers）、後照鏡 `v18Mir`、路面 bl＝曲率（胎痕）、山坡 renderOrder=2 最後畫
+- 新檔 `06c-paint.js`：整台車一個材質（頂點 aS＝槽 `CSLOT`，`uPal`／`uPar` 查色），車漆反光 `cRefl`、車尾細節表 `V18R`（行李廂框、保桿線、車牌、門縫、尾燈位置）；一台車 25 次繪圖 → 約 9 次。`carRefl` 每幀更新
+- 02-render.js：夜晚燈光 `nlight()` 寫在 fog 區塊（所有吃霧的材質都會被照到），`nlFrame` 每幀更新車頭燈＋最近 4 盞路燈（賽道回傳 `lamps`，目前只有陽金有）；SpotLight 只剩高畫質投影用；自訂 ShaderMaterial 要加 `#define NO_NL 1`；中／低畫質陰影改 4 取樣（PCF 分支被換掉）
+- MeshBasic／Lambert 沒有上傳 cameraPosition → 要用 `uCw`（NLU.cw）
+- 工具：`tools/carsheet.js`（車子近拍）、`tools/perf.js`（兩版相對快慢）
+- race.js 0–17 跟 v17 逐位相同

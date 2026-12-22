@@ -27,11 +27,11 @@ THREE.ShaderChunk.fog_vertex='#ifdef USE_FOG\n\tfogDepth = - mvPosition.z;\n\tvF
 THREE.ShaderChunk.fog_pars_fragment='#ifdef USE_FOG\n\tuniform vec3 fogColor;\n\tuniform float uMist;\n\tuniform vec3 uGlowC;\n\tuniform vec3 uGlowD;\n\tuniform vec3 uFogHi;\n\tuniform float uHiAmt;\n\tvarying float fogDepth;\n\tvarying float vFogDY;\n\tvarying vec3 vFogW;\n\tuniform float uNL;\n\tuniform vec4 uHp[2];\n\tuniform vec3 uHd[2];\n\tuniform vec4 uLm[4];\n\tuniform vec4 uTlp;\n\tuniform vec3 uCw;\n'+
   'vec3 nlight(vec3 N){vec3 E=vec3(0.0),P=vFogW+uCw;for(int i=0;i<2;i++){if(uHp[i].w<.01)continue;vec3 d=P-uHp[i].xyz;float f=dot(d,uHd[i]);float l=(d.x*-uHd[i].z+d.z*uHd[i].x);if(f<.05){float g=-f-4.2;if(g>0.0&&g<9.0)E+=vec3(1.0,.045,.02)*((i==0?uTlp.x:uTlp.y)*exp(-(g*g*.13+l*l*.32))*smoothstep(0.0,.5,g));continue;}float h=d.y-uHd[i].y*f;float r=1.0/(f+1.1),a=l*r,e=h*r;'+
   'float a1=(a-.085)*5.2,a2=(a+.085)*5.2,b=exp(-a1*a1)+exp(-a2*a2)+.30*exp(-a*a*3.2);float v=smoothstep(.045,-.03,e)*(.35+.65*exp(-pow(max(-e-.035,0.0)*8.0,2.0)))+.07*smoothstep(.5,.0,abs(e));'+
-  'float nd=max(dot(N,normalize(-d)),0.0);E+=vec3(1.0,.93,.80)*(uHp[i].w*b*v*(.50+.18*nd)*(.12+.88*smoothstep(.5,13.0,f))/(1.0+f*f*.0009+f*.006));}'+
+  'float nd=max(dot(N,normalize(-d)),0.0);E+=vec3(1.0,.93,.80)*(uHp[i].w*b*v*(.50+.18*nd)*(.22+.78*smoothstep(.5,10.0,f))/(1.0+f*f*.0009+f*.006));}'+
   'for(int j=0;j<4;j++){if(uLm[j].w<.01)continue;vec3 d=uLm[j].xyz-P;float q=dot(d,d);float nd=max(dot(N,d)/sqrt(q),0.0);E+=vec3(1.0,.66,.33)*(uLm[j].w*(nd*.85+.06)*smoothstep(900.0,60.0,q)*34.0/(q+22.0));}return E;}\n'+
   '\t#ifdef FOG_EXP2\n\t\tuniform float fogDensity;\n\t#else\n\t\tuniform float fogNear;\n\t\tuniform float fogFar;\n\t#endif\n#endif\n';
 THREE.ShaderChunk.fog_fragment='#ifdef USE_FOG\n'+
-  ''+(NLOK?'':'#define NO_NL 1\n')+'#ifndef NO_NL\nif(uNL>.5&&fogDepth<170.0){\n#if defined( STANDARD )\nvec3 nN=normalize((vec4(normal,0.0)*viewMatrix).xyz);\n#else\nvec3 nN=normalize(cross(dFdx(vFogW),dFdy(vFogW)));if(dot(nN,vFogW)>0.0)nN=-nN;\n#endif\nvec3 nE=nlight(nN)*diffuseColor.rgb;nE=nE/(1.0+.55*nE);vec3 nC=gl_FragColor.rgb;if(uNL>1.5)nC=pow(max(nC,0.0),vec3(2.2));nC=1.0-(1.0-min(nC,1.0))*exp(-nE)+max(nC-1.0,0.0);if(uNL>1.5)nC=pow(nC,vec3(.4545));gl_FragColor.rgb=nC;\n}\n#endif\n'+
+  ''+(NLOK?'':'#define NO_NL 1\n')+'#ifndef NO_NL\nif(uNL>.5&&fogDepth<170.0){\n#if defined( STANDARD )\nvec3 nN=normalize((vec4(normal,0.0)*viewMatrix).xyz);\n#else\nvec3 nN=normalize(cross(dFdx(vFogW),dFdy(vFogW)));if(dot(nN,vFogW)>0.0)nN=-nN;\n#endif\nvec3 nE=nlight(nN)*diffuseColor.rgb;nE=nE/(1.0+.9*nE);vec3 nC=gl_FragColor.rgb;if(uNL>1.5)nC=pow(max(nC,0.0),vec3(2.2));nC=1.0-(1.0-min(nC,1.0))*exp(-nE)+max(nC-1.0,0.0);if(uNL>1.5)nC=pow(nC,vec3(.4545));gl_FragColor.rgb=nC;\n}\n#endif\n'+
   '\t#ifdef FOG_EXP2\n\t\tfloat fogFactor = 1.0 - exp( - fogDensity * fogDensity * fogDepth * fogDepth );\n\t#else\n'+
   '\t\tfloat fogFactor = smoothstep( fogNear, fogFar, fogDepth );\n\t\tfogFactor *= 1.0 - 0.4 * clamp( vFogDY / 350.0, 0.0, 1.0 );\n'+
   '\t\tfloat mist = uMist * clamp( - vFogDY / 60.0, 0.0, 1.0 ) * smoothstep( 20.0, 20.0 + ( fogFar - fogNear ) * 0.3, fogDepth );\n'+
@@ -154,7 +154,7 @@ function nlFrame(){NLU.cw.value.copy(cam.position);var on=night&&NLOK;NLU.on.val
   nlHG(cam.position);if(!on)return;
   var m=(state==='menu'||state==='title')&&A,cs=[m?A.car:pCar,m?A.rcar:rCar];
   for(var i=0;i<2;i++){var g=cs[i],h=NLU.hp.value[i];if(!g||!g.visible){h.w=0;continue;}var y=-g.rotation.y,c=Math.cos(y),s=Math.sin(y),sl=Math.sin(g.rotation.z),L=g.userData.len/2;
-    NLU.hd.value[i].set(c,sl,s);h.set(g.position.x+c*L,g.position.y+.68+sl*L,g.position.z+s*L,(i?8:13)*(i&&typeof MIR!=='undefined'&&MIR.fl&&MIR.fl.on?2.4:1));
+    NLU.hd.value[i].set(c,sl,s);h.set(g.position.x+c*L,g.position.y+.68+sl*L,g.position.z+s*L,(i?10:20)*(i&&typeof MIR!=='undefined'&&MIR.fl&&MIR.fl.on?2.4:1));
     var tl=.10+.55*(g.userData.bl||0);if(i)NLU.tl.value.y=tl;else NLU.tl.value.x=tl;}
   var P=curScn&&curScn.lamps,lm=NLU.lm.value,k;for(k=0;k<4;k++)lm[k].w=0;if(!P)return;
   // 以相機前方 25 m 為中心挑最近的 4 盞（路燈間隔約 70 m，換燈時那一盞已經很遠、看不出跳動）

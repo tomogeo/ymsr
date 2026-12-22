@@ -128,7 +128,7 @@ function v18Road(mat,ns,RL){return v10setup(mat,'v18road',function(s){s.uniforms
     'vec2 rc=vec2(step(0.0,rx),floor(rs/24.0));float rr=rH(rc+3.7);if(rr>.62){float r2=rH(rc+9.1),r3=rH(rc+5.3);vec2 pc=vec2((rc.x-.5)*4.9,(rc.y+.25+.5*r2)*24.0),hs=vec2(1.1+r3*1.2,2.0+r2*7.0);vec2 pe=abs(vec2(rx,rs)-pc)-hs;float pd=max(pe.x,pe.y);\n'+
     'float pi=smoothstep(.04+rf,-.04-rf,pd);float tone=r3>.5?.70:1.14;rP*=mix(1.0,tone,pi);rP*=1.0-.45*smoothstep(.05+rf,.0,abs(pd));}\n'+
     'float wt=exp(-pow((abs(abs(rx)-2.5)-.78)*2.6,2.0));\n'+   // 兩個車道各兩道輪跡
-    'float sk=0.0;if(vBl>.02&&fogDepth<70.0){for(int k=0;k<2;k++){float fk=float(k);float sg=step(.42,rN(vec2(rs*.021+fk*17.0,fk*3.1)));float x0=-1.9+fk*2.7+1.5*sin(rs*.031+fk*2.1)+.5*sin(rs*.083+fk);float w=.085+.05*rN(vec2(rs*.5,fk));\n'+
+    'float sk=0.0;if(vBl>.02&&fogDepth<70.0){for(int k=0;k<2;k++){float fk=float(k);float sg=step(.33,rN(vec2(rs*.021+fk*17.0,fk*3.1)));float x0=-1.9+fk*2.7+1.5*sin(rs*.031+fk*2.1)+.5*sin(rs*.083+fk);float w=.085+.05*rN(vec2(rs*.5,fk));\n'+
     'float a=max(rMk(rx-x0,w,rf),rMk(rx-x0-1.46,w*.85,rf));sk=max(sk,a*sg*(.55+.45*rN(vec2(rs*2.2,fk*7.0))));}sk*=vBl*smoothstep(70.0,45.0,fogDepth);}\n'+
     'diffuseColor.rgb*=rP*(.78+.44*rn)*(1.0+.10*wt)*(1.0-.62*sk);rGl=wt*.5+sk*.5+(rP<.8?.25:0.0);\n')
    .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor*=1.0-.22*rGl;')
