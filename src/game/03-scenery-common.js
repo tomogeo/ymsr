@@ -71,7 +71,7 @@ var LEAFN='float h3(vec3 p){p=fract(p*.3183099+.1);p*=17.0;return fract(p.x*p.y*
   'float ln3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.0-2.0*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}\n';
 function windMat(mat,H,amp,key,leafy){return v10setup(mat,key,function(s){s.uniforms.uTime=v10U.time;
   if(leafy){s.vertexShader='varying vec3 vLW;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n#ifdef USE_INSTANCING\nvLW=(modelMatrix*instanceMatrix*vec4(transformed,1.0)).xyz;\n#else\nvLW=(modelMatrix*vec4(transformed,1.0)).xyz;\n#endif');
-    s.fragmentShader='varying vec3 vLW;\n'+LEAFN+s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\nfloat lnA=ln3(vLW*2.1),lnB=ln3(vLW*5.3+3.7);diffuseColor.rgb*=.5+.55*lnA+.45*lnB;')
+    s.fragmentShader='varying vec3 vLW;\n'+LEAFN+s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\nfloat lnA=ln3(vLW*2.1),lnB=ln3(vLW*5.3+3.7);float lnD=ln3(vLW*13.0+1.3);diffuseColor.rgb*=(.34+.5*lnA+.4*lnB)*(.55+.9*lnD);diffuseColor.r*=1.0+.25*(lnA-.4);\nfloat lnE=abs(dot(normalize(vNormal),normalize(vViewPosition)));if(lnE<.42*lnD+.10*lnB&&vLW.y>-1e4)discard;')
       .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\nnormal=normalize(normal+vec3(lnA-.5,lnB-.5,lnA*lnB-.25)*1.4);');}
   s.vertexShader='uniform float uTime;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n'+
    '#ifdef USE_INSTANCING\nvec3 ip=vec3(instanceMatrix[3][0],instanceMatrix[3][1],instanceMatrix[3][2]);\n#else\nvec3 ip=vec3(0.0);\n#endif\n'+
@@ -111,6 +111,33 @@ function v10bake(root){root.updateMatrixWorld(true);var groups={},kill=[];
     ['position','normal','uv'].forEach(function(n){var sz=n==='uv'?2:3,arr=new Float32Array(tot*sz),o=0;G.l.forEach(function(g){arr.set(g.attributes[n].array,o);o+=g.attributes[n].array.length;});mg.setAttribute(n,new THREE.BufferAttribute(arr,sz));});
     mg.computeBoundingSphere();var m=new THREE.Mesh(mg,G.m);m.castShadow=G.c;m.receiveShadow=true;root.add(m);out.push(m);});return out;}
 
+/* v18 路面：原本的柏油貼圖再加（全部用公式算，不加貼圖、不加面數）
+   ・大範圍深淺（5～30 m）打破重複感；每 24 m 一格隨機補丁（新柏油較黑、邊緣封縫）
+   ・輪跡：車輪常走的兩道較亮較滑
+   ・彎道胎痕：頂點屬性 bl＝彎的程度（v18Opt 依路線曲率填），成對的黑色弧線
+   ・夜晚：路燈、對手尾燈在路面拉長的淡淡倒影 */
+function v18Road(mat,ns,RL){return v10setup(mat,'v18road',function(s){s.uniforms.uNS={value:ns};s.uniforms.uRL={value:RL};
+  s.vertexShader='attribute float bl;varying float vBl;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvBl=bl;');
+  s.fragmentShader='uniform vec2 uNS;uniform float uRL;varying float vBl;float rGl=0.0;\n'+
+   'float rH(vec2 p){p=fract(p*vec2(123.34,345.45));p+=dot(p,p+34.345);return fract(p.x*p.y);}\n'+
+   'float rN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(rH(i),rH(i+vec2(1,0)),f.x),mix(rH(i+vec2(0,1)),rH(i+vec2(1,1)),f.x),f.y);}\n'+
+   'float rMk(float x,float w,float fw){return clamp((w-abs(x))/fw+.5,0.0,1.0);}\n'+
+   s.fragmentShader.replace('#include <map_fragment>',chunk('map_fragment',[])+'\n'+
+    'float rx=vUv.x*10.62-5.0,rs=vUv.y*uRL;float rf=max(fwidth(rx),.012);\n'+
+    'float rn=rN(vec2(rx*.22,rs*.06))*.6+rN(vec2(rx*.9+9.0,rs*.21))*.4;float rP=1.0;\n'+
+    'vec2 rc=vec2(step(0.0,rx),floor(rs/24.0));float rr=rH(rc+3.7);if(rr>.62){float r2=rH(rc+9.1),r3=rH(rc+5.3);vec2 pc=vec2((rc.x-.5)*4.9,(rc.y+.25+.5*r2)*24.0),hs=vec2(1.1+r3*1.2,2.0+r2*7.0);vec2 pe=abs(vec2(rx,rs)-pc)-hs;float pd=max(pe.x,pe.y);\n'+
+    'float pi=smoothstep(.04+rf,-.04-rf,pd);float tone=r3>.5?.70:1.14;rP*=mix(1.0,tone,pi);rP*=1.0-.45*smoothstep(.05+rf,.0,abs(pd));}\n'+
+    'float wt=exp(-pow((abs(abs(rx)-2.5)-.78)*2.6,2.0));\n'+   // 兩個車道各兩道輪跡
+    'float sk=0.0;if(vBl>.02){for(int k=0;k<3;k++){float fk=float(k);float sg=step(.42,rN(vec2(rs*.021+fk*17.0,fk*3.1)));float x0=-2.6+fk*2.3+1.5*sin(rs*.031+fk*2.1)+.5*sin(rs*.083+fk);float w=.085+.05*rN(vec2(rs*.5,fk));\n'+
+    'float a=max(rMk(rx-x0,w,rf),rMk(rx-x0-1.46,w*.85,rf));sk=max(sk,a*sg*(.55+.45*rN(vec2(rs*2.2,fk*7.0))));}sk*=vBl;}\n'+
+    'diffuseColor.rgb*=rP*(.78+.44*rn)*(1.0+.10*wt)*(1.0-.62*sk);rGl=wt*.5+sk*.5+(rP<.8?.25:0.0);\n')
+   .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor*=1.0-.22*rGl;')
+   .replace('#include <normal_fragment_maps>',chunk('normal_fragment_maps',['texture2D( normalMap, vUv )','texture2D( normalMap, vUv*uNS )']))
+   .replace('#include <fog_fragment>','\n#if defined( USE_FOG ) && !defined( NO_NL )\nif(uNL>.5){vec3 V=normalize(vFogW),Nr=normalize((vec4(normal,0.0)*viewMatrix).xyz);Nr=normalize(mix(vec3(0.0,1.0,0.0),Nr,.35));vec3 R=reflect(V,Nr);float gz=pow(1.0-max(-V.y,0.0),4.0);vec3 rf3=vec3(0.0),P=vFogW+uCw;\n'+
+    'for(int j=0;j<4;j++){if(uLm[j].w<.01)continue;vec3 L=normalize(uLm[j].xyz-P);float cr=R.x*L.z-R.z*L.x,de=R.y-L.y;rf3+=vec3(1.0,.62,.28)*exp(-cr*cr*160.0-de*de*9.0)*step(0.0,dot(R.xz,L.xz))*min(uLm[j].w,1.0);}\n'+
+    'for(int i=0;i<2;i++){if(uHp[i].w<.01)continue;vec3 q=uHp[i].xyz-uHd[i]*4.3-P;float fd=dot(R.xz,q.xz);if(fd<0.0)continue;for(int e=0;e<2;e++){vec3 L=normalize(q+vec3(-uHd[i].z,0.12,uHd[i].x)*(float(e)*1.3-.65));float cr=R.x*L.z-R.z*L.x,de=R.y-L.y;rf3+=vec3(1.0,.07,.03)*exp(-cr*cr*700.0-de*de*14.0)*(.5+(i==0?uTlp.x:uTlp.y)*1.6)*smoothstep(60.0,4.0,length(q));}}\n'+
+    'gl_FragColor.rgb+=rf3*gz*(.16+.20*rGl)*(uNL>1.5?1.6:1.0);}\n#endif\n#include <fog_fragment>');});}
+
 /* v10c：v10 共用材質／貼圖／植物幾何（陽金、仰德共用；只建一次） */
 var V10M=null;
 function v10mats(){if(V10M)return V10M;var q,i,k;
@@ -121,7 +148,7 @@ function v10mats(){if(V10M)return V10M;var q,i,k;
   // 地形：三平面投影（依世界座標 X/Y/Z 三個方向取樣再依法線混合）→ 陡峭山壁不會拉長成條紋
   v10setup(terMat,'v10ter3',function(s){s.uniforms.rockC={value:rockC};s.uniforms.rockN={value:rockN};s.uniforms.rockR={value:rockR};
     s.vertexShader='attribute float bl;varying float vBl;varying vec3 vWP;varying vec3 vWN;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvBl=bl;vWP=(modelMatrix*vec4(transformed,1.0)).xyz;vWN=normalize(mat3(modelMatrix)*objectNormal);');
-    var TP='uniform sampler2D rockC;uniform sampler2D rockN;uniform sampler2D rockR;varying float vBl;varying vec3 vWP;varying vec3 vWN;\n'+
+    var TP='uniform sampler2D rockC;uniform sampler2D rockN;uniform sampler2D rockR;varying float vBl;varying vec3 vWP;varying vec3 vWN;\nfloat vH3(vec3 p){p=fract(p*.3183099+.1);p*=17.0;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}float vWPn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.0-2.0*f);return mix(mix(mix(vH3(i),vH3(i+vec3(1,0,0)),f.x),mix(vH3(i+vec3(0,1,0)),vH3(i+vec3(1,1,0)),f.x),f.y),mix(mix(vH3(i+vec3(0,0,1)),vH3(i+vec3(1,0,1)),f.x),mix(vH3(i+vec3(0,1,1)),vH3(i+vec3(1,1,1)),f.x),f.y),f.z);}\n'+
       // 遠景高度場（TILE_FLAT）：俯視投影 1 次取樣；路旁山壁：俯視＋側面，只在需要時才多取樣（省效能）
       // v10c：俯視投影改成兩次取樣（第二次旋轉約 63°、放大 1.37 倍）再混合 → 草葉不再朝同一方向
       'const mat2 RG=mat2(.454,.891,-.891,.454);vec4 topT(sampler2D t,vec2 p){float k=.5+.22*sin(p.x*.61+p.y*.37);return mix(texture2D(t,p),texture2D(t,RG*p*1.37+.31),k);}\n'+
@@ -134,7 +161,7 @@ function v10mats(){if(V10M)return V10M;var q,i,k;
       'if(w.y>.01){vec3 b=topN(t,vWP.xz*sc);b=vec3(b.xy+n.xz,n.y);r+=b.xzy*w.y;}'+
       'if(w.z>.01){vec3 c=texture2D(t,vWP.xy*sc).xyz*2.0-1.0;c=vec3(c.xy+n.xy,n.z);r+=c.xyz*w.z;}return normalize(r+n*.001);}\n#endif\n';
     s.fragmentShader=TP+s.fragmentShader
-      .replace('#include <map_fragment>','vec4 texelColor=tri(map,.29);if(vBl>.004)texelColor=mix(texelColor,tri(rockC,.4),vBl);texelColor=mapTexelToLinear(texelColor);diffuseColor*=texelColor;')
+      .replace('#include <map_fragment>','vec4 texelColor=tri(map,.29);if(vBl>.004)texelColor=mix(texelColor,tri(rockC,.4),vBl);texelColor=mapTexelToLinear(texelColor);diffuseColor*=texelColor;\n#ifndef TILE_FLAT\n{float dn=length(vFogW);if(dn<46.0){vec3 dt=tri(map,1.23).rgb;float dl=dot(dt,vec3(.35,.5,.15))*3.4;float mc=.72+.56*vWPn(vWP*.35);diffuseColor.rgb*=mix(1.0,clamp(dl,.35,1.9)*mc,.62*smoothstep(46.0,14.0,dn));}}\n#else\n{float dn=length(vFogW);if(dn<700.0){float na=vWPn(vWP*vec3(.045,.02,.045)),nb=vWPn(vWP*vec3(.31,.1,.31));diffuseColor.rgb*=mix(1.0,(.62+.5*na+.34*nb),smoothstep(700.0,250.0,dn));diffuseColor.r*=1.0+.35*(na-.5)*smoothstep(700.0,250.0,dn);}}\n#endif\n')
       .replace('#include <roughnessmap_fragment>','float roughnessFactor=roughness;\n#ifdef USE_ROUGHNESSMAP\nvec4 texelRoughness=topT(roughnessMap,vWP.xz*.29);if(vBl>.004)texelRoughness=mix(texelRoughness,texture2D(rockR,vWP.xz*.4),vBl);roughnessFactor*=texelRoughness.g;\n#endif\n')
       .replace('#include <normal_fragment_maps>','\n#ifdef USE_NORMALMAP\n{vec3 wn=triN(normalMap,.29);if(vBl>.004)wn=normalize(mix(wn,triN(rockN,.4),vBl));wn=normalize(mix(normalize(vWN),wn,.85));normal=normalize((viewMatrix*vec4(wn,0.0)).xyz);}\n#endif\n');});
   var terMatT=new THREE.MeshStandardMaterial({map:grassC,roughness:.95,metalness:0,vertexColors:true,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:2});terMatT.defines={TILE_FLAT:1};terMatT.onBeforeCompile=terMat.onBeforeCompile;terMatT.customProgramCacheKey=terMat.customProgramCacheKey;
@@ -161,7 +188,7 @@ function v10mats(){if(V10M)return V10M;var q,i,k;
     for(jj=0;jj<26;jj++){m.fillStyle='rgba(0,0,0,.55)';m.fillRect(0,R0(jj*6.1)*RH,RW,2+R0(jj)*10);}
     m.globalCompositeOperation='source-over';g.globalAlpha=.93;g.drawImage(mk,0,0);g.globalAlpha=1;gr.globalAlpha=.6;gr.drawImage(mk,0,0,256,1024);gr.globalAlpha=1;
     roadTexP.needsUpdate=true;roadRP.needsUpdate=true;});
-  var roadMatP=normScale(new THREE.MeshStandardMaterial({map:roadTexP,roughnessMap:roadRP,roughness:1,metalness:0,normalMap:asphN,normalScale:new THREE.Vector2(.9,.9)}),new THREE.Vector2(8,RLEN/1.25),'v10road');
+  var roadMatP=v18Road(new THREE.MeshStandardMaterial({map:roadTexP,roughnessMap:roadRP,roughness:1,metalness:0,normalMap:asphN,normalScale:new THREE.Vector2(.9,.9)}),new THREE.Vector2(8,RLEN/1.25),RLEN);
   var concMat=normScale(new THREE.MeshStandardMaterial({map:concC,normalMap:concN,roughnessMap:concR,roughness:1,metalness:0,side:THREE.DoubleSide}),new THREE.Vector2(1,1),'v10conc');
   var concMatV=normScale(new THREE.MeshStandardMaterial({map:concC,normalMap:concN,roughnessMap:concR,roughness:1,metalness:0,color:C(0xd8d6d0)}),new THREE.Vector2(1,1),'v10conc');
   var railMat=new THREE.MeshStandardMaterial({color:C(0xc3c8cc),metalness:.75,roughness:.38,side:THREE.DoubleSide});

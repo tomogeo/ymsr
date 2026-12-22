@@ -5,7 +5,7 @@
       同一區塊的樹合成 1 次繪圖（以前 3～5 次、幾千面）；近處維持立體樹
    3. 小東西（護欄柱、反光片、導標）170 m 外不畫
    4. 後照鏡：v18Mir(true/false) 暫時藏起遠處和小東西，只留路、車、地形、近樹 */
-var V18={sml:[],tick:0,px:.011,near:36,small:170,on:true,rt:null,mats:null,types:[],bks:[],mir:[],hid:[],stat:null,cell:128};
+var V18={fb:null,sml:[],tick:0,px:.011,near:36,small:170,on:true,rt:null,mats:null,types:[],bks:[],mir:[],hid:[],stat:null,cell:128};
 function v18Key(m){return m&&m.hasOwnProperty('customProgramCacheKey')?String(m.customProgramCacheKey()).split('|')[0]:'';}
 function v18Split(m,cell){var g=m.geometry,ix=g.index.array,p=g.attributes.position.array,B={},n=0;
   for(var k=0;k<ix.length;k+=3){var a=ix[k]*3,b=ix[k+1]*3,c=ix[k+2]*3,key=Math.floor((p[a]+p[b]+p[c])/3/cell)+','+Math.floor((p[a+2]+p[b+2]+p[c+2])/3/cell);(B[key]||(B[key]=[])).push(ix[k],ix[k+1],ix[k+2]);}
@@ -27,13 +27,26 @@ function v18Atlas(){var T=V18.types,n=T.length;if(!n)return;var C=save.quality==
       V18.rt.viewport.set(a*C,r*C,C,C);V18.rt.scissor.set(a*C,r*C,C,C);V18.rt.scissorTest=true;R.setRenderTarget(V18.rt);R.render(V18.bs,c);}
     V18.bs.remove(t.m);});
   V18.rt.scissorTest=false;V18.rt.viewport.set(0,0,W,Hh);R.setRenderTarget(ort);R.setClearColor(cc,ca);R.autoClear=ac;R.shadowMap.autoUpdate=au;
-  V18.bbm.map=V18.rt.texture;V18.tex.value=V18.rt.texture;}
+  v18Far();V18.bbm.map=V18.rt.texture;V18.tex.value=V18.rt.texture;}
+// 遠處山坡的片狀樹（v10bb）：以前是畫布畫的圓球，改成用真的樹模型拍照（左格＝四棵闊葉樹叢、右格＝柳杉），一律用白天的光拍，夜晚由 MBB.color 調暗
+function v18Far(){if(V18.fb||!V10M||!V18.bs)return;var C=save.quality==='low'?96:192,rt=V18.fb=new THREE.WebGLRenderTarget(C*2,C,{format:THREE.RGBAFormat,minFilter:isGL2?THREE.LinearMipmapLinearFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,generateMipmaps:isGL2,encoding:THREE.sRGBEncoding});
+  var S=new THREE.Scene(),hl=new THREE.HemisphereLight(C_('#dbeaff'),C_('#55583c'),.95),dl=new THREE.DirectionalLight(C_('#fff1dc'),1.7);dl.position.set(-.5,.8,.55);S.add(hl,dl,dl.target);
+  function mk(s){var m=s.clone();m.onBeforeCompile=s.onBeforeCompile;var kk=v18Key(s)+'|v18bake';m.customProgramCacheKey=function(){return kk;};m.toneMapped=false;m.fog=false;m.envMapIntensity=0;m.userData={csmV:-9};return m;}
+  var gA=new THREE.Group(),gB=new THREE.Group(),mb=mk(V10M.MB),mc=mk(V10M.MCd);
+  [[-2.1,0,-.6,.95,.3],[1.9,0,-.9,1.02,2.1],[-.3,.1,.8,1.16,4.0],[2.6,-.2,.9,.8,5.2],[-2.9,-.2,.9,.78,1.1]].forEach(function(t){var o=new THREE.Mesh(V10M.GB,mb);o.position.set(t[0],t[1]-.9,t[2]);o.scale.setScalar(t[3]);o.rotation.y=t[4];o.frustumCulled=false;gA.add(o);});
+  var o2=new THREE.Mesh(V10M.GC,mc);o2.frustumCulled=false;gB.add(o2);
+  var R=renderer,cc=new THREE.Color(),ca=R.getClearAlpha(),au=R.shadowMap.autoUpdate,ac=R.autoClear,ort=R.getRenderTarget(),c=V18.bc;R.getClearColor(cc);R.shadowMap.autoUpdate=false;R.autoClear=false;
+  R.setClearColor(0x2c4a26,0);R.setRenderTarget(rt);R.clear();
+  [[gA,-4.7,4.7,-.1,5.6],[gB,-1.5,1.5,0,7.3]].forEach(function(q,k){S.add(q[0]);c.left=q[1];c.right=q[2];c.bottom=q[3];c.top=q[4];c.near=.1;c.far=60;c.position.set(0,0,30);c.up.set(0,1,0);c.lookAt(0,0,0);c.updateProjectionMatrix();rt.viewport.set(k*C,0,C,C);rt.scissor.set(k*C,0,C,C);rt.scissorTest=true;R.setRenderTarget(rt);R.render(S,c);S.remove(q[0]);});
+  rt.scissorTest=false;rt.viewport.set(0,0,C*2,C);R.setRenderTarget(ort);R.setClearColor(cc,ca);R.autoClear=ac;R.shadowMap.autoUpdate=au;mb.dispose();mc.dispose();
+  V10M.MBB.map=rt.texture;V10M.MBB.alphaTest=.42;V10M.MBB.needsUpdate=true;}
+function C_(h){return new THREE.Color(h).convertSRGBToLinear();}
 V18.rows={value:1};V18.tex={value:null};
 function v18BBMat(){if(V18.bbm)return V18.bbm;var m=new THREE.MeshBasicMaterial({map:new THREE.Texture(),alphaTest:.4,side:THREE.DoubleSide});m.map.encoding=THREE.sRGBEncoding;
-  v10setup(m,'v18bb',function(s){s.uniforms.uRows=V18.rows;
-    s.vertexShader='attribute vec4 aT;uniform float uRows;\n'+s.vertexShader.replace('#include <uv_vertex>','').replace('#include <project_vertex>',
+  v10setup(m,'v18bb',function(s){s.uniforms.uRows=V18.rows;s.uniforms.uCw=NLU.cw;
+    s.vertexShader='attribute vec4 aT;uniform float uRows;uniform vec3 uCw;\n'+s.vertexShader.replace('#include <uv_vertex>','').replace('#include <project_vertex>',
       'vec4 cW=modelMatrix*instanceMatrix*vec4(0.0,0.0,0.0,1.0);float sx=length(instanceMatrix[0].xyz),sy=length(instanceMatrix[1].xyz);'+
-      'vec2 dv=cameraPosition.xz-cW.xz;float az=floor(mod(atan(dv.y,dv.x)/6.28318*8.0+8.5,8.0));vUv=vec2((az+clamp(position.x+.5,.01,.99))/8.0,(aT.x+clamp(position.y,.01,.99))/uRows);'+
+      'vec2 dv=uCw.xz-cW.xz;float az=floor(mod(atan(dv.y,dv.x)/6.28318*8.0+8.5,8.0));vUv=vec2((az+clamp(position.x+.5,.01,.99))/8.0,(aT.x+clamp(position.y,.01,.99))/uRows);'+
       'vec3 rt=normalize(vec3(dv.y,0.0,-dv.x));vec3 wp=cW.xyz+rt*position.x*aT.y*sx+vec3(0.0,(aT.z+position.y*aT.w)*sy,0.0);vec4 mvPosition=viewMatrix*vec4(wp,1.0);gl_Position=projectionMatrix*mvPosition;');
     s.fragmentShader=s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb*=2.0;');});
   V18.bbm=m;return m;}
@@ -56,6 +69,9 @@ function v18Opt(G){V18.types.forEach(function(t){t.m.material.dispose();});V18.t
     g.setAttribute('aT',new THREE.InstancedBufferAttribute(aT,4));im.castShadow=im.receiveShadow=false;im.visible=false;im.name='v18bb';P.add(im);
     var small=P.children.filter(function(o){return o!==im&&L.indexOf(o)<0&&o.isInstancedMesh&&(function(){var p=o.geometry.attributes.position.array,r=0;for(var k=0;k<p.length;k+=3)r=Math.max(r,Math.abs(p[k]),Math.abs(p[k+1]),Math.abs(p[k+2]));return r<1.4;})();});
     V18.bks.push({P:P,L:L,bb:im,s:bs,sm:small,far:-1});st.bk++;st.trees+=n;st.sm+=small.length;});
+  // 路面胎痕：依曲率（前後 14 m 平均）填頂點 bl；接近直線＝0
+  var KA=new Float32Array(N),ki,kj;for(ki=0;ki<N;ki++){var ks=0,kc=0;for(kj=Math.max(0,ki-7);kj<=Math.min(N-1,ki+7);kj++){ks+=T[kj];kc++;}KA[ki]=clamp((Math.abs(ks/kc)-.012)/.022,0,1);}
+  G.traverse(function(o){if(!o.isMesh||v18Key(o.material)!=='v18road'||!o.geometry.attributes.bl)return;var uv=o.geometry.attributes.uv.array,b=o.geometry.attributes.bl;for(var k=0;k<b.count;k++)b.array[k]=KA[clamp(Math.round(uv[k*2+1]*V10M.RLEN/DS),0,N-1)];b.needsUpdate=true;});
   // 後照鏡：列出「可以藏」的東西（靜態、有包圍球）
   G.traverse(function(o){if(!(o.isMesh||o.isLine||o.isPoints)||o.name==='v18bb')return;var g=o.geometry;if(!g.boundingSphere)g.computeBoundingSphere();var s=g.boundingSphere,sc=o.isInstancedMesh?1:o.matrixWorld.getMaxScaleOnAxis();if(!s||!(s.radius>0))return;
     V18.mir.push({o:o,c:s.center.clone().applyMatrix4(o.matrixWorld),r:s.radius*sc,i:!!o.isInstancedMesh,t:!!o.userData.v18t,big:s.radius*sc>400&&!o.isInstancedMesh});});

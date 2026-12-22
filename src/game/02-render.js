@@ -11,11 +11,23 @@ renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 // v10：高度霧／山嵐 — 低於相機的谷地多一層霧（山嵐），高過相機的山少一點霧
 // v13.2：夜晚高出地平線的遠山，霧色跟著天空（越高越暗、朝城市方向帶橘色光暈）；以前霧一律深藍 → 遠山像一片藍色剪紙、邊緣一格一格。低於地平線的海面不變
 var FOGU={mist:{value:.5},gc:{value:new THREE.Color(0,0,0)},gd:{value:new THREE.Vector3(0,0,1)},hi:{value:new THREE.Color(0,0,0)},ha:{value:0}};
-THREE.Material.prototype.onBeforeCompile=function(s){s.uniforms.uMist=FOGU.mist;s.uniforms.uGlowC=FOGU.gc;s.uniforms.uGlowD=FOGU.gd;s.uniforms.uFogHi=FOGU.hi;s.uniforms.uHiAmt=FOGU.ha;};
+// v18 夜晚燈光（取代 SpotLight；白天整段跳過）：uHp＝車頭燈位置（相對相機，w＝亮度）、uHd＝車頭方向；uLm＝最近 4 盞路燈（相對相機，w＝亮度）
+// 每個吃霧的材質都會被照到（路、山坡、護欄、樹、路牌、對手的車尾），比 SpotLight 便宜，光型也可以自己畫（左右兩道、上緣有切線）
+var NLU={on:{value:0},hp:{value:[new THREE.Vector4(),new THREE.Vector4()]},hd:{value:[new THREE.Vector3(1,0,0),new THREE.Vector3(1,0,0)]},lm:{value:[new THREE.Vector4(),new THREE.Vector4(),new THREE.Vector4(),new THREE.Vector4()]},tl:{value:new THREE.Vector4()},cw:{value:new THREE.Vector3()}};
+function nlBind(s){s.uniforms.uNL=NLU.on;s.uniforms.uHp=NLU.hp;s.uniforms.uHd=NLU.hd;s.uniforms.uLm=NLU.lm;s.uniforms.uTlp=NLU.tl;s.uniforms.uCw=NLU.cw;}
+var NLOK=!!renderer.capabilities.isWebGL2;   // 需要 dFdx（WebGL1 就整段拿掉）
+THREE.Material.prototype.onBeforeCompile=function(s){s.uniforms.uMist=FOGU.mist;s.uniforms.uGlowC=FOGU.gc;s.uniforms.uGlowD=FOGU.gd;s.uniforms.uFogHi=FOGU.hi;s.uniforms.uHiAmt=FOGU.ha;nlBind(s);};
 THREE.ShaderChunk.fog_pars_vertex='#ifdef USE_FOG\n\tvarying float fogDepth;\n\tvarying float vFogDY;\n\tvarying vec3 vFogW;\n#endif\n';
 THREE.ShaderChunk.fog_vertex='#ifdef USE_FOG\n\tfogDepth = - mvPosition.z;\n\tvFogDY = dot( viewMatrix[1].xyz, mvPosition.xyz );\n\tvFogW = vec3( dot( viewMatrix[0].xyz, mvPosition.xyz ), vFogDY, dot( viewMatrix[2].xyz, mvPosition.xyz ) );\n#endif\n';
-THREE.ShaderChunk.fog_pars_fragment='#ifdef USE_FOG\n\tuniform vec3 fogColor;\n\tuniform float uMist;\n\tuniform vec3 uGlowC;\n\tuniform vec3 uGlowD;\n\tuniform vec3 uFogHi;\n\tuniform float uHiAmt;\n\tvarying float fogDepth;\n\tvarying float vFogDY;\n\tvarying vec3 vFogW;\n\t#ifdef FOG_EXP2\n\t\tuniform float fogDensity;\n\t#else\n\t\tuniform float fogNear;\n\t\tuniform float fogFar;\n\t#endif\n#endif\n';
-THREE.ShaderChunk.fog_fragment='#ifdef USE_FOG\n\t#ifdef FOG_EXP2\n\t\tfloat fogFactor = 1.0 - exp( - fogDensity * fogDensity * fogDepth * fogDepth );\n\t#else\n'+
+THREE.ShaderChunk.fog_pars_fragment='#ifdef USE_FOG\n\tuniform vec3 fogColor;\n\tuniform float uMist;\n\tuniform vec3 uGlowC;\n\tuniform vec3 uGlowD;\n\tuniform vec3 uFogHi;\n\tuniform float uHiAmt;\n\tvarying float fogDepth;\n\tvarying float vFogDY;\n\tvarying vec3 vFogW;\n\tuniform float uNL;\n\tuniform vec4 uHp[2];\n\tuniform vec3 uHd[2];\n\tuniform vec4 uLm[4];\n\tuniform vec4 uTlp;\n\tuniform vec3 uCw;\n'+
+  'vec3 nlight(vec3 N){vec3 E=vec3(0.0),P=vFogW+uCw;for(int i=0;i<2;i++){if(uHp[i].w<.01)continue;vec3 d=P-uHp[i].xyz;float f=dot(d,uHd[i]);float l=(d.x*-uHd[i].z+d.z*uHd[i].x);if(f<.05){float g=-f-4.2;if(g>0.0&&g<9.0)E+=vec3(1.0,.045,.02)*((i==0?uTlp.x:uTlp.y)*exp(-(g*g*.13+l*l*.32))*smoothstep(0.0,.5,g));continue;}float h=d.y-uHd[i].y*f;float r=1.0/(f+1.1),a=l*r,e=h*r;'+
+  'float a1=(a-.085)*5.2,a2=(a+.085)*5.2,b=exp(-a1*a1)+exp(-a2*a2)+.30*exp(-a*a*3.2);float v=smoothstep(.045,-.03,e)*(.35+.65*exp(-pow(max(-e-.035,0.0)*8.0,2.0)))+.07*smoothstep(.5,.0,abs(e));'+
+  'float nd=max(dot(N,normalize(-d)),0.0);E+=vec3(1.0,.93,.80)*(uHp[i].w*b*v*(.50+.18*nd)*smoothstep(.0,1.6,f)/(1.0+f*f*.0011+f*.006));}'+
+  'for(int j=0;j<4;j++){if(uLm[j].w<.01)continue;vec3 d=uLm[j].xyz-P;float q=dot(d,d);float nd=max(dot(N,d)/sqrt(q),0.0);E+=vec3(1.0,.66,.33)*(uLm[j].w*(nd*.85+.06)*smoothstep(900.0,60.0,q)*34.0/(q+22.0));}return E;}\n'+
+  '\t#ifdef FOG_EXP2\n\t\tuniform float fogDensity;\n\t#else\n\t\tuniform float fogNear;\n\t\tuniform float fogFar;\n\t#endif\n#endif\n';
+THREE.ShaderChunk.fog_fragment='#ifdef USE_FOG\n'+
+  ''+(NLOK?'':'#define NO_NL 1\n')+'#ifndef NO_NL\nif(uNL>.5){\n#if defined( STANDARD )\nvec3 nN=normalize((vec4(normal,0.0)*viewMatrix).xyz);\n#else\nvec3 nN=normalize(cross(dFdx(vFogW),dFdy(vFogW)));if(dot(nN,vFogW)>0.0)nN=-nN;\n#endif\nvec3 nE=nlight(nN)*diffuseColor.rgb;vec3 nC=gl_FragColor.rgb;if(uNL>1.5)nC=pow(max(nC,0.0),vec3(2.2));nC=1.0-(1.0-min(nC,1.0))*exp(-nE)+max(nC-1.0,0.0);if(uNL>1.5)nC=pow(nC,vec3(.4545));gl_FragColor.rgb=nC;\n}\n#endif\n'+
+  '\t#ifdef FOG_EXP2\n\t\tfloat fogFactor = 1.0 - exp( - fogDensity * fogDensity * fogDepth * fogDepth );\n\t#else\n'+
   '\t\tfloat fogFactor = smoothstep( fogNear, fogFar, fogDepth );\n\t\tfogFactor *= 1.0 - 0.4 * clamp( vFogDY / 350.0, 0.0, 1.0 );\n'+
   '\t\tfloat mist = uMist * clamp( - vFogDY / 60.0, 0.0, 1.0 ) * smoothstep( 20.0, 20.0 + ( fogFar - fogNear ) * 0.3, fogDepth );\n'+
   '\t\tfogFactor = 1.0 - ( 1.0 - fogFactor ) * ( 1.0 - mist );\n\t#endif\n\tvec3 fogW = normalize( vFogW + vec3( 0.0, 1e-4, 0.0 ) );\n\tvec2 fogH = normalize( fogW.xz + vec2( 1e-5 ) );\n\tvec3 fogC = mix( fogColor, uFogHi, uHiAmt * smoothstep( 0.0, 0.22, fogW.y ) ) + uGlowC * pow( max( dot( fogH, uGlowD.xz ), 0.0 ), 3.0 ) * exp( - abs( fogW.y ) * 8.0 ) * smoothstep( -0.04, 0.0, fogW.y );\n\tgl_FragColor.rgb = mix( gl_FragColor.rgb, fogC, fogFactor );\n#endif\n';
@@ -118,7 +130,7 @@ function csmFrame(){csmScan();if(!csm)return;
 function applyQuality(){var q=QS[save.quality]||QS.high;AR.cut=0;AR.cutStop=false;csmApply(q);PR=Math.min(window.devicePixelRatio||1,q.pr)*AR.scale;
   sun.castShadow=q.shadow>0;
   if(q.shadow&&sun.shadow.mapSize.x!==q.shadow){sun.shadow.mapSize.set(q.shadow,q.shadow);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null;}}
-  spot.castShadow=q.spot&&night;
+  spot.intensity=night&&(q.spot||!NLOK)?(NLOK?1.6:4.5):0;spot.visible=spot.intensity>0;spot.castShadow=q.spot&&night;
   disposeFx();
   if(q.bloom&&fxOK){try{buildFx(q);}catch(e){console.warn('bloom 後製無法啟用，改用一般繪圖',e);disposeFx();}}
   resize();applySky();for(var sk in SCN)if(SCN[sk].quality)SCN[sk].quality(save.quality);fxState();}
@@ -130,6 +142,23 @@ function drawFrame(dt){if(useFx&&composer){try{composer.render(dt);return;}catch
 
 function cvs(w,h,fn){var c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'),w,h);var t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=MAXANI;return t;}
 function noiseGrain(g,w,h,amp,spark){var im=g.getImageData(0,0,w,h),d=im.data;for(var i=0;i<d.length;i+=4){var n=(Math.random()-.5)*amp;if(spark&&Math.random()<.02)n+=spark*(Math.random()-.3);d[i]+=n;d[i+1]+=n;d[i+2]+=n;}g.putImageData(im,0,0);}
+
+// v18 夜晚燈光每幀更新：車頭燈位置跟著車（比賽用 pCar／rCar，選單用示範車）、挑最近 4 盞路燈
+var NL_E=.0;
+function nlFrame(){NLU.cw.value.copy(cam.position);var on=night&&NLOK;NLU.on.value=on?(useFx&&composer?1:2):0;   // 2＝沒有後製（低畫質），這時輸出已經是 sRGB
+  nlHG(cam.position);if(!on)return;
+  var m=(state==='menu'||state==='title')&&A,cs=[m?A.car:pCar,m?A.rcar:rCar];
+  for(var i=0;i<2;i++){var g=cs[i],h=NLU.hp.value[i];if(!g||!g.visible){h.w=0;continue;}var y=-g.rotation.y,c=Math.cos(y),s=Math.sin(y),sl=Math.sin(g.rotation.z),L=g.userData.len/2;
+    NLU.hd.value[i].set(c,sl,s);h.set(g.position.x+c*L,g.position.y+.68+sl*L,g.position.z+s*L,(i?8:13)*(i&&typeof MIR!=='undefined'&&MIR.fl&&MIR.fl.on?2.4:1));
+    var tl=.10+.55*(g.userData.bl||0);if(i)NLU.tl.value.y=tl;else NLU.tl.value.x=tl;}
+  var P=curScn&&curScn.lamps,lm=NLU.lm.value,k;for(k=0;k<4;k++)lm[k].w=0;if(!P)return;
+  // 以相機前方 25 m 為中心挑最近的 4 盞（路燈間隔約 70 m，換燈時那一盞已經很遠、看不出跳動）
+  var e=cam.matrixWorld.elements,cx2=cam.position.x-e[8]*25,cz2=cam.position.z-e[10]*25,B=nlB;B.length=0;
+  for(k=0;k<P.length;k+=3){var dx=P[k]-cx2,dz=P[k+2]-cz2,d=dx*dx+dz*dz;if(d<36000){var j=B.length;while(j>0&&B[j-1].d>d)j--;if(j<4){B.splice(j,0,{d:d,k:k});if(B.length>4)B.length=4;}}}
+  for(k=0;k<B.length;k++){var q=B[k].k;lm[k].set(P[q],P[q+1],P[q+2],2.3*clamp((190-Math.sqrt(B[k].d))/60,0,1));}}
+var nlB=[];
+// 車頭燈光暈只在相機看得到車頭時才畫（以前從車尾看，車身兩側會露出白球）
+function nlHG(p){var m=(state==='menu'||state==='title')&&A,cs=[m?A.car:pCar,m?A.rcar:rCar];for(var i=0;i<2;i++){var g=cs[i];if(!g||!g.visible)continue;var y=-g.rotation.y,f=night&&((p.x-g.position.x)*Math.cos(y)+(p.z-g.position.z)*Math.sin(y))>g.userData.len*.35,h=g.userData.hg;for(var k=0;k<h.length;k++)h[k].visible=f;}}
 
 /* ---------- 天空（漸層天空球＋夜晚遠方城市暖光） ---------- */
 var skyU={top:{value:new THREE.Color()},mid:{value:new THREE.Color()},hor:{value:new THREE.Color()},low:{value:new THREE.Color()},glowCol:{value:new THREE.Color()},glowDir:{value:new THREE.Vector3(0,0,1)},glowAmt:{value:0}};
@@ -185,11 +214,13 @@ var groundTex=cvs(256,256,function(g,w,h){g.fillStyle='#e6e6e6';g.fillRect(0,0,w
 groundTex.wrapS=groundTex.wrapT=THREE.RepeatWrapping;
 // 路肩＋護欄
 var dummy=new THREE.Object3D(),tmpC=new THREE.Color(),tp={};
-var glowTex=cvs(64,64,function(g){var gr=g.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.3,'rgba(255,255,255,.5)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,64,64);});
+var glowTex=cvs(64,64,function(g){var gr=g.createRadialGradient(32,32,0,32,32,32);[[0,1],[.06,.92],[.13,.55],[.22,.29],[.34,.145],[.5,.06],[.7,.02],[1,0]].forEach(function(c){gr.addColorStop(c[0],'rgba(255,255,255,'+c[1]+')');});g.fillStyle=gr;g.fillRect(0,0,64,64);});
+// 舊的柔邊圓（蒸氣、煙等「一團」的東西用）
+var puffTex=cvs(64,64,function(g){var gr=g.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.3,'rgba(255,255,255,.5)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,64,64);});
 function points(arr,size,color,fog,par){var g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(arr),3));var p=new THREE.Points(g,new THREE.PointsMaterial({map:glowTex,size:size,color:color,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,fog:fog,sizeAttenuation:true}));(par||scene).add(p);return p;}
 var winTex=cvs(64,64,function(g){g.fillStyle='#000';g.fillRect(0,0,64,64);for(var y=4;y<64;y+=12)for(var x=4;x<64;x+=10){if(Math.random()<.6){g.fillStyle=Math.random()<.5?'#ffd98a':'#cfe6ff';g.fillRect(x,y,5,6);}}});
 var chevTex=[1,-1].map(function(dir){return cvs(64,64,function(g){g.fillStyle='#f2c200';g.fillRect(0,0,64,64);g.strokeStyle='#111';g.lineWidth=11;g.beginPath();if(dir>0){g.moveTo(16,8);g.lineTo(44,32);g.lineTo(16,56);}else{g.moveTo(48,8);g.lineTo(20,32);g.lineTo(48,56);}g.stroke();});});
-var steamMat=new THREE.SpriteMaterial({map:glowTex,color:0xffffff,transparent:true,opacity:.5,depthWrite:false});
+var steamMat=new THREE.SpriteMaterial({map:puffTex,color:0xffffff,transparent:true,opacity:.5,depthWrite:false});
 // 招牌（v9：放進指定的賽道群組）
 function sign(text,s,bg,side,big,G,up){up=up||0;var tex=cvs(256,96,function(g){g.fillStyle=bg;g.fillRect(0,0,256,96);g.strokeStyle='#fff';g.lineWidth=5;g.strokeRect(5,5,246,86);g.fillStyle='#fff';g.font='bold 52px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(text,128,50);});
   var i=Math.round(s/DS),w=big?11:5.6,h=big?3:2.1,m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:tex,side:THREE.DoubleSide}));

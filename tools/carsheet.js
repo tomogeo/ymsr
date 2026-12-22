@@ -15,4 +15,4 @@ const { open, args, sleep } = require('./lib'); const fs = require('fs');
         const an = yaw + .45, d = 5.4, rx = -(hx * Math.cos(an) - hz * Math.sin(an)), rz = -(hz * Math.cos(an) + hx * Math.sin(an)); cam.position.set(cx + rx * d, gy + 1.75, cz + rz * d); window.__lk.call(cam, cx, gy + .62, cz); cam.fov = 42; };
       }, { rear: 0, side: 1.0, front: 2.3 }[a.view]);
     await sleep(1500); const f = `${a.out}_${c}.png`; await page.screenshot({ path: f }); }
-  if (errors.length) console.log('頁面錯誤：', errors.slice(0, 3).join(' | ')); await browser.close(); })();
+  if (errors.length) console.log('頁面錯誤：', errors.slice(0, 3).map(e => e.slice(0, 260)).join(' | ')); await browser.close(); })();

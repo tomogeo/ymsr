@@ -100,7 +100,7 @@ function* sceneryReal(G,CF){   // generator（讀取時分段做，yield 的數�
   var GBF=geoBroadFar(),GCF=geoCedarFar(),GHe=geoHedge(),GLp=geoStreetLamp(),GCam=geoSpeedCam();
   var bldM=v10cBldMat();
   var lampLens=new THREE.MeshBasicMaterial({color:new THREE.Color(.6,.6,.58)}),lensG=new THREE.BoxGeometry(.3,.04,.62).translate(0,7.83,-2.85);
-  var glowM=new THREE.MeshBasicMaterial({map:glowTex,color:new THREE.Color(.55,.36,.17),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4,toneMapped:false});
+  var glowM=new THREE.MeshBasicMaterial({map:puffTex,color:new THREE.Color(.55,.36,.17),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4,toneMapped:false});
   var swM=new THREE.MeshStandardMaterial({color:C(0xa8a6a0),roughness:.9,map:VM.concMat.map,side:THREE.DoubleSide}),wallM2=VM.concMatV.clone();wallM2.side=THREE.DoubleSide;   // 人行道
   // ---------- 地表顏色（路旁網格、外圍高度場、30 m 區域地形共用 → 接縫看不出來） ----------
   function terCol(x,z,h,d,dn,o){var n=vnoise(x/40,z/40,44),dry=Math.max(0,Math.min(1,(n-.35)*2))*.5;

@@ -24,7 +24,7 @@ function cEnvSet(){var n=night;CENV.uNt.value=n?1:0;
   if(n){CENV.uSkT.value.set(.006,.011,.035);CENV.uSkH.value.set(.17,.095,.055);CENV.uTrC.value.set(.003,.005,.004);CENV.uGrC.value.set(.016,.017,.022);}
   else{CENV.uSkT.value.set(.13,.30,.66);CENV.uSkH.value.set(.80,.87,.95);CENV.uTrC.value.set(.035,.07,.02);CENV.uGrC.value.set(.17,.17,.165);}}
 var CP_V='attribute float aS;uniform vec4 uPal[13];uniform vec4 uPar[13];uniform float uSpin;varying vec4 vPal;varying vec4 vPar;varying float vS;varying vec3 vCP;varying vec3 vCN;varying vec3 vWP2;varying vec3 vAy;varying vec3 vAz;\n';
-var CP_F='uniform float uNt;uniform vec3 uSkT;uniform vec3 uSkH;uniform vec3 uTrC;uniform vec3 uGrC;uniform vec3 uLpC;uniform vec4 uRd;uniform float uGar;uniform vec4 uTr;uniform vec4 uBl;uniform vec4 uDr;uniform vec4 uTl;uniform vec3 uCl;uniform float uWh;\n'+
+var CP_F='uniform float uNt;uniform vec3 uSkT;uniform vec3 uSkH;uniform vec3 uTrC;uniform vec3 uGrC;uniform vec3 uLpC;uniform vec4 uRd;uniform float uGar;uniform vec4 uTr;uniform vec4 uBl;uniform vec4 uDr;uniform vec4 uTl;uniform vec3 uCl;uniform float uWh;uniform float uPlt[8];\n'+
  'varying vec4 vPal;varying vec4 vPar;varying float vS;varying vec3 vCP;varying vec3 vCN;varying vec3 vWP2;varying vec3 vAy;varying vec3 vAz;\n'+
  'float cH(float n){return fract(sin(n*12.9898)*43758.5453);}float cN(float x){float i=floor(x),f=fract(x);f=f*f*(3.0-2.0*f);return mix(cH(i),cH(i+1.0),f);}\n'+
  'float cLine(float d,float w){float a=max(fwidth(d),1e-4);return clamp((w-abs(d))/a+.5,0.0,1.0)*min(1.0,w*2.0/a+.15);}\n'+
@@ -36,16 +36,19 @@ var CP_F='uniform float uNt;uniform vec3 uSkT;uniform vec3 uSkH;uniform vec3 uTr
  'vec3 c=mix(uSkH,uSkT,smoothstep(.0,.65,R.y));c=mix(c,uTrC*(.45+1.1*cN(s*1.7+h*.8)),m);c=mix(c,uGrC,smoothstep(.03,-.05-.05*gl,R.y));\n'+
  'if(uNt>.5){float ls=mod(s,42.0)-21.0;c+=uLpC*exp(-(ls*ls*.35+(h-7.5)*(h-7.5)*.5)/gl);}\n'+
  'return c;}\n';
+// 3×5 點陣字（每列 3 位元，最下面一列在最低位）；車牌＝TPE-＋車號
+var PF={T:[7,2,2,2,2],P:[7,5,7,4,4],E:[7,4,7,4,7],'-':[0,0,7,0,0],0:[7,5,5,5,7],1:[2,6,2,2,7],2:[7,1,7,4,7],3:[7,1,7,1,7],4:[5,5,7,1,1],5:[7,4,7,1,7],6:[7,4,7,5,7],7:[7,1,1,2,2],8:[7,5,7,5,7],9:[7,5,7,1,7]};
+function plateG(t){return ('TPE-'+['0033','5005','0060','0045','0088','0350','0911','3636','6512','0280'][t]).split('').map(function(ch){var v=0,r=PF[ch];for(var i=0;i<5;i++)for(var b=0;b<3;b++)if(r[4-i]>>(2-b)&1)v+=Math.pow(2,i*3+b);return v;});}
 function carMat(c,garage){var T=TYPES[c.type],q=V18R[c.type],bc=new THREE.Color(c.color),lum=.3*bc.r+.59*bc.g+.11*bc.b,pal=[],par=[];
   function S(i,h,rough,met,env,coat,k){var cc=C(h);if(k)cc.multiplyScalar(k);pal[i]=new THREE.Vector4(cc.r,cc.g,cc.b,env);par[i]=new THREE.Vector4(rough,met,coat,0);}
-  var pk=lum>.8?.60:(lum>.55?.78:.92),met=lum>.7?0:(T.met!==undefined?T.met*.5:.18);
-  S(0,c.color,.42,met,1,1,pk);if(c.type===0)S(1,0x111216,.3,.1,1,1);else S(1,c.color,.42,met,1,1,pk);
+  var pk=lum>.8?.56:(lum>.55?.62:.66),met=lum>.7?0:(T.met!==undefined?T.met*.5:.18);
+  S(0,c.color,.42,met,1,1,pk);(function(v){var m=Math.min(v.x,v.y,v.z)*.55;if(lum<.8){v.x-=m;v.y-=m;v.z-=m;}})(pal[0]);if(c.type===0)S(1,0x111216,.3,.1,1,1);else{S(1,c.color,.42,met,1,1,pk);pal[1].copy(pal[0]);}
   if(T.gl)S(2,0xa8741c,.10,.9,1.6,1.6,.8);else S(2,0x07090c,.06,.0,1,2.6);
   S(3,0x101113,.62,0,.7,.12);S(4,c.trim,.38,.4,1,.4);S(5,0xd2d6dc,.18,1,1.2,.5);S(6,0x33363b,.4,.6,1,.2);S(7,0xb7a07a,.28,.95,1.3,.3);S(8,0x5a0508,.2,.1,1,1.4);
   S(9,0x0b0b0c,.92,0,.4,0);S(10,T.rim,.28,.75,1.1,.35);S(11,T.cal,.4,.5,1,.3);S(12,T.rim,.45,.6,.8,.15,.42);
   var m=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,metalness:1});
   var u={uPal:{value:pal},uPar:{value:par},uRd:{value:new THREE.Vector4(1,0,0,0)},uGar:{value:garage?1:0},uTr:{value:new THREE.Vector4(q.tr[0],q.tr[1],q.tr[2],q.tr[3])},uBl:{value:new THREE.Vector4(q.bl,q.pl,q.cv,T.Ln/2)},
-    uDr:{value:new THREE.Vector4(q.dr[0],q.dr[1],q.dr[2],0)},uTl:{value:new THREE.Vector4(q.tl[0],q.tl[1],0,0)},uCl:{value:new THREE.Vector3(q.dy[0],q.dy[1],T.W/2)},uSpin:{value:0},uWh:{value:0}};
+    uDr:{value:new THREE.Vector4(q.dr[0],q.dr[1],q.dr[2],0)},uTl:{value:new THREE.Vector4(q.tl[0],q.tl[1],0,0)},uCl:{value:new THREE.Vector3(q.dy[0],q.dy[1],T.W/2)},uSpin:{value:0},uPlt:{value:plateG(c.type)},uWh:{value:0}};
   m.userData={cu:u};
   v10setup(m,'v18car'+(save.quality==='low'?'L':''),function(s){var k;for(k in u)s.uniforms[k]=u[k];for(k in CENV)s.uniforms[k]=CENV[k];
     s.vertexShader=CP_V+s.vertexShader.replace('#include <begin_vertex>','int cs=int(aS+.5);vPal=uPal[cs];vPar=uPar[cs];vS=aS;vCP=position;vCN=normal;vAy=normalize(normalMatrix*vec3(0.0,1.0,0.0));vAz=normalize(normalMatrix*vec3(0.0,0.0,1.0));vWP2=(modelMatrix*vec4(position,1.0)).xyz;\n#include <begin_vertex>\nif(cs==12&&uSpin<.5)transformed=vec3(0.0);');
@@ -57,8 +60,8 @@ function carMat(c,garage){var T=TYPES[c.type],q=V18R[c.type],bc=new THREE.Color(
       'cGv=rear*cLine(d,.006);cGv=max(cGv,max(rear,side*step(abs(vCP.x),uBl.w))*cLine(vCP.y-uBl.x,.0045)*step(.0,abs(vCP.x)-uBl.w*.80));\n'+
       'float yk=step(uCl.x,vCP.y)*step(vCP.y,uCl.y);cGv=max(cGv,side*yk*max(cLine(vCP.x-uDr.x,.005),max(cLine(vCP.x-uDr.y,.005),cLine(vCP.x-uDr.z,.005))));\n'+
       'if(uBl.y>.1&&rear>.5){vec2 pq=vec2(vCP.z,vCP.y-uBl.y);vec2 e=abs(pq)-vec2(.185,.058);float dp=max(e.x,e.y),fw=max(fwidth(pq.x),1e-4);cPl=clamp(-dp/fw+.5,0.0,1.0);float fr=clamp(-(dp-.016)/fw+.5,0.0,1.0);\n'+
-      'float gx=(pq.x+.155)/.0388,gi=floor(gx),gf=fract(gx);float gy=(pq.y+.034)/.068;float on=step(.0,gx)*step(gx,8.0)*step(.12,gf)*step(gf,.88)*step(.0,gy)*step(gy,1.0)*(gi==3.0?step(.42,gy)*step(gy,.58):1.0);\n'+
-      'float bit=step(.42,cH(gi*7.3+floor(gf*3.0)*3.1+floor(gy*5.0)*1.7+2.0));float ink=on*bit*smoothstep(.02,.008,fw);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.02),fr);diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.62,.63,.62),vec3(.03),ink),cPl);cPl=fr;}\n'+
+      'float gx=(pq.x+.155)/.0388,gi=floor(gx),gf=fract(gx);float gy=(pq.y+.034)/.068;float on=step(.0,gx)*step(gx,8.0)*step(.12,gf)*step(gf,.88)*step(.0,gy)*step(gy,1.0);\n'+
+      'float cc3=min(2.0,floor((gf-.12)/.76*3.0)),rr5=min(4.0,floor(gy*5.0));float bit=step(.5,mod(floor(uPlt[int(clamp(gi,0.0,7.0))]/exp2(rr5*3.0+cc3)),2.0));float ink=on*bit*smoothstep(.02,.008,fw);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.02),fr);diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.62,.63,.62),vec3(.03),ink),cPl);cPl=fr;}\n'+
       'diffuseColor.rgb*=1.0-.88*cGv;}}\n'+
       'else{float r=length(vCP.xy);cAO=mix(.55,1.0,smoothstep(.0,.3,r));if(vS>11.5){diffuseColor.rgb*=.55+.45*smoothstep(.25,.95,r/uWh)+.12*sin(r*90.0);}else if(vS<9.5){float an=atan(vCP.y,vCP.x);float tr=abs(vCP.z)<.09?1.0:0.0;diffuseColor.rgb*=1.0+.9*tr*step(.5,fract(an*9.0+abs(vCP.z)*9.0));}}\n')
      .replace('#include <roughnessmap_fragment>','float roughnessFactor=mix(vPar.x,.5,cPl);').replace('#include <metalnessmap_fragment>','float metalnessFactor=vPar.y*(1.0-cPl);')

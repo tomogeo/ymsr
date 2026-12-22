@@ -325,7 +325,7 @@ function* sceneryYJ(G){   // v13.3：generator（見 sceneryBL）
     var w=smoothstep(S8-220,S8+20,sp)*(1-smoothstep(SEA_S-200,SEA_S,sp));if(!scene.fog)return;
     var fg=night?[30,380]:[150,1500];scene.fog.near=fg[0]*(1-.45*w);scene.fog.far=fg[1]*(1-.45*w);FOGU.mist.value=(night?.25:.3)+.25*w;}
   V10_STATS={lm:LMP,chunks:CHUNKS.length,tiles:TILES.length,inst:ALL.inst,terraces:TER.length};
-  return {steam:VSTEAM,ENDX:ENDX,ENDZ:ENDZ,cx:cx,cz:cz,minY:minY,fog:[30,380,150,1500],hY:function(i,lat){return Math.abs(lat)>17?(P(i,lat,0,q3),H(q3.x,q3.z)):own(i,lat);},H:H,
+  return {lamps:lampPts,steam:VSTEAM,ENDX:ENDX,ENDZ:ENDZ,cx:cx,cz:cz,minY:minY,fog:[30,380,150,1500],hY:function(i,lat){return Math.abs(lat)>17?(P(i,lat,0,q3),H(q3.x,q3.z)):own(i,lat);},H:H,
     frame:function(){v10U.time.value=performance.now()/1000;cull();zoneFog();},
     sky:function(n){setC(base.material.color,n?0x0c1612:0x355a3e);setC(seaM.color,n?0x0a1c2e:0x1f5f86);ridgeColor(n);
       lampGlow.visible=townGlow.visible=farGlowA.visible=farGlowB.visible=farGlowC.visible=coastGlow.visible=heads.visible=n;lhLamp.visible=n;

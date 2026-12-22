@@ -188,7 +188,7 @@ function* sceneryBL(G){   // v13.3：改成 generator，讀取時分很多小段
   var GTun=geoArchTree(),GBam=geoBamboo(),GTunF=geoArchTreeFar(),GBamF=geoBambooFar(),GBF=geoBroadFar(),GCF=geoCedarFar(),GHe=geoHedge(),GLp=geoStreetLamp(),GCam=geoSpeedCam();
   var bldM=v10cBldMat();
   var lampLens=new THREE.MeshBasicMaterial({color:new THREE.Color(.6,.6,.58)}),lensG=new THREE.BoxGeometry(.3,.04,.62).translate(0,7.83,-2.85);
-  var glowM=new THREE.MeshBasicMaterial({map:glowTex,color:new THREE.Color(.55,.36,.17),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4,toneMapped:false});
+  var glowM=new THREE.MeshBasicMaterial({map:puffTex,color:new THREE.Color(.55,.36,.17),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4,toneMapped:false});
   var swM=new THREE.MeshStandardMaterial({color:C(0xa8a6a0),roughness:.9,map:VM.concMat.map,side:THREE.DoubleSide}),wallM2=VM.concMatV.clone();wallM2.side=THREE.DoubleSide;   // 人行道
   // ---------- 地表顏色（路旁網格、外圍高度場、30 m 區域地形共用 → 接縫看不出來） ----------
   function terCol(x,z,h,d,dn,o){var n=vnoise(x/40,z/40,44),dry=Math.max(0,Math.min(1,(n-.35)*2))*.5;
@@ -496,7 +496,7 @@ function* sceneryBL(G){   // v13.3：改成 generator，讀取時分很多小段
   // ---- 水面（海／湖）：自己的 shader（有霧、天空倒影、夜晚燈火倒影） ----
   var WATERS=[],WU={t:{value:0}};
   var WATER_VS='varying vec3 vW;\n#include <fog_pars_vertex>\nvoid main(){vec4 wp=modelMatrix*vec4(position,1.0);vW=wp.xyz;vec4 mvPosition=viewMatrix*wp;gl_Position=projectionMatrix*mvPosition;\n#include <fog_vertex>\n}';
-  var WATER_FS='uniform vec3 uDeep;uniform vec3 uShal;uniform vec3 uSky;uniform float uT;uniform float uNight;uniform float uGl;uniform float uRf;uniform vec4 uL[5];uniform vec3 uLc;varying vec3 vW;\n#include <fog_pars_fragment>\n'+
+  var WATER_FS='uniform vec3 uDeep;uniform vec3 uShal;uniform vec3 uSky;uniform float uT;uniform float uNight;uniform float uGl;uniform float uRf;uniform vec4 uL[5];uniform vec3 uLc;varying vec3 vW;\n#define NO_NL 1\n#include <fog_pars_fragment>\n'+
     'float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}\n'+
     'float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(h21(i),h21(i+vec2(1.0,0.0)),f.x),mix(h21(i+vec2(0.0,1.0)),h21(i+vec2(1.0,1.0)),f.x),f.y);}\n'+
     'void main(){vec3 V=vW-cameraPosition;float dist=length(V);vec3 vd=V/dist;float fr=pow(1.0-clamp(-vd.y,0.0,1.0),4.0);vec2 p=vW.xz;\n'+
@@ -577,7 +577,7 @@ function* sceneryBL(G){   // v13.3：改成 generator，讀取時分很多小段
   VEIL.renderOrder=-9;VEIL.frustumCulled=false;VEIL.visible=false;G.add(VEIL);   // 蓋住天空與遠景（它們都先畫），不蓋近處景物（近處靠 scene.fog）
   var CONEG=(function(){var pos=[0,0,0],col=[1,1,1],idx=[],n=20,k;for(k=0;k<n;k++){var a=k/n*Math.PI*2;pos.push(Math.cos(a),Math.sin(a),1);col.push(0,0,0);}
     for(k=0;k<n;k++)idx.push(0,1+k,1+(k+1)%n);var g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setIndex(idx);return g;})();
-  var CONES=[];for(var kc=0;kc<8;kc++){var cs=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xffe9c0,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending,fog:false}));cs.userData.u=(kc+1)/8;cs.visible=false;cs.renderOrder=3;G.add(cs);CONES.push(cs);}   // 車燈光柱：沿光束排一串柔邊光暈（霧中才明顯）
+  var CONES=[];for(var kc=0;kc<8;kc++){var cs=new THREE.Sprite(new THREE.SpriteMaterial({map:puffTex,color:0xffe9c0,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending,fog:false}));cs.userData.u=(kc+1)/8;cs.visible=false;cs.renderOrder=3;G.add(cs);CONES.push(cs);}   // 車燈光柱：沿光束排一串柔邊光暈（霧中才明顯）
   var TL=[[TWR.x,TWR.y+72.5*TWR.sc,TWR.z,300],[TWR.x,TWR.y+36*TWR.sc,TWR.z,150],[TWR.x+14*TWR.sc,TWR.y+13*TWR.sc,TWR.z-6*TWR.sc,90]].map(function(p){var s2=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xff1808,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending,fog:false}));s2.position.set(p[0],p[1],p[2]);var ps=p[3]*TWR.sc/2.3;s2.scale.set(ps,ps,1);s2.visible=false;s2.material.toneMapped=false;G.add(s2);return s2;});
   var TLC=TL.map(function(o2){var c2=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xff2010,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending,fog:false,toneMapped:false}));c2.position.copy(o2.position);c2.scale.set(o2.scale.x*.34,o2.scale.y*.34,1);c2.visible=false;G.add(c2);return c2;});   // 紅色小亮點（核心），平時微亮、閃的時候最亮
   var FOGC_D=new THREE.Color(),FOGC_N=new THREE.Color();setC(FOGC_D,0xc9cdd0);setC(FOGC_N,0x0b1525);

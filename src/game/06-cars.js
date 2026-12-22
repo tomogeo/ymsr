@@ -277,7 +277,7 @@ function buildCarGeo(ti,lvl){
     wins.forEach(function(wp){if(wp.length<3)return;fsh.holes.push(new THREE.Path(inset(wp,.016).map(function(q){return new THREE.Vector2(q[0],q[1]);})));});
     var fgeo=new THREE.ExtrudeGeometry(fsh,{depth:.012,bevelEnabled:false});
     [1,-1].forEach(function(s){var g=fgeo.clone();g.translate(0,0,s>0?Wc/2-.002:-(Wc/2+.010));defCk(g);P.black.push([g,null]);});
-    if(ti===1)glassStrip(ke,nr-1-ke,0,.15);}
+    if(ti===1)glassStrip(ke,nr-1-ke,0,.075);}
   // 車窗下緣飾條（用 trim 色）
   if(!nw)both(function(s){bx('trim',fb[0]-rb[0]-.5,.022,.014,(fb[0]+rb[0])/2+.05,belt-.07,s*(sideZ(belt-.07)+.003));});
   // 後視鏡
@@ -286,7 +286,7 @@ function buildCarGeo(ti,lvl){
     else{var mg=new THREE.SphereGeometry(1,hi?12:9,hi?7:5,0,Math.PI*2,0,Math.PI);mg.scale(.075,.044,.062);add('body',mg,mx,my+.01,s*(sz0+.1),0,s*.12,0);   // v8：圓潤後視鏡殼＋黑色鏡面
       var mgl=new THREE.CircleGeometry(1,hi?12:9);mgl.scale(.04,.034,1);mgl.rotateY(-Math.PI/2);add("black",mgl,mx-.078,my+.01,s*(sz0+.1),0,s*.12,0);}});
   // 門縫與門把
-  function dline(x,y0,y1){var ym=(y0+y1)/2;both(function(s){bx('black',.008,y1-y0,.024,x,ym,s*(sideZ(ym)-.004));});}
+  function dline(x,y0,y1){if(md)return;var ym=(y0+y1)/2;both(function(s){bx('black',.008,y1-y0,.024,x,ym,s*(sideZ(ym)-.004));});}
   function handle(x,y){both(function(s){bx(md&&ti===5?'chrome':'black',.14,.02,.016,x,y,s*(sideZ(y)+.002));});}
   var dtop=belt-.09,dbot=cl+.16;
   if(ti===0){dline(.32,dbot,dtop);handle(.02,belt-.14);}
@@ -655,7 +655,7 @@ function makeCar(c,target,sil){   // sil＝true：黑色剪影（車庫裡還沒
     var ti=new THREE.Mesh(G.mw,wM);ti.castShadow=true;sp.add(ti);g.add(wg);wheels.push({g:wg,sp:sp,s:s,front:w[0]>0});});
   var Ln=G.Ln,W=G.W,hg=[],tg=[];
   G.hg.forEach(function(p){[-1,1].forEach(function(sd){var a=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xfff0c0,transparent:true,opacity:.85,depthWrite:false,blending:THREE.AdditiveBlending,fog:false}));a.position.set(p[0],p[1],sd*p[2]);a.scale.set(.9,.9,1);bin.add(a);hg.push(a);});});
-  G.tg.forEach(function(p){[-1,1].forEach(function(sd){var b=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xff2418,transparent:true,opacity:.7,depthWrite:false,blending:THREE.AdditiveBlending,fog:false}));b.position.set(p[0],p[1],sd*p[2]);b.scale.set(.34,.34,1);bin.add(b);tg.push(b);});});
+  G.tg.forEach(function(p){[-1,1].forEach(function(sd){var b=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xff1a0c,transparent:true,opacity:.6,depthWrite:false,blending:THREE.AdditiveBlending,fog:false}));b.position.set(p[0],p[1],sd*p[2]);b.scale.set(.6,.6,1);bin.add(b);tg.push(b);});});
   // v18 車底影子：依車身外框的圓角方形，輪子附近最濃（以前是圓形漸層，濃的部分全藏在車底下）
   var sh=new THREE.Mesh(new THREE.PlaneGeometry(Ln+1.5,W+1.5),new THREE.MeshBasicMaterial({map:underTex(),color:0,transparent:true,opacity:.92,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4}));sh.rotation.x=-Math.PI/2;sh.position.y=.025;sh.renderOrder=1;g.add(sh);
   g.rotation.order='YZX';body.rotation.order='YZX';g.userData={cu:sil?null:bodyM.userData.cu,cw:sil?null:wM.userData.cu,under:sh,tail:tail,head:head,beam:sil?null:beam,tk:1.7,len:Ln,hg:hg,tg:tg,body:body,bin:bin,piv:piv,wheels:wheels,R:WH.R,bl:0,wing:wingO,wh:0,noz:G.noz&&G.noz.length?G.noz:null};
@@ -684,7 +684,7 @@ function wingStep(g,sus,steerA){var u=g.userData,now=performance.now(),dt=u.wt?M
   u.wh+=(tg-u.wh)*(1-Math.exp(-dt*7));wingSet(g);}
 // v14 RD28 推進器白氣（只有視覺）：起步（車速 <15 m/s）或出彎全油門（彎中記憶 1.2 秒、現在已出彎、車速上升），4 個噴口噴白色霧氣
 var jets=[],jetI=0;
-function jetInit(){for(var i=0;i<110;i++){var q=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xffffff,transparent:true,opacity:0,depthWrite:false}));q.userData={life:0,max:.5,vx:0,vy:0,vz:0};q.visible=false;scene.add(q);jets.push(q);}}
+function jetInit(){for(var i=0;i<110;i++){var q=new THREE.Sprite(new THREE.SpriteMaterial({map:puffTex,color:0xffffff,transparent:true,opacity:0,depthWrite:false}));q.userData={life:0,max:.5,vx:0,vy:0,vz:0};q.visible=false;scene.add(q);jets.push(q);}}
 function jetStep(g,P,steerA,thr,dt,yaw){var u=g.userData;if(!u.noz||!jets.length||dt<=0)return;
   var v=P.v||0,dv=u.jv===undefined?0:(v-u.jv)/dt;u.jv=v;
   var cor=Math.max(Math.abs(steerA||0)/.1,Math.abs(P.slip||0)/.1);u.cn=Math.max((u.cn||0)-dt/1.2,cor>.5?1:0);
