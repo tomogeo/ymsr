@@ -17,7 +17,15 @@ function syncTrack(){var tr=STAGES[selRiv].tr;if(LD.busy){LD.again=true;return;}
 var LD={busy:false,again:false,warm:{},step:null};
 function ldSet(p,t){$('ldI').style.width=Math.round(p*100)+'%';if(t)$('ldS').textContent=t;}
 function nextPaint(f){requestAnimationFrame(function(){requestAnimationFrame(f);});}   // 等兩幀，確定讀取畫面已經畫上去
-function warmUp(){try{csmScan();renderer.compile(scene,cam);}catch(e){console.warn('預先編譯失敗（不影響遊戲）',e);}}
+// v18.3：有後製時畫面先畫到中間貼圖（線性輸出），編譯版本跟直接畫到螢幕不同；以前用螢幕版編譯＝白做，第一次甩尾噴煙、第一次看到某些東西才真的編譯（頓一下）
+// → 先切到同樣輸出格式的小貼圖再編譯；順便把煙圖和目前賽道的貼圖先傳給顯示卡
+function warmUp(){var old=renderer.getRenderTarget(),rt=null;try{csmScan();
+  if(useFx&&composer){rt=new THREE.WebGLRenderTarget(8,8,{format:THREE.RGBAFormat,encoding:composer.renderTarget1.texture.encoding});renderer.setRenderTarget(rt);}
+  renderer.compile(scene,cam);warmTex();}catch(e){console.warn('預先編譯失敗（不影響遊戲）',e);}
+  renderer.setRenderTarget(old);if(rt)rt.dispose();}
+function warmTex(){var seen=new Set(),K=['map','normalMap','roughnessMap','alphaMap','emissiveMap','aoMap'];function up(t){if(!t||seen.has(t))return;seen.add(t);if(t.image&&t.version>0&&!t.isVideoTexture&&t.image.width!==0)renderer.initTexture(t);}
+  getSmokeTex().forEach(up);up(glowTex);
+  scene.children.forEach(function(c){if(c.name&&c.name.indexOf('track_')===0&&!c.visible)return;c.traverse(function(o){var m=o.material;if(!m)return;(Array.isArray(m)?m:[m]).forEach(function(q){K.forEach(function(k){up(q[k]);});});});});}
 // v14.2：共用讀取畫面。ldBegin(標題,進度,文字)＝顯示條紋讀取畫面、擋輸入、音樂與引擎聲淡出停止；ldEnd(cb)＝至少顯示 0.4 秒後收起、音樂從段落開頭淡入、再呼叫 cb。
 // 用法：if(!ldBegin('讀取　XX'))return; nextPaint(function(){ …做事…; ldSet(.6,'…'); nextPaint(function(){ …; ldEnd(function(){…}); }); });
 var LDX={t0:0,log:[]};

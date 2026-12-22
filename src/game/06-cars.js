@@ -689,14 +689,14 @@ function jetStep(g,P,steerA,thr,dt,yaw){var u=g.userData;if(!u.noz||!jets.length
   var v=P.v||0,dv=u.jv===undefined?0:(v-u.jv)/dt;u.jv=v;
   var cor=Math.max(Math.abs(steerA||0)/.1,Math.abs(P.slip||0)/.1);u.cn=Math.max((u.cn||0)-dt/1.2,cor>.5?1:0);
   var on=thr===null?dv>.6:thr,go=on&&(v<15||(u.cn>.02&&cor<.3&&dv>.4));
-  u.jt=(u.jt||0)-dt;if(!go||u.jt>0)return;var nb=Math.min(4,Math.max(1,Math.floor(dt/.045)));u.jt=.045;   // 畫面很慢時一次補噴幾批，沿車尾軌跡往後排
+  u.jt=(u.jt||0)-dt;if(!go||u.jt>0)return;var nb=Math.min(4,Math.max(1,Math.floor(dt/.045)));u.jt=v<15?.045:.09;   // 畫面很慢時一次補噴幾批，沿車尾軌跡往後排
   var hx=Math.cos(yaw),hz=Math.sin(yaw);g.updateMatrixWorld(true);
   for(var b=0;b<nb;b++)for(var i=0;i<u.noz.length;i++){var n=u.noz[i];jv3.set(n[0],n[1],n[2]);u.bin.localToWorld(jv3);
-    var q=jets[jetI++%jets.length],U=q.userData;q.position.set(jv3.x-hx*v*.045*b,jv3.y,jv3.z-hz*v*.045*b);U.life=U.max=.6+Math.random()*.25;U.vx=-hx*(3+v*.12)+(Math.random()-.5)*.8;U.vz=-hz*(3+v*.12)+(Math.random()-.5)*.8;U.vy=.5+Math.random()*.7;
+    var q=jets[jetI++%jets.length],U=q.userData;q.position.set(jv3.x-hx*v*.045*b,jv3.y,jv3.z-hz*v*.045*b);U.sm=v<15?1:.5;U.life=U.max=(.6+Math.random()*.25)*(v<15?1:.7);U.vx=-hx*(3+v*.12)+(Math.random()-.5)*.8;U.vz=-hz*(3+v*.12)+(Math.random()-.5)*.8;U.vy=.5+Math.random()*.7;
     q.material.color.setHex(night?0xb8c4dc:0xffffff);q.scale.set(.45,.45,1);q.material.opacity=.8;q.visible=true;}}
 var jv3=new THREE.Vector3();
 function jetUpd(dt){for(var i=0;i<jets.length;i++){var q=jets[i],U=q.userData;if(U.life>0){U.life-=dt;var l=Math.max(0,U.life/U.max),k=Math.exp(-dt*1.6);U.vx*=k;U.vz*=k;
-  q.position.x+=U.vx*dt;q.position.y+=U.vy*dt;q.position.z+=U.vz*dt;var sc=.45+(1-l)*2.0;q.scale.set(sc,sc,1);q.material.opacity=.8*l*Math.min(1,(1-l)*8+.4);if(U.life<=0)q.visible=false;}}}
+  q.position.x+=U.vx*dt;q.position.y+=U.vy*dt;q.position.z+=U.vz*dt;var sc=.45+(1-l)*2.0*(U.sm||1);q.scale.set(sc,sc,1);q.material.opacity=.8*(U.sm||1)*l*Math.min(1,(1-l)*8+.4);if(U.life<=0)q.visible=false;}}}
 function carPose(g,sus,dist,steerA){var u=g.userData,b=u.body;if(!b)return;
   if(u.wing)wingStep(g,sus,steerA);
   b.rotation.z=sus?sus.p:0;b.rotation.x=sus?sus.r:0;b.position.y=u.piv+(sus?sus.y:0);

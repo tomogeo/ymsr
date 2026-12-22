@@ -89,5 +89,6 @@ function v18Frame(){hsFrame();if(!V18.on)return;_v18p.copy(cam.position);for(var
 // 後照鏡用：只留 150 m 內的路／護欄／近樹；地形塊 500 m；遠山、天空照畫
 function v18Mir(on,p){var H=V18.hid,i;if(!on){for(i=0;i<H.length;i++)H[i].visible=true;H.length=0;return;}
   if(!V18.on)return;for(i=0;i<V18.mir.length;i++){var e=V18.mir[i];if(!e.o.visible||e.big)continue;var d=e.c.distanceTo(p)-e.r;if(d>(e.i?12:e.t?420:130)){e.o.visible=false;H.push(e.o);}}
+  for(i=0;i<smoke.length;i++)if(smoke[i].visible){smoke[i].visible=false;H.push(smoke[i]);}for(i=0;i<jets.length;i++)if(jets[i].visible){jets[i].visible=false;H.push(jets[i]);}   // v18.3：煙就在鏡子正前方，會把鏡子整片蓋白，也多畫一次 → 鏡子裡不畫
   for(i=0;i<V18.spr.length;i++){var o=V18.spr[i];if(o.visible){o.visible=false;H.push(o);}}   // 蒸氣在後照鏡裡太小，不畫
 }

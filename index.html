@@ -551,7 +551,7 @@ body.tch.mir #hud #turn{top:calc(var(--mirB) + 50px)}
     <div class="tRow2"><div class="tSub">下坡對決</div><div class="tEn en">DOWNHILL BATTLE</div></div>
   </div>
   <div class="tTap"><div class="tTap1">點一下開始</div><div class="tTap2 en">TAP · 或按任意鍵</div><div class="tTapL"></div></div>
-  <div class="tFoot l en">陽金公路　・　仰德大道　・　巴拉卡公路　・　陽投公路　・　菁山路　・　至善路</div><div class="tFoot r en">VER 18.2</div>
+  <div class="tFoot l en">陽金公路　・　仰德大道　・　巴拉卡公路　・　陽投公路　・　菁山路　・　至善路</div><div class="tFoot r en">VER 18.3</div>
   <div class="tBlack"></div>
 </div>
 
@@ -4694,6 +4694,7 @@ function v18Frame(){hsFrame();if(!V18.on)return;_v18p.copy(cam.position);for(var
 // 後照鏡用：只留 150 m 內的路／護欄／近樹；地形塊 500 m；遠山、天空照畫
 function v18Mir(on,p){var H=V18.hid,i;if(!on){for(i=0;i<H.length;i++)H[i].visible=true;H.length=0;return;}
   if(!V18.on)return;for(i=0;i<V18.mir.length;i++){var e=V18.mir[i];if(!e.o.visible||e.big)continue;var d=e.c.distanceTo(p)-e.r;if(d>(e.i?12:e.t?420:130)){e.o.visible=false;H.push(e.o);}}
+  for(i=0;i<smoke.length;i++)if(smoke[i].visible){smoke[i].visible=false;H.push(smoke[i]);}for(i=0;i<jets.length;i++)if(jets[i].visible){jets[i].visible=false;H.push(jets[i]);}   // v18.3：煙就在鏡子正前方，會把鏡子整片蓋白，也多畫一次 → 鏡子裡不畫
   for(i=0;i<V18.spr.length;i++){var o=V18.spr[i];if(o.visible){o.visible=false;H.push(o);}}   // 蒸氣在後照鏡裡太小，不畫
 }
 /* ================= v10b：陽金公路全線寫實場景 =================
@@ -5041,13 +5042,14 @@ var rSmokeT=0;function rivFx(r,o,dt,snd){var sl=r.slip||0,a=Math.abs(sl),yw=o.th
     side=(-dx*sy+dz*cy)/Math.max(1,dist),att=1/(1+Math.pow(dist/14,2)),g=a>.1?clamp((a-.1)/.3,0,1)*att*.9:0;
   SND.rivalSkid(g,clamp(side*.9,-.9,.9),.88+.15*clamp(r.v/45,0,1));}
 // v14.2 胎煙變省（甩尾掉幀主因之一：大片半透明煙擋在鏡頭前，顯示卡同一點要重畫好幾次）：依畫質限制同時煙片數 n、噴煙間隔倍率 iv、大小倍率 sz
-var SMK={high:{n:40,iv:1.3,sz:.86},mid:{n:26,iv:1.5,sz:.66},low:{n:16,iv:2.0,sz:.56}};function smk(){return SMK[save.quality]||SMK.high;}
+// v18.3 老師：甩尾的氣太多、甩尾會卡 → 片數、大小、濃度、壽命都降；只在輪胎邊一小團，不飄到鏡頭前
+var SMK={high:{n:20,iv:1.9,sz:.62},mid:{n:14,iv:1.9,sz:.56},low:{n:9,iv:2.8,sz:.5}};function smk(){return SMK[save.quality]||SMK.high;}
 // v18 煙團貼圖：很多小團疊成一朵，上亮下暗（四種）；數量跟以前一樣，但壽命長一點、會旋轉
 var smokeTex=null;
 function getSmokeTex(){if(smokeTex)return smokeTex;smokeTex=[0,1,2,3].map(function(k){return cvs(128,128,function(g){var i,h=function(n){return hash(n*3.17+k*41.3);};
   for(i=0;i<46;i++){var a=h(i)*6.283,r=Math.pow(h(i+99),.7)*34,x=64+Math.cos(a)*r,y=64+Math.sin(a)*r*.86,R=11+h(i+50)*17,l=Math.round(255*clamp(.98-(y-38)/190,.72,1)),al=.13+.10*h(i+7),gr=g.createRadialGradient(x,y,0,x,y,R);
     gr.addColorStop(0,'rgba('+l+','+l+','+Math.min(255,l+4)+','+al+')');gr.addColorStop(.55,'rgba('+l+','+l+','+l+','+al*.55+')');gr.addColorStop(1,'rgba('+l+','+l+','+l+',0)');g.fillStyle=gr;g.fillRect(x-R,y-R,R*2,R*2);}});});return smokeTex;}
-var smokeI=0,_smkC=new THREE.Color();function puff(x,y,z,col,vx,vz){var s=smoke[smokeI++%smk().n],U=s.userData,m=s.material;s.position.set(x,y,z);U.life=U.max=.68+Math.random()*.22;U.spk=false;U.vx=(vx||0)+(Math.random()-.5)*1.6;U.vz=(vz||0)+(Math.random()-.5)*1.6;U.gy=y-.28;U.rv=(Math.random()-.5)*1.8;U.k=.8+Math.random()*.5;
+var smokeI=0,_smkC=new THREE.Color();function puff(x,y,z,col,vx,vz){var s=smoke[smokeI++%smk().n],U=s.userData,m=s.material;s.position.set(x,y,z);U.life=U.max=.46+Math.random()*.14;U.spk=false;U.vx=(vx||0)+(Math.random()-.5)*.9;U.vz=(vz||0)+(Math.random()-.5)*.9;U.gy=y-.28;U.rv=(Math.random()-.5)*1.8;U.k=.8+Math.random()*.5;
   m.map=getSmokeTex()[smokeI&3];m.rotation=Math.random()*6.28;m.blending=THREE.NormalBlending;m.color.setHex(col===0xdddddd||col===0xd8d8d8||!col?0xf4f5f7:col);if(night){m.color.multiplyScalar(.13);if(!col||col===0xdddddd||col===0xd8d8d8){m.color.r+=.022;m.color.g+=.012;m.color.b+=.016;}}s.visible=true;}
 // 火花：短命、加亮、往後飛並下墜
 function spark(x,y,z,col,vx,vz){var s=smoke[smokeI++%smk().n],U=s.userData;s.position.set(x,y,z);U.life=U.max=.18+Math.random()*.1;U.spk=true;U.vx=vx+(Math.random()-.5)*3;U.vz=vz+(Math.random()-.5)*3;U.vy=1.5+Math.random()*2;
@@ -9625,14 +9627,14 @@ function jetStep(g,P,steerA,thr,dt,yaw){var u=g.userData;if(!u.noz||!jets.length
   var v=P.v||0,dv=u.jv===undefined?0:(v-u.jv)/dt;u.jv=v;
   var cor=Math.max(Math.abs(steerA||0)/.1,Math.abs(P.slip||0)/.1);u.cn=Math.max((u.cn||0)-dt/1.2,cor>.5?1:0);
   var on=thr===null?dv>.6:thr,go=on&&(v<15||(u.cn>.02&&cor<.3&&dv>.4));
-  u.jt=(u.jt||0)-dt;if(!go||u.jt>0)return;var nb=Math.min(4,Math.max(1,Math.floor(dt/.045)));u.jt=.045;   // 畫面很慢時一次補噴幾批，沿車尾軌跡往後排
+  u.jt=(u.jt||0)-dt;if(!go||u.jt>0)return;var nb=Math.min(4,Math.max(1,Math.floor(dt/.045)));u.jt=v<15?.045:.09;   // 畫面很慢時一次補噴幾批，沿車尾軌跡往後排
   var hx=Math.cos(yaw),hz=Math.sin(yaw);g.updateMatrixWorld(true);
   for(var b=0;b<nb;b++)for(var i=0;i<u.noz.length;i++){var n=u.noz[i];jv3.set(n[0],n[1],n[2]);u.bin.localToWorld(jv3);
-    var q=jets[jetI++%jets.length],U=q.userData;q.position.set(jv3.x-hx*v*.045*b,jv3.y,jv3.z-hz*v*.045*b);U.life=U.max=.6+Math.random()*.25;U.vx=-hx*(3+v*.12)+(Math.random()-.5)*.8;U.vz=-hz*(3+v*.12)+(Math.random()-.5)*.8;U.vy=.5+Math.random()*.7;
+    var q=jets[jetI++%jets.length],U=q.userData;q.position.set(jv3.x-hx*v*.045*b,jv3.y,jv3.z-hz*v*.045*b);U.sm=v<15?1:.5;U.life=U.max=(.6+Math.random()*.25)*(v<15?1:.7);U.vx=-hx*(3+v*.12)+(Math.random()-.5)*.8;U.vz=-hz*(3+v*.12)+(Math.random()-.5)*.8;U.vy=.5+Math.random()*.7;
     q.material.color.setHex(night?0xb8c4dc:0xffffff);q.scale.set(.45,.45,1);q.material.opacity=.8;q.visible=true;}}
 var jv3=new THREE.Vector3();
 function jetUpd(dt){for(var i=0;i<jets.length;i++){var q=jets[i],U=q.userData;if(U.life>0){U.life-=dt;var l=Math.max(0,U.life/U.max),k=Math.exp(-dt*1.6);U.vx*=k;U.vz*=k;
-  q.position.x+=U.vx*dt;q.position.y+=U.vy*dt;q.position.z+=U.vz*dt;var sc=.45+(1-l)*2.0;q.scale.set(sc,sc,1);q.material.opacity=.8*l*Math.min(1,(1-l)*8+.4);if(U.life<=0)q.visible=false;}}}
+  q.position.x+=U.vx*dt;q.position.y+=U.vy*dt;q.position.z+=U.vz*dt;var sc=.45+(1-l)*2.0*(U.sm||1);q.scale.set(sc,sc,1);q.material.opacity=.8*(U.sm||1)*l*Math.min(1,(1-l)*8+.4);if(U.life<=0)q.visible=false;}}}
 function carPose(g,sus,dist,steerA){var u=g.userData,b=u.body;if(!b)return;
   if(u.wing)wingStep(g,sus,steerA);
   b.rotation.z=sus?sus.p:0;b.rotation.x=sus?sus.r:0;b.position.y=u.piv+(sus?sus.y:0);
@@ -11932,8 +11934,8 @@ function render(dt,time){
   jetUpd(dt);
   var SMKz=smk().sz;for(i=0;i<smoke.length;i++){var m=smoke[i],U=m.userData;if(U.life>0){U.life-=dt;var l=Math.max(0,U.life/U.max);
     if(U.spk){var sc3=.5+.45*l;m.scale.set(sc3,sc3,1);m.position.x+=U.vx*dt;m.position.z+=U.vz*dt;U.vy-=9*dt;m.position.y+=U.vy*dt;m.material.opacity=l;}
-    else{var dg=Math.exp(-dt*2.2);U.vx*=dg;U.vz*=dg;m.position.x+=U.vx*dt;m.position.z+=U.vz*dt;m.material.rotation+=(U.rv||0)*dt;var cd=m.position.distanceTo(cam.position),sc2=Math.min((1.2+Math.pow(1-l,.6)*3.5)*(U.k||1)*SMKz,.55*cd);m.position.y=U.gy+sc2*.40+(1-l)*.5;m.scale.set(sc2,sc2,1);   // v14.2：離鏡頭越近越小、越淡，太近直接不畫（省顯示卡）
-      m.material.opacity=(night?.7:.95)*Math.pow(l,1.1)*Math.min(1,(1-l)*9+.25)*clamp((cd-1.4)/2.6,0,1);m.visible=cd>1.6;}
+    else{var dg=Math.exp(-dt*2.2);U.vx*=dg;U.vz*=dg;m.position.x+=U.vx*dt;m.position.z+=U.vz*dt;m.material.rotation+=(U.rv||0)*dt;var cd=m.position.distanceTo(cam.position),sc2=Math.min((.9+Math.pow(1-l,.6)*2.5)*(U.k||1)*SMKz,.28*cd);m.position.y=U.gy+sc2*.38+(1-l)*.25;m.scale.set(sc2,sc2,1);   // v14.2：離鏡頭越近越小、越淡，太近直接不畫（省顯示卡）
+      m.material.opacity=(night?.6:.85)*Math.pow(l,1.1)*Math.min(1,(1-l)*9+.25)*clamp((cd-2.6)/3,0,1);m.visible=cd>2.7;}
     if(U.life<=0)m.visible=false;}}
   stars.position.set(cam.position.x,0,cam.position.z);sky.position.copy(cam.position);skyD.position.copy(cam.position);moon.position.copy(cam.position).addScaledVector(MOONV,3000);if(curScn.frame)curScn.frame();v18Frame();nlFrame();
   if(racing&&pCar&&state!=='done')drawRadar(pcx,pcz,pth,Math.round(pl.s/DS),rvx,rvz,pl.a);
@@ -12267,7 +12269,15 @@ function syncTrack(){var tr=STAGES[selRiv].tr;if(LD.busy){LD.again=true;return;}
 var LD={busy:false,again:false,warm:{},step:null};
 function ldSet(p,t){$('ldI').style.width=Math.round(p*100)+'%';if(t)$('ldS').textContent=t;}
 function nextPaint(f){requestAnimationFrame(function(){requestAnimationFrame(f);});}   // 等兩幀，確定讀取畫面已經畫上去
-function warmUp(){try{csmScan();renderer.compile(scene,cam);}catch(e){console.warn('預先編譯失敗（不影響遊戲）',e);}}
+// v18.3：有後製時畫面先畫到中間貼圖（線性輸出），編譯版本跟直接畫到螢幕不同；以前用螢幕版編譯＝白做，第一次甩尾噴煙、第一次看到某些東西才真的編譯（頓一下）
+// → 先切到同樣輸出格式的小貼圖再編譯；順便把煙圖和目前賽道的貼圖先傳給顯示卡
+function warmUp(){var old=renderer.getRenderTarget(),rt=null;try{csmScan();
+  if(useFx&&composer){rt=new THREE.WebGLRenderTarget(8,8,{format:THREE.RGBAFormat,encoding:composer.renderTarget1.texture.encoding});renderer.setRenderTarget(rt);}
+  renderer.compile(scene,cam);warmTex();}catch(e){console.warn('預先編譯失敗（不影響遊戲）',e);}
+  renderer.setRenderTarget(old);if(rt)rt.dispose();}
+function warmTex(){var seen=new Set(),K=['map','normalMap','roughnessMap','alphaMap','emissiveMap','aoMap'];function up(t){if(!t||seen.has(t))return;seen.add(t);if(t.image&&t.version>0&&!t.isVideoTexture&&t.image.width!==0)renderer.initTexture(t);}
+  getSmokeTex().forEach(up);up(glowTex);
+  scene.children.forEach(function(c){if(c.name&&c.name.indexOf('track_')===0&&!c.visible)return;c.traverse(function(o){var m=o.material;if(!m)return;(Array.isArray(m)?m:[m]).forEach(function(q){K.forEach(function(k){up(q[k]);});});});});}
 // v14.2：共用讀取畫面。ldBegin(標題,進度,文字)＝顯示條紋讀取畫面、擋輸入、音樂與引擎聲淡出停止；ldEnd(cb)＝至少顯示 0.4 秒後收起、音樂從段落開頭淡入、再呼叫 cb。
 // 用法：if(!ldBegin('讀取　XX'))return; nextPaint(function(){ …做事…; ldSet(.6,'…'); nextPaint(function(){ …; ldEnd(function(){…}); }); });
 var LDX={t0:0,log:[]};

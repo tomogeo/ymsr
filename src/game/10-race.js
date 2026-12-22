@@ -301,8 +301,8 @@ function render(dt,time){
   jetUpd(dt);
   var SMKz=smk().sz;for(i=0;i<smoke.length;i++){var m=smoke[i],U=m.userData;if(U.life>0){U.life-=dt;var l=Math.max(0,U.life/U.max);
     if(U.spk){var sc3=.5+.45*l;m.scale.set(sc3,sc3,1);m.position.x+=U.vx*dt;m.position.z+=U.vz*dt;U.vy-=9*dt;m.position.y+=U.vy*dt;m.material.opacity=l;}
-    else{var dg=Math.exp(-dt*2.2);U.vx*=dg;U.vz*=dg;m.position.x+=U.vx*dt;m.position.z+=U.vz*dt;m.material.rotation+=(U.rv||0)*dt;var cd=m.position.distanceTo(cam.position),sc2=Math.min((1.2+Math.pow(1-l,.6)*3.5)*(U.k||1)*SMKz,.55*cd);m.position.y=U.gy+sc2*.40+(1-l)*.5;m.scale.set(sc2,sc2,1);   // v14.2：離鏡頭越近越小、越淡，太近直接不畫（省顯示卡）
-      m.material.opacity=(night?.7:.95)*Math.pow(l,1.1)*Math.min(1,(1-l)*9+.25)*clamp((cd-1.4)/2.6,0,1);m.visible=cd>1.6;}
+    else{var dg=Math.exp(-dt*2.2);U.vx*=dg;U.vz*=dg;m.position.x+=U.vx*dt;m.position.z+=U.vz*dt;m.material.rotation+=(U.rv||0)*dt;var cd=m.position.distanceTo(cam.position),sc2=Math.min((.9+Math.pow(1-l,.6)*2.5)*(U.k||1)*SMKz,.28*cd);m.position.y=U.gy+sc2*.38+(1-l)*.25;m.scale.set(sc2,sc2,1);   // v14.2：離鏡頭越近越小、越淡，太近直接不畫（省顯示卡）
+      m.material.opacity=(night?.6:.85)*Math.pow(l,1.1)*Math.min(1,(1-l)*9+.25)*clamp((cd-2.6)/3,0,1);m.visible=cd>2.7;}
     if(U.life<=0)m.visible=false;}}
   stars.position.set(cam.position.x,0,cam.position.z);sky.position.copy(cam.position);skyD.position.copy(cam.position);moon.position.copy(cam.position).addScaledVector(MOONV,3000);if(curScn.frame)curScn.frame();v18Frame();nlFrame();
   if(racing&&pCar&&state!=='done')drawRadar(pcx,pcz,pth,Math.round(pl.s/DS),rvx,rvz,pl.a);
