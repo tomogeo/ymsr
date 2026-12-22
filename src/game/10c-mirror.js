@@ -22,7 +22,7 @@ function mirDraw(){if(MIR.dirty){MIR.dirty=0;mirLayout();}if(!MIR.on||!MIR.rect|
   c.position.set(o1.x-hx*L,o1.y+1.15,o1.z-hz*L);c.lookAt(o1.x-hx*(L+30),o1.y+.6,o1.z-hz*(L+30));
   c.aspect=R.w/R.h;c.far=cam.far;c.updateProjectionMatrix();c.updateMatrixWorld();
   var au=renderer.shadowMap.autoUpdate;renderer.shadowMap.autoUpdate=false;
-  renderer.setRenderTarget(MIR.rt);renderer.render(scene,c);renderer.setRenderTarget(null);renderer.shadowMap.autoUpdate=au;
+  v18Mir(true,c.position);renderer.setRenderTarget(MIR.rt);renderer.render(scene,c);renderer.setRenderTarget(null);v18Mir(false);renderer.shadowMap.autoUpdate=au;
   blitMir(R);}
 function blitMir(R){var W=window.innerWidth,H=window.innerHeight;renderer.setScissorTest(true);renderer.setScissor(R.x,R.y,R.w,R.h);renderer.setViewport(R.x,R.y,R.w,R.h);
   renderer.render(MIR.blit,MIR.bcam);renderer.setScissorTest(false);renderer.setViewport(0,0,W,H);renderer.setScissor(0,0,W,H);}
