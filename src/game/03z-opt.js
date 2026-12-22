@@ -5,7 +5,7 @@
       同一區塊的樹合成 1 次繪圖（以前 3～5 次、幾千面）；近處維持立體樹
    3. 小東西（護欄柱、反光片、導標）170 m 外不畫
    4. 後照鏡：v18Mir(true/false) 暫時藏起遠處和小東西，只留路、車、地形、近樹 */
-var V18={fb:null,sml:[],tick:0,px:.011,near:36,small:170,on:true,rt:null,mats:null,types:[],bks:[],mir:[],hid:[],stat:null,cell:128};
+var V18={spr:[],fb:null,sml:[],tick:0,px:.011,near:36,small:170,on:true,rt:null,mats:null,types:[],bks:[],mir:[],hid:[],stat:null,cell:128};
 function v18Key(m){return m&&m.hasOwnProperty('customProgramCacheKey')?String(m.customProgramCacheKey()).split('|')[0]:'';}
 function v18Split(m,cell){var g=m.geometry,ix=g.index.array,p=g.attributes.position.array,B={},n=0;
   for(var k=0;k<ix.length;k+=3){var a=ix[k]*3,b=ix[k+1]*3,c=ix[k+2]*3,key=Math.floor((p[a]+p[b]+p[c])/3/cell)+','+Math.floor((p[a+2]+p[b+2]+p[c+2])/3/cell);(B[key]||(B[key]=[])).push(ix[k],ix[k+1],ix[k+2]);}
@@ -79,7 +79,7 @@ function v18Opt(G){V18.types.forEach(function(t){t.m.material.dispose();});V18.t
   // 後照鏡：列出「可以藏」的東西（靜態、有包圍球）
   G.traverse(function(o){if(!(o.isMesh||o.isLine||o.isPoints)||o.name==='v18bb')return;var g=o.geometry;if(!g.boundingSphere)g.computeBoundingSphere();var s=g.boundingSphere,sc=o.isInstancedMesh?1:o.matrixWorld.getMaxScaleOnAxis();if(!s||!(s.radius>0))return;
     V18.mir.push({o:o,c:s.center.clone().applyMatrix4(o.matrixWorld),r:s.radius*sc,i:!!o.isInstancedMesh,t:!!o.userData.v18t,big:s.radius*sc>400&&!o.isInstancedMesh});});
-  V18.sml=V18.mir.filter(function(e){return !e.i&&!e.t&&e.r<14&&e.o.isMesh;});V18.tick=0;V18.px=.011;V18.stat=st;}
+  V18.sml=V18.mir.filter(function(e){return !e.i&&!e.t&&e.r<14&&e.o.isMesh;});V18.tick=0;V18.px=.013;V18.spr=[];G.traverse(function(o){if(o.isSprite)V18.spr.push(o);});V18.stat=st;}
 var _v18p=new THREE.Vector3();
 function v18Frame(){if(!V18.on)return;_v18p.copy(cam.position);for(var i=0;i<V18.bks.length;i++){var b=V18.bks[i],d=b.s.center.distanceTo(_v18p)-b.s.radius,f=d>V18.near?1:0,k;b.d=d;
     if(f!==b.far){b.far=f;for(k=0;k<b.L.length;k++)b.L[k].visible=!f;b.bb.visible=!!f;}
@@ -88,4 +88,6 @@ function v18Frame(){if(!V18.on)return;_v18p.copy(cam.position);for(var i=0;i<V18
   var L=V18.sml,n=L.length;for(var j=V18.tick++&7;j<n;j+=8){var e=L[j],m=e.c.distanceTo(_v18p)*V18.px>e.r?0:1;if(e.o.layers.mask!==m)e.o.layers.mask=m;}}
 // 後照鏡用：只留 150 m 內的路／護欄／近樹；地形塊 500 m；遠山、天空照畫
 function v18Mir(on,p){var H=V18.hid,i;if(!on){for(i=0;i<H.length;i++)H[i].visible=true;H.length=0;return;}
-  if(!V18.on)return;for(i=0;i<V18.mir.length;i++){var e=V18.mir[i];if(!e.o.visible||e.big)continue;var d=e.c.distanceTo(p)-e.r;if(d>(e.i?12:e.t?420:130)){e.o.visible=false;H.push(e.o);}}}
+  if(!V18.on)return;for(i=0;i<V18.mir.length;i++){var e=V18.mir[i];if(!e.o.visible||e.big)continue;var d=e.c.distanceTo(p)-e.r;if(d>(e.i?12:e.t?420:130)){e.o.visible=false;H.push(e.o);}}
+  for(i=0;i<V18.spr.length;i++){var o=V18.spr[i];if(o.visible){o.visible=false;H.push(o);}}   // 蒸氣在後照鏡裡太小，不畫
+}

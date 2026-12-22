@@ -114,7 +114,7 @@ QS.high.csmFar=260;QS.mid.csmFar=170;   // v13.2：13.1 這行被上一行的註
 (function(){var c=THREE.ShaderChunk.lights_lambert_vertex,k=c.indexOf('i < NUM_DIR_LIGHTS; i ++ ) {'),e=k<0?-1:c.indexOf('\n',k),f=e<0?-1:c.indexOf('#pragma unroll_loop_end',e),g=f<0?-1:c.lastIndexOf('}',f);
   if(g>e&&e>0){THREE.ShaderChunk.lights_lambert_vertex=c.slice(0,e+1)+'#if !defined( CSM_L1 ) || UNROLLED_LOOP_INDEX == 0\n'+c.slice(e+1,g)+'#endif\n'+c.slice(g);}
   else console.warn('CSM：Lambert 區塊格式不同，Lambert 材質會吃到多盞光');})();
-var csm=null,csmN=0,CSMU={c:{value:[new THREE.Vector2(0,1)]},near:{value:.3},far:{value:300}},CSMMATS=[],csmFov=0,csmAsp=0;
+var csmTk=0,csmMf=0,csm=null,csmN=0,CSMU={c:{value:[new THREE.Vector2(0,1)]},near:{value:.3},far:{value:300}},CSMMATS=[],csmFov=0,csmAsp=0;
 function csmMat(m){if(!m||!(m.isMeshStandardMaterial||m.isMeshPhongMaterial||m.isMeshLambertMaterial))return;if(m.userData.csmV===csmN)return;
   m.defines=m.defines||{};delete m.defines.USE_CSM;delete m.defines.CSM_CASCADES;delete m.defines.CSM_L1;
   if(csmN>0){if(m.isMeshLambertMaterial)m.defines.CSM_L1=1;else{m.defines.USE_CSM=1;m.defines.CSM_CASCADES=csmN;}}
@@ -131,7 +131,9 @@ function csmApply(q){var n=q.csm||0;if(n===csmN&&(!csm||csm.shadowMapSize===q.sh
   sun.visible=!csm;CSMMATS.forEach(function(m){m.userData.csmV=-1;csmMat(m);});scene.children.forEach(function(o){o.userData.csmS=-1;});}
 function csmFrame(){csmScan();if(!csm)return;
   if(Math.abs(cam.fov-csmFov)>.3||cam.aspect!==csmAsp){csmFov=cam.fov;csmAsp=cam.aspect;csm.updateFrustums();csm.getExtendedBreaks(CSMU.c.value);}
-  cam.updateMatrixWorld();csm.update();for(var i=0;i<csm.lights.length;i++){var l=csm.lights[i];l.color.copy(sun.color);l.intensity=sun.intensity;}}
+  cam.updateMatrixWorld();csm.update();for(var i=0;i<csm.lights.length;i++){var l=csm.lights[i];l.color.copy(sun.color);l.intensity=sun.intensity;}
+  // v18.1：中／低畫質的遠層陰影每兩格更新一次，而且跟手機後照鏡錯開（一格畫鏡子、一格畫遠層陰影）→ 每格負擔平均。autoUpdate=false 時 three 會連矩陣一起保留，不會抖
+  if(csm.lights.length>1){var mf=typeof MIR==='undefined'?0:MIR.f,mt=isTouch&&mf!==csmMf;csmMf=mf;csmTk++;csm.lights[csm.lights.length-1].shadow.autoUpdate=save.quality==='high'||(mt?!!(mf&1):!!(csmTk&1));}}
 function applyQuality(){var q=QS[save.quality]||QS.high;AR.cut=0;AR.cutStop=false;renderer.shadowMap.type=save.quality==='high'?THREE.PCFSoftShadowMap:THREE.PCFShadowMap;csmApply(q);PR=Math.min(window.devicePixelRatio||1,q.pr)*AR.scale;
   sun.castShadow=q.shadow>0;
   if(q.shadow&&sun.shadow.mapSize.x!==q.shadow){sun.shadow.mapSize.set(q.shadow,q.shadow);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null;}}
