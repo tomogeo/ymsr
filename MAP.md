@@ -112,7 +112,8 @@
 ### v18 畫面升級＋手機省效能（2026-12-22，分支 v18）
 - 新檔 `03z-opt.js`（V18）：`v18Opt(G)` 由 trackGen 蓋好賽道後呼叫（六條共用，不用改景物檔）。大地形切 1000 m 塊、植物 InstancedMesh 遠於 `V18.near`(36 m，離區塊球面) 改畫照片圖集 `v18Atlas`（8 方位，applySky 時重拍）、`v18Far` 把 v10bb 片狀樹換成真樹照片、小物件距離／像素裁切（用 layers）、後照鏡 `v18Mir`、路面 bl＝曲率（胎痕）、山坡 renderOrder=2 最後畫
 - 新檔 `06c-paint.js`：整台車一個材質（頂點 aS＝槽 `CSLOT`，`uPal`／`uPar` 查色），車漆反光 `cRefl`、車尾細節表 `V18R`（行李廂框、保桿線、車牌、門縫、尾燈位置）；一台車 25 次繪圖 → 約 9 次。`carRefl` 每幀更新
-- 02-render.js：夜晚燈光 `nlight()` 寫在 fog 區塊（所有吃霧的材質都會被照到），`nlFrame` 每幀更新車頭燈＋最近 4 盞路燈（賽道回傳 `lamps`，目前只有陽金有）；SpotLight 只剩高畫質投影用；自訂 ShaderMaterial 要加 `#define NO_NL 1`；中／低畫質陰影改 4 取樣（PCF 分支被換掉）
+- 02-render.js：夜晚燈光 `nlight()` 寫在 fog 區塊（所有吃霧的材質都會被照到），`nlFrame` 每幀更新車頭燈＋最近 4 盞路燈（賽道回傳 `lamps`，v18.1 起六章都有；舊光圈 `glowM` 經 `v18Pool()` 只在 60～115 m 外淡入）；SpotLight 只剩高畫質投影用；自訂 ShaderMaterial 要加 `#define NO_NL 1`；中／低畫質陰影改 4 取樣（PCF 分支被換掉）
 - MeshBasic／Lambert 沒有上傳 cameraPosition → 要用 `uCw`（NLU.cw）
 - 工具：`tools/carsheet.js`（車子近拍）、`tools/perf.js`（兩版相對快慢）
 - race.js 0–17 跟 v17 逐位相同
+- v18.1：`csmFrame` 中／低畫質最遠一層陰影隔格更新，手機上跟後照鏡錯開（`csmTk`／`csmMf`）；蒸氣 Sprite 不進後照鏡。驗收：race 0–17 秒數同 v17、scan 六條 0 段、drift 六條同 v17 基準、ldtest 0 錯誤
