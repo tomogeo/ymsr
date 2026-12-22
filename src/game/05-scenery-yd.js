@@ -277,19 +277,13 @@ function* sceneryYD(G){   // v13.3：generator（見 sceneryBL）
   var KIT0=v10cKit();
   var WALLC=['#968f82','#a39c8d','#8b867b','#ada796','#9c8b74','#7f868c','#a39886','#94856f','#b0aa9b','#8a7d6f','#a08678','#939888','#b39c8a','#8c9a90'].map(function(h){return KIT0.lc(h);});
   var TILEC=['#908b80','#7c8483','#a0987f','#8a7a68','#a8a293','#977d72','#7e8892','#b59c96','#8f9f8a'].map(function(h){return KIT0.lc(h);});
+  var HK=hsNew();
   function house(K,B,cast){var y0=Math.min(surfY(B.x,B.z),PY[B.i]-.2),c=Math.cos(B.rot),sn=Math.sin(B.rot),lo=1e9,hi=-1e9;
     [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(function(p){var X=B.x+p[0]*B.w/2*c-p[1]*B.d/2*sn,Z=B.z+p[0]*B.w/2*sn+p[1]*B.d/2*c,h=surfY(X,Z);lo=Math.min(lo,h);hi=Math.max(hi,h);});
     if(hi-lo>7)return false;var ext=(B.town||B.i*DS>4100)?1.9:.6,okc=true;[[-1,-1],[1,-1],[-1,1],[1,1]].forEach(function(p){var X=B.x+p[0]*B.w/2*c-p[1]*(B.d/2+ext)*sn,Z=B.z+p[0]*B.w/2*sn+p[1]*(B.d/2+ext)*c;if(distRoad(X,Z,30)<6.8)okc=false;});if(!okc)return false;var base=Math.max(lo,Math.min(hi,PY[B.i]+.15))-.1,fh=3.1,hh=B.fl*fh,r=v10hash(B.x*.13+B.z*.71),wc=WALLC[Math.floor(r*WALLC.length)],tile=r>.45;
     if(tile)wc=TILEC[Math.floor(r*37)%TILEC.length];
-    if(lo<base-.2)K.box(B.x,lo-.5,B.z,B.w,base-lo+.5,B.d,B.rot,KIT0.lc('#8d8b86'),0,null,5,base,true);   // 下坡側露出的基礎
-    var shop=B.town||(B.i*DS>4100&&r<.35);K.box(B.x,base,B.z,B.w,hh,B.d,B.rot,wc,shop?2:1,KIT0.lc('#8f8c86'),5,base);
-    K.box(B.x,base+hh,B.z,B.w+.1,.9,B.d+.1,B.rot,wc,0,KIT0.lc('#77756f'),5,base+hh);   // 女兒牆
-    var r2=v10hash(B.x*.37+1.3);
-    if(r2<.45){var aw=B.w*(.5+.3*r2),ad=B.d*.6;K.box(B.x+(r2-.2)*2*c,base+hh+.9,B.z+(r2-.2)*2*sn,aw,2.5,ad,B.rot,KIT0.lc(r2<.2?'#7f8a90':'#a3a9ab'),0,KIT0.lc(r2<.2?'#3f6f8f':'#8c9294'),5,base+hh+.9);}   // 頂樓加蓋（鐵皮）
-    else if(r2<.75){K.gable(B.x,base+hh+.9,B.z,B.w*.95,B.d*.95,1.8,B.rot,KIT0.lc(r2<.6?'#9a4a36':'#4d5560'),5,.3);}
-    var tk=v10hash(B.z*.53+2.1);if(tk<.7){var tx=B.x+(tk-.35)*B.w*.8*c,tz=B.z+(tk-.35)*B.w*.8*sn;K.cyl(tx,base+hh+.9,tz,.65,1.3,8,KIT0.lc(tk<.35?'#d8d8d4':'#5c86a8'),0);}   // 水塔
-    if(!B.town&&r<.5){var ad2=-B.sd;K.box(B.x+ad2*(-sn)*(B.d/2+.25),base+2.2,B.z+ad2*c*(B.d/2+.25),.9,.5,.5,B.rot,KIT0.lc('#e8e8e4'),0,null,5,base);}   // 冷氣室外機
-    if(B.town||shop){var ad3=-B.sd;K.box(B.x+ad3*(-sn)*(B.d/2+.9),base+2.9,B.z+ad3*c*(B.d/2+.9),B.w,.12,1.8,B.rot,KIT0.lc(r<.3?'#6f8a6e':'#8c7f70'),0,null,5,base);}   // 騎樓遮雨棚
+    var shop=B.town||(B.i*DS>4100&&r<.35)||(B.i*DS>4100&&B.i*DS<4720&&r<.8),f=-B.sd,la=Math.abs(latOf(B.i,B.x,B.z))-B.d/2;
+    hsHouse(HK,B.i,{x:B.x,z:B.z,w:B.w,d:B.d,rot:B.rot,f:f},{base:base,lo:lo,fl:B.fl,shop:shop,seed:r,hf:surfY,room:Math.max(0,la-6.7)});
     ALL.bld++;return true;}
   for(var r0=0;r0<N-1;r0+=CHR){yield .46+.3*r0/N;var r1=Math.min(N-1,r0+CHR),Gc=new THREE.Group(),rows=[];for(i=r0;i<=r1;i++)rows.push(i);var ci=r0/CHR;
     var bx=0,bz=0,by=0;rows.forEach(function(i){bx+=PX[i];bz+=PZ[i];by+=PY[i];});bx/=rows.length;bz/=rows.length;by/=rows.length;var rad=0;rows.forEach(function(i){rad=Math.max(rad,Math.hypot(PX[i]-bx,PZ[i]-bz));});
@@ -348,7 +342,7 @@ function* sceneryYD(G){   // v13.3：generator（見 sceneryBL）
         if(rnd()<.018){lat=9.6+rnd()*9;P(i,sd*lat,0,q3);x=q3.x;z=q3.z;if(!occ(x,z)&&!nearRoad(x,z,i,8)){y=gY(i,sd,lat,x,z);var hf2=.9+rnd()*.5,cc=rnd(),col=cc<.5?[.55,.85,.38]:(cc<.75?[1.25,.62,.22]:[1.15,.34,.2]);put(TF,x,y-.25,z,hf2,hf2,rnd()*6.28,col[0],col[1],col[2]);}}}}
     // ---- 建築（本區的民宅合併成一個網格） ----
     var K=v10cKit();(BLDC[ci]||[]).forEach(function(B){house(K,B);});
-    var Gb=new THREE.Group(),bg=K.geo();if(bg){var bm=new THREE.Mesh(bg,bldM);bm.castShadow=true;bm.receiveShadow=true;Gb.add(bm);Gc.userData.bmesh=bm;}
+    var Gb=new THREE.Group(),HQ=HK.kit(r0);hsFinK(HQ,Gb);hsSweep(HQ.pads,[TB,TC,TS,TG,TK,TF]);var bg=K.geo();if(bg){var bm=new THREE.Mesh(bg,bldM);bm.castShadow=true;bm.receiveShadow=true;Gb.add(bm);Gc.userData.bmesh=bm;}
     var Gv=new THREE.Group();[TB,TC,TS,TK,TF,tpl,LPm,LNm,CAMm,dl].forEach(function(M){fin(M,Gv);});if(WIRE)Gv.add(WIRE);[posts,refl].forEach(function(M){fin(M,Gn);});
     var Gg=new THREE.Group();fin(TG,Gg);Gc.add(Gv,Gg,Gn,Gb);
     var cast=[TB,TC,TS,TK,TF,posts,dl,tpl,LPm,CAMm].concat(Gc.children.filter(function(o){return o.isMesh&&(o.material===railMat||o.material===wallM2);}));if(Gb.children[0])cast.push(Gb.children[0]);
@@ -445,11 +439,8 @@ function* sceneryYD(G){   // v13.3：generator（見 sceneryBL）
     vg.computeBoundingSphere();var vm=new THREE.Mesh(vg,bldM);vm.castShadow=true;vm.receiveShadow=true;vm.name='v11view';LM.add(vm);})();
   var strGlow=points(STR_L,3.2,0xffb060,false,G),strBulb=points(STR_L,.7,0xfff0d0,false,G);strGlow.visible=strBulb.visible=false;
   // --- 便利商店（白色店面＋彩色帶，無任何商標或字）、公車亭 ---
-  var shopLit=[];SHOPS.forEach(function(Sh,n){var o={x:Sh.x,z:Sh.z,rot:Sh.rot},y=Sh.y,band=[['#1f8a5a','#e8772e'],['#2a62b8','#e23b3b'],['#f08a1d','#2a9d5c']][n%3];
-    var ctr=loc(o,0,1.5);LK.box(ctr[0],y,ctr[1],12,4.4,9,o.rot,lc('#f2f1ec'),0,lc('#9a9893'),5,y);
-    var fr=loc(o,0,1.5-4.55);LK.box(fr[0],y+.15,fr[1],10.5,2.9,.1,o.rot,lc('#cfe4ea'),4,null,5,y,true);
-    var b1=loc(o,0,1.5-4.62);LK.box(b1[0],y+3.2,b1[1],12.1,.42,.12,o.rot,lc(band[0]),0,null,5,y,true);LK.box(b1[0],y+3.65,b1[1],12.1,.3,.12,o.rot,lc(band[1]),0,null,5,y,true);
-    LK.box(b1[0],y+2.95,b1[1],12.4,.2,1.4,o.rot,lc('#e9e9e4'),0,lc('#e9e9e4'),5,y);
+  var HCV=hsNew();var shopLit=[];SHOPS.forEach(function(Sh,n){var o={x:Sh.x,z:Sh.z,rot:Sh.rot},y=Sh.y,band=[['#1f8a5a','#e8772e'],['#2a62b8','#e23b3b'],['#f08a1d','#2a9d5c']][n%3];
+    var ctr=loc(o,0,1.5);hsHouse(HCV,Sh.i,{x:ctr[0],z:ctr[1],w:13,d:9,rot:o.rot,f:-1},{base:y,lo:y,fl:1,shop:1,cvs:[['#e9e7df','#2f8f63','#e07a34'],['#e9e7df','#2a62b8','#d8473f'],['#e9e7df','#e8902a','#2f9560']][n%3],name:18,seed:.31+n*.13,hf:function(x9,z9){return Math.max(y,surfY(x9,z9));},room:4.2});
     var p0=loc(o,0,-5.6);shopLit.push(p0[0],y+2.4,p0[1]);});
   SHELT.forEach(function(Sb,n){var i0=Sb.i,ty=sideType(i0,Sb.sd),lat=Sb.sd*8.3;P(i0,lat,0,q3);var y=ty==='s'?PY[i0]+.18:Math.max(PY[i0]+.1,own(i0,lat)-.2),o={x:q3.x,z:q3.z,rot:TH[i0]+(Sb.sd>0?0:Math.PI)},RL=lc('#4a5560');
     var bk=loc(o,0,.8);LK.box(bk[0],y,bk[1],4.2,.15,1.9,o.rot,lc('#9b978f'),0,lc('#9b978f'),5,y);
@@ -505,7 +496,7 @@ function* sceneryYD(G){   // v13.3：generator（見 sceneryBL）
     LMP.push(['shilin',Math.round(ex),Math.round(y),Math.round(ez)]);})();
   [HE,PA,JU,LTB,LSK].forEach(function(M){fin(M,LM);});
   var lg=LK.geo();if(lg){var lmM=new THREE.Mesh(lg,bldM);lmM.castShadow=true;lmM.receiveShadow=true;LM.add(lmM);}
-  var shopGlow=points(shopLit,7,0xfff2d8,false,G);
+  hsFin(HCV,G);var shopGlow=points(shopLit,7,0xfff2d8,false,G);
   // --- 路牌升級：鋁板＋背面＋支架，夜晚像反光（emissive） ---
   var signPole=new THREE.MeshStandardMaterial({color:C(0x8a9096),metalness:.6,roughness:.45}),signBack=new THREE.MeshStandardMaterial({color:C(0x9aa0a6),metalness:.5,roughness:.55,side:THREE.DoubleSide});
   function twSign2(kind,s,side){var i0=Math.round(s/DS),ty=sideType(i0,side),lat=side*8.0,w=kind==='lim'?1.3:2.5,h=kind==='lim'?1.3:1.56,top=2.9,tex=twTex(kind),gy=own(i0,lat)-.15;

@@ -81,7 +81,7 @@ function v18Opt(G){V18.types.forEach(function(t){t.m.material.dispose();});V18.t
     V18.mir.push({o:o,c:s.center.clone().applyMatrix4(o.matrixWorld),r:s.radius*sc,i:!!o.isInstancedMesh,t:!!o.userData.v18t,big:s.radius*sc>400&&!o.isInstancedMesh});});
   V18.sml=V18.mir.filter(function(e){return !e.i&&!e.t&&e.r<14&&e.o.isMesh;});V18.tick=0;V18.px=.013;V18.spr=[];G.traverse(function(o){if(o.isSprite)V18.spr.push(o);});V18.stat=st;}
 var _v18p=new THREE.Vector3();
-function v18Frame(){if(!V18.on)return;_v18p.copy(cam.position);for(var i=0;i<V18.bks.length;i++){var b=V18.bks[i],d=b.s.center.distanceTo(_v18p)-b.s.radius,f=d>V18.near?1:0,k;b.d=d;
+function v18Frame(){hsFrame();if(!V18.on)return;_v18p.copy(cam.position);for(var i=0;i<V18.bks.length;i++){var b=V18.bks[i],d=b.s.center.distanceTo(_v18p)-b.s.radius,f=d>V18.near?1:0,k;b.d=d;
     if(f!==b.far){b.far=f;for(k=0;k<b.L.length;k++)b.L[k].visible=!f;b.bb.visible=!!f;}
     var sv=d<V18.small;if(sv!==b.sv){b.sv=sv;for(k=0;k<b.sm.length;k++)b.sm[k].visible=sv;}}
   // 太小（不到約 6 個像素）的單件物品不畫（路牌、小屋細件…）：用 layers 開關，不跟各賽道自己的 visible 打架；每格只檢查 1/8
