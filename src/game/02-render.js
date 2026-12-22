@@ -7,6 +7,11 @@ var GPU_IGPU=/Intel/i.test(GPU_NAME)&&!/\bArc\b/i.test(GPU_NAME)||/AMD Radeon\(T
 var GPU_MSG='';if(GPU_IGPU&&!save.qPick&&!save.gpuChk){save.gpuChk=1;if(save.quality==='high'){save.quality='mid';GPU_MSG='偵測到內建顯示卡，畫質自動改成「中」（設定可調整）';}try{persist();}catch(e){}}
 renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1;
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+// v18：中／低畫質的陰影邊緣改成 4 次取樣（原本每個像素 16 次，手機最吃的項目之一）；高畫質維持原本的 PCFSoft。做法＝把 PCF 分支換成 4 點雙線性
+(function(){var c=THREE.ShaderChunk.shadowmap_pars_fragment,a=c.indexOf('#if defined( SHADOWMAP_TYPE_PCF )'),b=c.indexOf('#elif defined( SHADOWMAP_TYPE_PCF_SOFT )');if(a<0||b<a){console.warn('陰影區塊格式不同，略過 4 次取樣');return;}
+  THREE.ShaderChunk.shadowmap_pars_fragment=c.slice(0,a)+'#if defined( SHADOWMAP_TYPE_PCF )\nvec2 ts=vec2(1.0)/shadowMapSize;vec2 uv=shadowCoord.xy-ts*.5;vec2 f=fract(uv*shadowMapSize);uv=(floor(uv*shadowMapSize)+.5)*ts;\n'+
+    'float s0=texture2DCompare(shadowMap,uv,shadowCoord.z),s1=texture2DCompare(shadowMap,uv+vec2(ts.x,0.0),shadowCoord.z),s2=texture2DCompare(shadowMap,uv+vec2(0.0,ts.y),shadowCoord.z),s3=texture2DCompare(shadowMap,uv+ts,shadowCoord.z);\n'+
+    'shadow=mix(mix(s0,s1,f.x),mix(s2,s3,f.x),f.y);\n'+c.slice(b);})();
 
 // v10：高度霧／山嵐 — 低於相機的谷地多一層霧（山嵐），高過相機的山少一點霧
 // v13.2：夜晚高出地平線的遠山，霧色跟著天空（越高越暗、朝城市方向帶橘色光暈）；以前霧一律深藍 → 遠山像一片藍色剪紙、邊緣一格一格。低於地平線的海面不變
@@ -26,7 +31,7 @@ THREE.ShaderChunk.fog_pars_fragment='#ifdef USE_FOG\n\tuniform vec3 fogColor;\n\
   'for(int j=0;j<4;j++){if(uLm[j].w<.01)continue;vec3 d=uLm[j].xyz-P;float q=dot(d,d);float nd=max(dot(N,d)/sqrt(q),0.0);E+=vec3(1.0,.66,.33)*(uLm[j].w*(nd*.85+.06)*smoothstep(900.0,60.0,q)*34.0/(q+22.0));}return E;}\n'+
   '\t#ifdef FOG_EXP2\n\t\tuniform float fogDensity;\n\t#else\n\t\tuniform float fogNear;\n\t\tuniform float fogFar;\n\t#endif\n#endif\n';
 THREE.ShaderChunk.fog_fragment='#ifdef USE_FOG\n'+
-  ''+(NLOK?'':'#define NO_NL 1\n')+'#ifndef NO_NL\nif(uNL>.5){\n#if defined( STANDARD )\nvec3 nN=normalize((vec4(normal,0.0)*viewMatrix).xyz);\n#else\nvec3 nN=normalize(cross(dFdx(vFogW),dFdy(vFogW)));if(dot(nN,vFogW)>0.0)nN=-nN;\n#endif\nvec3 nE=nlight(nN)*diffuseColor.rgb;nE=nE/(1.0+.55*nE);vec3 nC=gl_FragColor.rgb;if(uNL>1.5)nC=pow(max(nC,0.0),vec3(2.2));nC=1.0-(1.0-min(nC,1.0))*exp(-nE)+max(nC-1.0,0.0);if(uNL>1.5)nC=pow(nC,vec3(.4545));gl_FragColor.rgb=nC;\n}\n#endif\n'+
+  ''+(NLOK?'':'#define NO_NL 1\n')+'#ifndef NO_NL\nif(uNL>.5&&fogDepth<170.0){\n#if defined( STANDARD )\nvec3 nN=normalize((vec4(normal,0.0)*viewMatrix).xyz);\n#else\nvec3 nN=normalize(cross(dFdx(vFogW),dFdy(vFogW)));if(dot(nN,vFogW)>0.0)nN=-nN;\n#endif\nvec3 nE=nlight(nN)*diffuseColor.rgb;nE=nE/(1.0+.55*nE);vec3 nC=gl_FragColor.rgb;if(uNL>1.5)nC=pow(max(nC,0.0),vec3(2.2));nC=1.0-(1.0-min(nC,1.0))*exp(-nE)+max(nC-1.0,0.0);if(uNL>1.5)nC=pow(nC,vec3(.4545));gl_FragColor.rgb=nC;\n}\n#endif\n'+
   '\t#ifdef FOG_EXP2\n\t\tfloat fogFactor = 1.0 - exp( - fogDensity * fogDensity * fogDepth * fogDepth );\n\t#else\n'+
   '\t\tfloat fogFactor = smoothstep( fogNear, fogFar, fogDepth );\n\t\tfogFactor *= 1.0 - 0.4 * clamp( vFogDY / 350.0, 0.0, 1.0 );\n'+
   '\t\tfloat mist = uMist * clamp( - vFogDY / 60.0, 0.0, 1.0 ) * smoothstep( 20.0, 20.0 + ( fogFar - fogNear ) * 0.3, fogDepth );\n'+
@@ -127,7 +132,7 @@ function csmApply(q){var n=q.csm||0;if(n===csmN&&(!csm||csm.shadowMapSize===q.sh
 function csmFrame(){csmScan();if(!csm)return;
   if(Math.abs(cam.fov-csmFov)>.3||cam.aspect!==csmAsp){csmFov=cam.fov;csmAsp=cam.aspect;csm.updateFrustums();csm.getExtendedBreaks(CSMU.c.value);}
   cam.updateMatrixWorld();csm.update();for(var i=0;i<csm.lights.length;i++){var l=csm.lights[i];l.color.copy(sun.color);l.intensity=sun.intensity;}}
-function applyQuality(){var q=QS[save.quality]||QS.high;AR.cut=0;AR.cutStop=false;csmApply(q);PR=Math.min(window.devicePixelRatio||1,q.pr)*AR.scale;
+function applyQuality(){var q=QS[save.quality]||QS.high;AR.cut=0;AR.cutStop=false;renderer.shadowMap.type=save.quality==='high'?THREE.PCFSoftShadowMap:THREE.PCFShadowMap;csmApply(q);PR=Math.min(window.devicePixelRatio||1,q.pr)*AR.scale;
   sun.castShadow=q.shadow>0;
   if(q.shadow&&sun.shadow.mapSize.x!==q.shadow){sun.shadow.mapSize.set(q.shadow,q.shadow);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null;}}
   spot.intensity=night&&(q.spot||!NLOK)?(NLOK?1.6:4.5):0;spot.visible=spot.intensity>0;spot.castShadow=q.spot&&night;

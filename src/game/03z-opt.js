@@ -69,6 +69,8 @@ function v18Opt(G){V18.types.forEach(function(t){t.m.material.dispose();});V18.t
     g.setAttribute('aT',new THREE.InstancedBufferAttribute(aT,4));im.castShadow=im.receiveShadow=false;im.visible=false;im.name='v18bb';P.add(im);
     var small=P.children.filter(function(o){return o!==im&&L.indexOf(o)<0&&o.isInstancedMesh&&(function(){var p=o.geometry.attributes.position.array,r=0;for(var k=0;k<p.length;k+=3)r=Math.max(r,Math.abs(p[k]),Math.abs(p[k+1]),Math.abs(p[k+2]));return r<1.4;})();});
     V18.bks.push({P:P,L:L,bb:im,s:bs,sm:small,far:-1});st.bk++;st.trees+=n;st.sm+=small.length;});
+  // 山坡最耗顯示卡（一半以上）→ 最後才畫：被車、路、樹擋住的部分就不用算
+  G.traverse(function(o){if(o.isMesh&&v18Key(o.material)==='v10ter3'&&!o.renderOrder)o.renderOrder=2;});
   // 路面胎痕：依曲率（前後 14 m 平均）填頂點 bl；接近直線＝0
   var KA=new Float32Array(N),ki,kj;for(ki=0;ki<N;ki++){var ks=0,kc=0;for(kj=Math.max(0,ki-7);kj<=Math.min(N-1,ki+7);kj++){ks+=T[kj];kc++;}KA[ki]=clamp((Math.abs(ks/kc)-.012)/.022,0,1);}
   G.traverse(function(o){if(!o.isMesh||v18Key(o.material)!=='v18road'||!o.geometry.attributes.bl)return;var uv=o.geometry.attributes.uv.array,b=o.geometry.attributes.bl;for(var k=0;k<b.count;k++)b.array[k]=KA[clamp(Math.round(uv[k*2+1]*V10M.RLEN/DS),0,N-1)];b.needsUpdate=true;});
