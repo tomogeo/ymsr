@@ -217,7 +217,7 @@ function* sceneryYD(G){   // v13.3：generator（見 sceneryBL）
   var GSak=geoSakura(),GSg=geoSweetgum(),GJu=geoJuniper(),GPa=geoPalm(),GHe=geoHedge(),GLp=geoStreetLamp(),GCam=geoSpeedCam();
   var bldM=v10cBldMat();
   var lampLens=new THREE.MeshBasicMaterial({color:new THREE.Color(.6,.6,.58)}),lensG=new THREE.BoxGeometry(.3,.04,.62).translate(0,7.83,-2.85);
-  var glowM=new THREE.MeshBasicMaterial({map:puffTex,color:new THREE.Color(.55,.36,.17),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4,toneMapped:false});
+  var glowM=new THREE.MeshBasicMaterial({map:puffTex,color:new THREE.Color(.55,.36,.17),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4,toneMapped:false});v18Pool(glowM);
   var swM=new THREE.MeshStandardMaterial({color:C(0xa8a6a0),roughness:.9,map:VM.concMat.map,side:THREE.DoubleSide}),wallM2=VM.concMatV.clone();wallM2.side=THREE.DoubleSide;   // 人行道
   // ---------- 地表顏色（路旁網格、外圍高度場、30 m 區域地形共用 → 接縫看不出來） ----------
   function terCol(x,z,h,d,dn,o){var n=vnoise(x/40,z/40,44),dry=Math.max(0,Math.min(1,(n-.35)*2))*.5;
@@ -584,7 +584,7 @@ function* sceneryYD(G){   // v13.3：generator（見 sceneryBL）
   V10C_STATS={chunks:CHUNKS.length,tiles:TILES.length,inst:ALL.inst,houses:ALL.bld,amHouses:AMH.length,shops:SHOPS.length,shelters:SHELT.length,lamps:LAMPS.length,speedCams:SCAM.length,walls:RWALL.length,pads:FLAT.length,
     regionalTris:RG?RG.geometry.index.count/3:0,farTrees:RBB?RBB.count:0,lm:LMP,
     ms:{plan:Math.round(T05-T0),hfield:Math.round(T1-T05),chunks:Math.round(T2-T1),tiles:Math.round(T3-T2),landmarks:Math.round(T4-T3),total:Math.round(T5-T0)}};
-  return {quality:function(q2){ql=QL[q2]||1;RBB.visible=q2!=='low';},steam:[],ENDX:(F.basin[0]-cx)/GD0,ENDZ:(F.basin[1]-cz)/GD0,cx:cx,cz:cz,minY:minY,fog:[40,560,220,2600],city:CITY,H:H,
+  return {lamps:lampPts,quality:function(q2){ql=QL[q2]||1;RBB.visible=q2!=='low';},steam:[],ENDX:(F.basin[0]-cx)/GD0,ENDZ:(F.basin[1]-cz)/GD0,cx:cx,cz:cz,minY:minY,fog:[40,560,220,2600],city:CITY,H:H,
     frame:function(){v10U.time.value=performance.now()/1000;cull();cityFrame();},
     sky:function(n){lampGlow.visible=townGlow.visible=shopGlow.visible=n;LP.forEach(function(p){p.visible=n;});acc.visible=n;V10C_BLDU.night.value=n?1:0;
       setC(reflM.color,n?0xffb040:0xd08a1e);MBB.color.setScalar(n?.16:1);SIGNM.forEach(function(m){m.color.setScalar(n?.62:1);});LMSIGN.forEach(function(m){m.emissiveIntensity=n?.32:0;});

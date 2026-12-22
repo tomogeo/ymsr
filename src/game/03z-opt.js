@@ -40,6 +40,8 @@ function v18Far(){if(V18.fb||!V10M||!V18.bs)return;var C=save.quality==='low'?96
   [[gA,-4.7,4.7,-.1,5.6],[gB,-1.5,1.5,0,7.3]].forEach(function(q,k){S.add(q[0]);c.left=q[1];c.right=q[2];c.bottom=q[3];c.top=q[4];c.near=.1;c.far=60;c.position.set(0,0,30);c.up.set(0,1,0);c.lookAt(0,0,0);c.updateProjectionMatrix();rt.viewport.set(k*C,0,C,C);rt.scissor.set(k*C,0,C,C);rt.scissorTest=true;R.setRenderTarget(rt);R.render(S,c);S.remove(q[0]);});
   rt.scissorTest=false;rt.viewport.set(0,0,C*2,C);R.setRenderTarget(ort);R.setClearColor(cc,ca);R.autoClear=ac;R.shadowMap.autoUpdate=au;mb.dispose();mc.dispose();
   V10M.MBB.map=rt.texture;V10M.MBB.alphaTest=.42;V10M.MBB.needsUpdate=true;}
+// 路燈在地上的光圈貼片：近處改由 nlight() 真的照亮路面，貼片只留給遠處（60～115 m 漸變）
+function v18Pool(m){return v10setup(m,'v18pool',function(s){s.fragmentShader='#define NO_NL 1\n'+s.fragmentShader.replace('#include <fog_fragment>','#include <fog_fragment>\n#ifdef USE_FOG\ngl_FragColor.rgb*=NLPF;\n#endif'.replace('NLPF',NLOK?'smoothstep(60.0,115.0,fogDepth)':'1.0'));});}
 function C_(h){return new THREE.Color(h).convertSRGBToLinear();}
 V18.rows={value:1};V18.tex={value:null};
 function v18BBMat(){if(V18.bbm)return V18.bbm;var m=new THREE.MeshBasicMaterial({map:new THREE.Texture(),alphaTest:.4,side:THREE.DoubleSide});m.map.encoding=THREE.sRGBEncoding;

@@ -188,7 +188,7 @@ function* sceneryBL(G){   // v13.3：改成 generator，讀取時分很多小段
   var GTun=geoArchTree(),GBam=geoBamboo(),GTunF=geoArchTreeFar(),GBamF=geoBambooFar(),GBF=geoBroadFar(),GCF=geoCedarFar(),GHe=geoHedge(),GLp=geoStreetLamp(),GCam=geoSpeedCam();
   var bldM=v10cBldMat();
   var lampLens=new THREE.MeshBasicMaterial({color:new THREE.Color(.6,.6,.58)}),lensG=new THREE.BoxGeometry(.3,.04,.62).translate(0,7.83,-2.85);
-  var glowM=new THREE.MeshBasicMaterial({map:puffTex,color:new THREE.Color(.55,.36,.17),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4,toneMapped:false});
+  var glowM=new THREE.MeshBasicMaterial({map:puffTex,color:new THREE.Color(.55,.36,.17),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4,toneMapped:false});v18Pool(glowM);
   var swM=new THREE.MeshStandardMaterial({color:C(0xa8a6a0),roughness:.9,map:VM.concMat.map,side:THREE.DoubleSide}),wallM2=VM.concMatV.clone();wallM2.side=THREE.DoubleSide;   // 人行道
   // ---------- 地表顏色（路旁網格、外圍高度場、30 m 區域地形共用 → 接縫看不出來） ----------
   function terCol(x,z,h,d,dn,o){var n=vnoise(x/40,z/40,44),dry=Math.max(0,Math.min(1,(n-.35)*2))*.5;
@@ -608,7 +608,7 @@ function* sceneryBL(G){   // v13.3：改成 generator，讀取時分很多小段
     regionalTris:RG?RG.geometry.index.count/3:0,farTrees:RBB?RBB.count:0,lm:LMP,
     ms:{plan:Math.round(T05-T0),hfield:Math.round(T1-T05),chunks:Math.round(T2-T1),tiles:Math.round(T3-T2),landmarks:Math.round(T4-T3),total:Math.round(T5-T0)}};
   V10C_STATS.bl3=LAKEST;
-  return {quality:function(q2){ql=QL[q2]||1;RBB.visible=q2!=='low';var lo=q2==='low';LAKEN.forEach(function(e){e[0].count=lo?Math.ceil(e[1]*.55):e[1];});CHUNKS.forEach(function(Cq){Cq.userData.lo=lo;(Cq.userData.x||[]).forEach(function(M2){M2.visible=!lo;});});farPts.geometry.setDrawRange(0,lo?190:380);nearPts.geometry.setDrawRange(0,lo?150:nearL.p.length/3);},
+  return {lamps:lampPts,quality:function(q2){ql=QL[q2]||1;RBB.visible=q2!=='low';var lo=q2==='low';LAKEN.forEach(function(e){e[0].count=lo?Math.ceil(e[1]*.55):e[1];});CHUNKS.forEach(function(Cq){Cq.userData.lo=lo;(Cq.userData.x||[]).forEach(function(M2){M2.visible=!lo;});});farPts.geometry.setDrawRange(0,lo?190:380);nearPts.geometry.setDrawRange(0,lo?150:nearL.p.length/3);},
     steam:[],ENDX:-.5,ENDZ:-.866,cx:cx,cz:cz,minY:minY,fog:[40,560,220,2600],city:CITY,H:H,
     leave:function(){poleM.color.setScalar(1);stars.material.opacity=1;moon.material.opacity=1;VEIL.visible=false;CONES.forEach(function(c){c.visible=false;});},
     frame:blFrame,

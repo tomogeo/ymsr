@@ -100,7 +100,7 @@ function* sceneryReal(G,CF){   // generator（讀取時分段做，yield 的數�
   var GBF=geoBroadFar(),GCF=geoCedarFar(),GHe=geoHedge(),GLp=geoStreetLamp(),GCam=geoSpeedCam();
   var bldM=v10cBldMat();
   var lampLens=new THREE.MeshBasicMaterial({color:new THREE.Color(.6,.6,.58)}),lensG=new THREE.BoxGeometry(.3,.04,.62).translate(0,7.83,-2.85);
-  var glowM=new THREE.MeshBasicMaterial({map:puffTex,color:new THREE.Color(.55,.36,.17),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4,toneMapped:false});
+  var glowM=new THREE.MeshBasicMaterial({map:puffTex,color:new THREE.Color(.55,.36,.17),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4,toneMapped:false});v18Pool(glowM);
   var swM=new THREE.MeshStandardMaterial({color:C(0xa8a6a0),roughness:.9,map:VM.concMat.map,side:THREE.DoubleSide}),wallM2=VM.concMatV.clone();wallM2.side=THREE.DoubleSide;   // 人行道
   // ---------- 地表顏色（路旁網格、外圍高度場、30 m 區域地形共用 → 接縫看不出來） ----------
   function terCol(x,z,h,d,dn,o){var n=vnoise(x/40,z/40,44),dry=Math.max(0,Math.min(1,(n-.35)*2))*.5;
@@ -332,7 +332,7 @@ function* sceneryReal(G,CF){   // generator（讀取時分段做，yield 的數�
     ms:{plan:Math.round(T05-T0),hfield:Math.round(T1-T05),chunks:Math.round(T2-T1),tiles:Math.round(T3-T2),landmarks:Math.round(T4-T3),total:Math.round(T5-T0)}};
   // 夜空的橘色光暈方向＝路線終點方向（山下的城市；之後做燈海時再換成真正的盆地方位）
   var ex=PX[N-1]-PX[0],ez=PZ[N-1]-PZ[0],el=Math.hypot(ex,ez)||1;
-  return {quality:function(q2){ql=QL[q2]||1;RBB.visible=q2!=='low';if(LMK.quality)LMK.quality(q2);var lo=q2==='low';CHUNKS.forEach(function(Cq){Cq.userData.lo=lo;(Cq.userData.x||[]).forEach(function(M2){M2.visible=!lo;});});},
+  return {lamps:lampPts,quality:function(q2){ql=QL[q2]||1;RBB.visible=q2!=='low';if(LMK.quality)LMK.quality(q2);var lo=q2==='low';CHUNKS.forEach(function(Cq){Cq.userData.lo=lo;(Cq.userData.x||[]).forEach(function(M2){M2.visible=!lo;});});},
     steam:LMK.steam||[],ENDX:LMK.ENDX!=null?LMK.ENDX:ex/el,ENDZ:LMK.ENDZ!=null?LMK.ENDZ:ez/el,city:LMK.city||null,cx:cx,cz:cz,minY:minY,fog:[40,560,220,2600],H:H,
     frame:function(){v10U.time.value=performance.now()/1000;cull();if(LMK.frame)LMK.frame();},
     sky:function(n){lampGlow.visible=n;V10C_BLDU.night.value=n?1:0;if(LMK.sky)LMK.sky(n);
