@@ -117,3 +117,12 @@
 - 工具：`tools/carsheet.js`（車子近拍）、`tools/perf.js`（兩版相對快慢）
 - race.js 0–17 跟 v17 逐位相同
 - v18.1：`csmFrame` 中／低畫質最遠一層陰影隔格更新，手機上跟後照鏡錯開（`csmTk`／`csmMf`）；蒸氣 Sprite 不進後照鏡。驗收：race 0–17 秒數同 v17、scan 六條 0 段、drift 六條同 v17 基準、ldtest 0 錯誤
+
+### v18.2 台灣街景房子（2026-12-22，分支 v182）
+- 新檔 `04b-houses.js`：`hsHouse(S,i,B,o)` 蓋一棟（o：fl、shop、style 0 公寓／1 旅館大樓／2 圍牆宅邸、roof gable／hip、rtin 鐵皮瓦、fin 飾面 0 二丁掛 1 馬賽克 2 洗石子 3 油漆 4 石材 5 紅磚、cvs 便利商店、name 店名編號、far 不做小東西）；牆、窗、屋內、店面都在 `hsMat` 用公式畫，陽台／鐵窗／冷氣／招牌／機車／圍牆是立體的。著色器內變數不能叫 r0、r1、r4、m1、v1…（three 的 cube_uv 有同名 #define）
+- 地標檔用 `hsLM(B,o,surfY)`（B 要有 x,z,rot,w,d,lo,hi,i 和 lat 或 side），蓋在 `HS.g`，trackGen 結束時 `hsEnd(G)` 產生網格；仰德（HK、HCV）和故宮段（HKZ、HKF）自己一組
+- 店名 `HSNS`（每條路 28 個，全部虛構；yt 前 14 個是旅館，用 `hsHotel`）；招牌一條路一張圖集，換賽道時別條的貼圖會 dispose
+- 近處小東西（冷氣、鐵窗、盆栽、機車、落水管）`HS.near`＝62 m 內才畫（低畫質 20 m），`hsFrame()` 每格檢查
+- 門前鋪面上的草木用 `hsSweep` 事後拿掉，不影響亂數順序；幾何有壓縮（法線／顏色／種類 1 位元組、牆面座標公分 Int16、有 index），仰德房子約 10 MB
+- 舊的 `v10cBldMat`（學校、博物館、美式洋房、日式旅館）：磁磚遠處淡掉不起波紋、玻璃反射天空、窗簾
+- 測試：`__game.hs().pos[tk]`＝房子里程清單
