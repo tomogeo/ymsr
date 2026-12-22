@@ -62,11 +62,11 @@ function* lmZSb(G,X){
   // 店家 2～4 層（一樓店面＋樓上窗、騎樓雨遮、屋頂水塔）
   var HKZ=hsNew(),HKF=hsNew();   // v18.2：店家、民宅、餐廳都改用 04b-houses.js 的 hsHouse（HKF＝第二排／對岸，少一點細節）
   function hsZ(B,o){var la=Math.abs(latOf(B.i,B.x,B.z))-B.d/2;o.base=B.hi;o.lo=B.lo;o.hf=surfY;o.seed=hash(B.x*.173+B.z*.311);o.room=Math.max(0,Math.min(la-6.8,KCUR===KS?5:2.2));hsHouse(KCUR===KS?HKZ:HKF,B.i,{x:B.x,z:B.z,w:B.w,d:B.d,rot:B.rot,f:-1},o);ALL_B++;}
-  function shop(B,fl,wc,nm){hsZ(B,{fl:fl,shop:1,name:14+(nameI++)%NAMES.length});}
+  function shop(B,fl,wc,nm){hsZ(B,{fl:fl,shop:1});}
   function house(B,fl,wc,rc){hsZ(B,{fl:fl,roof:B.w>B.d*1.05?'gable':'hip',rc:rc});}
   // 餐廳：二層、一樓大門面＋灰瓦四坡頂、燈籠一排
   function restaurant(B,wc,nm){for(var u=-3;u<=3;u++){var pl=loc(B,u*B.w*.13,-(B.d/2+1.5));LANT.push([pl[0],B.hi+2.2,pl[1]]);}
-    hsZ(B,{fl:2,shop:1,name:14+NAMES.indexOf(nm),roof:'hip',rc:'#4a5058',eave:1.2,rh:2.6,novert:1});}
+    hsZ(B,{fl:2,shop:1,name:hsNext(HKZ),roof:'hip',rc:'#4a5058',eave:1.2,rh:2.6,novert:1});}
   var ALL_B=0,HOT=[],KCUR=KS,KS2=v10cKit();
   yield .55;
   // ================= A. 外雙溪（路左＝南側）：礫石溪床＋淺溪水（流動的反光水面）＋大石頭＋石砌護岸＋固床工 =================

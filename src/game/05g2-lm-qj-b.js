@@ -63,13 +63,9 @@ function* lmQJb(G,X){
   var WALLS=['#efe9dc','#e6dcc6','#d8cdb4','#f1ece0','#dcd2bc'],TINS=['#7f9aa8','#6d8f84','#a9a9a4','#8e9aa4','#9c6a52'];
   var ALL_B=0;
   // 紅磚老屋／白牆紅瓦屋／鐵皮農舍
-  function brickHouse(B,n){var K=KV,hh=3.2,cs=Math.cos(B.rot),sn=Math.sin(B.rot);found(K,B,'#8d8b86');K.box(B.x,B.hi,B.z,B.w,hh,B.d,B.rot,lc(['#a8523a','#9c4a34','#b0593f'][n%3]),8,lc('#8a8478'),5,B.hi);
-    K.gable(B.x,B.hi+hh,B.z,B.w,B.d,2.3,B.rot,lc(['#9a3e2c','#8c3a2a','#a64632'][n%3]),7,.8);
-    K.box(B.x+cs*(B.w*.5+1.4),B.hi,B.z+sn*(B.w*.5+1.4),2.8,2.2,B.d*.7,B.rot,lc('#8f8f8a'),0,lc('#7c7c78'),5,B.hi);K.gable(B.x+cs*(B.w*.5+1.4),B.hi+2.2,B.z+sn*(B.w*.5+1.4),2.8,B.d*.7,.7,B.rot,lc('#6d8f84'),5,.3);   // 側邊小披屋（鐵皮）
-    K.box(B.x-cs*B.w*.25,B.hi+hh+1.6,B.z-sn*B.w*.25,.7,2.2,.7,B.rot,lc('#8c3a2a'),8,lc('#7a3a2e'),5,B.hi);ALL_B++;}
-  function whiteHouse(B,n){var K=KV,fl=1+(n%3===0?1:0),hh=fl*3.1,cs=Math.cos(B.rot),sn=Math.sin(B.rot);found(K,B,'#8d8b86');K.box(B.x,B.hi,B.z,B.w,hh,B.d,B.rot,lc(WALLS[n%WALLS.length]),1,lc('#8f8c86'),5,B.hi);
-    K.hip(B.x,B.hi+hh,B.z,B.w,B.d,fl>1?2.4:2.0,B.rot,lc(n%2?'#a54a35':'#9a3e2c'),7,.8);K.box(B.x+cs*B.w*.3,B.hi+hh+1.4,B.z+sn*B.w*.3,.8,1.8,.8,B.rot,lc('#8f8c86'),0,null,5,B.hi);ALL_B++;}
-  function tinHouse(B,n){var K=KV,hh=3.0;found(K,B,'#8d8b86');K.box(B.x,B.hi,B.z,B.w,hh,B.d,B.rot,lc(WALLS[(n+2)%WALLS.length]),1,lc('#8f8c86'),5,B.hi);K.gable(B.x,B.hi+hh,B.z,B.w,B.d,1.5,B.rot,lc(TINS[n%TINS.length]),5,.5);ALL_B++;}
+  function brickHouse(B,n){hsLM(B,{fl:1,roof:'gable',rc:['#74382b','#5e3228','#6b4034'][n%3],rh:2.2,eave:.8,fin:5},surfY);ALL_B++;}
+  function whiteHouse(B,n){hsLM(B,{fl:1+(n%3===0?1:0),roof:'hip',rc:n%2?'#7a4334':'#5a5f64',rh:2.1,eave:.8,fin:n%2?3:1},surfY);ALL_B++;}
+  function tinHouse(B,n){hsLM(B,{fl:1,roof:'gable',rc:TINS[n%TINS.length],rtin:1,rh:1.5,eave:.5,fin:n%2?2:3},surfY);ALL_B++;}
   function shedB(B,col){var K=KV;found(K,B,'#8d8b86');K.box(B.x,B.hi,B.z,B.w,2.6,B.d,B.rot,lc(col),0,lc(col),5,B.hi);K.gable(B.x,B.hi+2.6,B.z,B.w,B.d,.9,B.rot,lc(col),5,.25);ALL_B++;}
   var STEAM=[];
   yield .05;

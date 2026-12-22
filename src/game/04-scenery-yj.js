@@ -258,8 +258,10 @@ function* sceneryYJ(G){   // v13.3：generator（見 sceneryBL）
   var TOWNH=[];   // v11b.2：記錄金山房子，夜晚燈火貼在房子牆面上（原本亂撒在半空中）
   for(var b=0;b<110;b++){var sb=SEA_S-10+rnd()*(L-SEA_S+10),ib=Math.min(N-1,Math.round(sb/DS)),latb=(rnd()<.5?1:-1)*(19+Math.pow(rnd(),1.5)*110);P(ib,latb,0,q3);if(nearRoad(q3.x,q3.z,ib,10))continue;var hx0=q3.x,hz0=q3.z;
     var fy2=surfY(hx0,hz0),hh3=5+rnd()*11,w3=6+rnd()*5,d3=6+rnd()*5,ry=-TH[ib]+(rnd()-.5)*.3;q3.x=hx0;q3.z=hz0;if(roadDist(hx0,hz0)<Math.hypot(w3,d3)/2+6.5)continue;   // v10c 修正：surfY 會改寫 q3，房子曾被放到路中間
-    dummy.position.set(q3.x,fy2+hh3/2-1.5,q3.z);dummy.rotation.set(0,ry,0);dummy.scale.set(w3,hh3+3,d3);dummy.updateMatrix();hb.setMatrixAt(hb.count,dummy.matrix);setC(tmpC,wallCols[(b*5)%6]);hb.setColorAt(hb.count++,tmpC);TOWNH.push([q3.x,q3.z,fy2,hh3,w3,d3,ry]);
-    if(rnd()<.35){dummy.position.set(q3.x,fy2+hh3-1.5,q3.z);dummy.scale.set(w3*1.08,1.6+rnd()*1.2,d3*1.08);dummy.updateMatrix();hr.setMatrixAt(hr.count,dummy.matrix);setC(tmpC,roofCols[(b*7)%4]);hr.setColorAt(hr.count++,tmpC);}}
+    dummy.position.set(q3.x,fy2+hh3/2-1.5,q3.z);dummy.rotation.set(0,ry,0);dummy.scale.set(w3,hh3+3,d3);dummy.updateMatrix();var nr3=Math.abs(latb)<78;if(!nr3){hb.setMatrixAt(hb.count,dummy.matrix);setC(tmpC,wallCols[(b*5)%6]);hb.setColorAt(hb.count++,tmpC);}TOWNH.push([hx0,hz0,fy2,hh3,w3,d3,ry]);
+    if(nr3){var rr3=hash(b*7.31+.2),lo3=1e9,hi3=-1e9;[[-1,-1],[1,-1],[-1,1],[1,1]].forEach(function(p){var c3=Math.cos(-ry),s3=Math.sin(-ry),h3=surfY(hx0+p[0]*w3/2*c3-p[1]*d3/2*s3,hz0+p[0]*w3/2*s3+p[1]*d3/2*c3);lo3=Math.min(lo3,h3);hi3=Math.max(hi3,h3);});
+      hsLM({x:hx0,z:hz0,w:w3,d:d3,rot:-ry,lo:lo3,hi:Math.max(lo3,Math.min(hi3,fy2+.3)),i:ib,side:latb>0?1:-1},{fl:clamp(Math.round(hh3/3.1),1,5),shop:Math.abs(latb)<34&&rr3<.75?1:0,far:Math.abs(latb)>44?1:0,seed:rr3},surfY);q3.x=hx0;q3.z=hz0;}
+    if(rnd()<.35){dummy.position.set(q3.x,fy2+hh3-1.5,q3.z);dummy.scale.set(w3*1.08,1.6+rnd()*1.2,d3*1.08);dummy.updateMatrix();if(nr3)continue;hr.setMatrixAt(hr.count,dummy.matrix);setC(tmpC,roofCols[(b*7)%4]);hr.setColorAt(hr.count++,tmpC);}}
   hb.castShadow=hr.castShadow=true;hb.receiveShadow=hr.receiveShadow=true;LM.add(hb,hr);
   var ENDX=Math.cos(TH[N-1]),ENDZ=Math.sin(TH[N-1]);
   var baseTex=groundTex.clone();baseTex.needsUpdate=true;baseTex.repeat.set(300,300);

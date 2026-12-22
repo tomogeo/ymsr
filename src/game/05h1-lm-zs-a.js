@@ -123,12 +123,7 @@ function* lmZSa(G,X){
   // ================= 2. 平等里農村（0～1900 m）：農舍、菜田、竹林 =================
   var FARM=[];
   function farmhouse(K,B,fl,r){var sdd=B.side,fs=-sdd,base=(B.lo+B.hi)/2+.1,hh=fl*3.0,wc=lc(WALLS[Math.floor(r*37)%WALLS.length]),tin=r>.35,rc=lc(ROOFS[Math.floor(r*53)%ROOFS.length]);
-    found(K,B.x,B.z,B.w,B.d,B.rot,B.lo,base);
-    K.box(B.x,base,B.z,B.w,hh,B.d,B.rot,wc,1,lc('#8f8c86'),5,base);
-    K.gable(B.x,base+hh,B.z,B.w*.98,B.d*.98,1.8+(fl>1?.3:0),B.rot,rc,tin?5:7,.55);
-    var cp=off(B,B.w*.2,fs*(B.d/2+.9));K.box(cp[0],base,cp[1],B.w*.55,.2,1.8,B.rot,lc('#b9b3a4'),0,lc('#b9b3a4'),5,base);   // 前庭水泥地
-    K.box(cp[0],base+2.6,cp[1],B.w*.55,.1,1.9,B.rot,lc(r<.5?'#6f8a9e':'#8e9aa4'),0,lc('#8e9aa4'),5,base+2.6);   // 遮雨棚
-    var wt=off(B,-B.w*.32,-fs*(B.d/2-1));K.cyl(wt[0],base+hh,wt[1],.62,1.2,8,lc('#d8d8d4'),0);   // 水塔
+    hsLM(B,{base:base,fl:fl,roof:'gable',rc:tin?['#7f9aa8','#6d8f84','#8e9aa4'][Math.floor(r*31)%3]:ROOFS[Math.floor(r*53)%ROOFS.length],rtin:tin?1:0,rh:1.9,eave:.55,seed:r,room:3},surfY);
     if(r>.4){var sh=off(B,B.w/2+3.4,-fs*1.2);if(clr(sh[0],sh[1],hwI(B.i)+3)){K.box(sh[0],base,sh[1],4.6,2.4,3.6,B.rot,lc('#a6a39a'),0,lc('#8a98a0'),5,base);}}   // 鐵皮倉庫
     var gp=[];for(var u=0;u<fl;u++)for(var e=-1;e<=1;e+=2){var wp=off(B,e*B.w*.22,fs*(B.d/2+.25));gp.push(wp[0],base+u*3+1.8,wp[1]);}
     var dp=off(B,-B.w*.1,fs*(B.d/2+1.8));gp.push(dp[0],base+2.5,dp[1]);nightGlowArr.push.apply(nightGlowArr,gp);}
@@ -222,10 +217,8 @@ function* lmZSa(G,X){
   // ================= 5. 71巷下山：民宅、土地公廟、竹林（2400～4700 m） =================
   var HS_=[];
   function house71(K,B,fl,r){var sdd=B.side,fs=-sdd,base=(B.lo+B.hi)/2+.1,hh=fl*3.0,wc=lc(WALLS[Math.floor(r*41)%WALLS.length]),tin=r>.4,rc=lc(ROOFS[Math.floor(r*59)%ROOFS.length]);
-    found(K,B.x,B.z,B.w,B.d,B.rot,B.lo,base,'#9a978d');K.box(B.x,base,B.z,B.w,hh,B.d,B.rot,wc,1,lc('#8f8c86'),5,base);K.gable(B.x,base+hh,B.z,B.w*.98,B.d*.98,1.7,B.rot,rc,tin?5:7,.5);
-    var cp=off(B,0,fs*(B.d/2+.9));K.box(cp[0],base-.05,cp[1],B.w*.8,.2,1.7,B.rot,lc('#b3ada0'),0,lc('#b3ada0'),5,base);
+    hsLM(B,{base:base,fl:fl,roof:'gable',rc:tin?['#7f9aa8','#6d8f84','#8e9aa4'][Math.floor(r*31)%3]:ROOFS[Math.floor(r*59)%ROOFS.length],rtin:tin?1:0,rh:1.7,eave:.5,seed:r},surfY);
     if(r>.3){var ca=off(B,B.w/2+2.6,fs*1.5);if(fp(ca[0],ca[1],4,3,B.rot,3.2)){K.box(ca[0],base,ca[1],4,2.5,3.4,B.rot,lc('#9aa09c'),0,lc('#6f8a9e'),5,base);}}   // 側邊鐵皮棚
-    var wt=off(B,B.w*.3,-fs*(B.d/2-1));K.cyl(wt[0],base+hh,wt[1],.6,1.2,8,lc('#d8d8d4'),0);
     var gp=[];for(var u=0;u<fl;u++)for(var e=-1;e<=1;e+=2){var wp=off(B,e*B.w*.24,fs*(B.d/2+.25));gp.push(wp[0],base+u*3+1.8,wp[1]);}var dp=off(B,B.w*.0,fs*(B.d/2+2.4));gp.push(dp[0],base+2.6,dp[1]);nightGlowArr.push.apply(nightGlowArr,gp);}
   [[2520,1,2],[2760,-1,1],[3010,1,2],[3490,-1,1],[3640,1,2],[3910,1,1],[4290,-1,2],[4590,1,1]].forEach(function(f,n){var ii=Math.round(f[0]/DS),r=rr(),B=place(f[0],f[1],hwI(ii)+7,8.4+rr()*2.5,7+rr()*1.2,{slope:4.5,tries:12,stepOut:2.4,stepAlong:7,margin:3.4,ground:6});if(B){house71(n<4?KH1:KH2,B,f[2],r);HS_.push(B.i*DS);}});
   // 土地公廟（紅屋頂小廟＋香爐＋紅燈籠）

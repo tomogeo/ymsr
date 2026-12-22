@@ -183,13 +183,12 @@ function* landmarksYT(G,X){
     K.hip(B.x,B.hi+h1+.55+3.1,B.z,B.w*.86,B.d*.82,2.5,B.rot,lc(rc),7,1.3);
     var cs=Math.cos(B.rot),sn=Math.sin(B.rot);K.box(B.x+B.w*.2*cs,B.hi+h1+3.65+2.5,B.z+B.w*.2*sn,1.2,1.6,1.2,B.rot,lc('#6f6a62'),0,null,5,B.hi);   // 煙囪
     ALL_B++;}
-  function modern(B,fl,wc){var K=KT,hh=fl*3.1;found(K,B);K.box(B.x,B.hi,B.z,B.w,hh,B.d,B.rot,lc(wc),1,lc('#8f8c86'),5,B.hi);K.box(B.x,B.hi+hh,B.z,B.w+.1,.9,B.d+.1,B.rot,lc(wc),0,lc('#77756f'),5,B.hi+hh);
-    K.box(B.x,B.hi+hh+.9,B.z,B.w*.45,2.4,B.d*.5,B.rot,lc('#a3a9ab'),0,lc('#8c9294'),5,B.hi+hh+.9);ALL_B++;}
+  function modern(B,fl,wc){hsLM(B,{fl:fl,shop:1,style:1,fin:[1,0,4][Math.floor(fl)%3],pat:1,name:hsHotel(HS.g)},surfY);ALL_B++;}   // v18.2：溫泉大飯店（一樓大廳、每間都有陽台）
   var ALL_B=0,HOT=[];
   // 道路兩側旅館（里程、側、離路距離、型式）
   [[7872,-1,15,'r'],[7872,1,15,'m'],[7910,1,15,'r'],[7948,-1,15,'m'],[7952,1,16,'r'],[7990,-1,15,'r'],[7994,1,16,'m'],[8026,1,15,'r'],[8062,-1,14,'m'],[8104,-1,15,'r'],[8140,-1,16,'r'],[8150,1,15,'m'],[7835,-1,16,'r'],[7835,1,16,'r']].forEach(function(h,n){
     var w=h[3]==='r'?17+rr()*6:15+rr()*5,d=h[3]==='r'?11+rr()*3:11+rr()*3,B=spot(h[0],h[1],h[2]+d/2,w,d,{slope:6});if(!B)return;B.w=w;B.d=d;
-    if(h[3]==='r')ryokan(B,WALLS[n%WALLS.length],ROOFS[n%ROOFS.length]);else modern(B,3+n%3,WALLS[(n+2)%WALLS.length]);HOT.push(B);});
+    if(h[3]==='r'){ryokan(B,['#b8a684','#8a6a4a','#c2b494','#7b5a3e','#a8916c'][n%5],ROOFS[n%ROOFS.length]);var fy=B.lat>=0?-1:1;hsPutSign(HS.g,B,fy,hsHotel(HS.g),0,1.45,B.hi+2.05,5.2,.95);}else modern(B,3+n%3,WALLS[(n+2)%WALLS.length]);HOT.push(B);});
   // 北投溫泉博物館（紅磚一樓＋木造二樓、石板瓦斜屋頂、門廊）：真實在路南約 300 m，這裡拉近到路旁
   var MUS=null;(function(){var w=22,d=13,B=spot(8038,-1,22+d/2,w,d,{slope:8,tries:12,stepOut:3});if(!B){B=spot(8010,-1,20+d/2,w,d,{slope:9,tries:14,stepOut:3});}if(!B)return;B.w=w;B.d=d;MUS=B;var K=KT,cs=Math.cos(B.rot),sn=Math.sin(B.rot);
     found(K,B,'#7d776d');K.box(B.x,B.hi,B.z,w,3.7,d,B.rot,lc('#9b4636'),8,lc('#7a3a2e'),5,B.hi);
@@ -263,8 +262,7 @@ function* landmarksYT(G,X){
   var lilyN=lilyI.count;lilyI.instanceMatrix.needsUpdate=true;lilyI.instanceColor.needsUpdate=true;lilyI.geometry.boundingSphere=new THREE.Sphere(at(300,20).x?new THREE.Vector3(at(300,20).x,PY[150],at(300,20).z):new THREE.Vector3(),500);lilyI.frustumCulled=true;lilyI.receiveShadow=true;G.add(lilyI);TRI.n+=lilyN*14;
   QF.push(function(q2){lilyI.count=q2==='low'?Math.floor(lilyN*.4):q2==='mid'?Math.floor(lilyN*.75):lilyN;});
   // 農舍：低矮民宅（白牆／灰牆＋紅瓦或鐵皮屋頂）、鐵皮屋（波浪鐵皮、藍／綠／銀）
-  function farmhouse(B,wc,roof,tin){var K=KF,hh=3.0;found(K,B,'#8d8b86');K.box(B.x,B.hi,B.z,B.w,hh,B.d,B.rot,lc(wc),tin?0:1,lc('#8f8c86'),5,B.hi);
-    if(tin)K.gable(B.x,B.hi+hh,B.z,B.w,B.d,1.3,B.rot,lc(roof),5,.4);else K.gable(B.x,B.hi+hh,B.z,B.w,B.d,2.0,B.rot,lc(roof),7,.7);ALL_B++;}
+  function farmhouse(B,wc,roof,tin){var r=hash(B.x*.37+B.z*.21);hsLM(B,{fl:1,roof:'gable',rc:roof,rtin:tin?1:0,rh:tin?1.3:1.9,eave:.6,fin:r<.35?5:r<.7?3:2},surfY);ALL_B++;}
   function shed(B,col){var K=KF;found(K,B,'#8d8b86');K.box(B.x,B.hi,B.z,B.w,2.6,B.d,B.rot,lc(col),0,lc(col),5,B.hi);K.gable(B.x,B.hi+2.6,B.z,B.w,B.d,.9,B.rot,lc(col),5,.25);ALL_B++;}
   [[110,1,32],[160,-1,26],[240,1,34],[300,-1,30],[380,1,30],[520,-1,26],[610,1,32],[740,1,24],[860,-1,26],[980,1,22],[1130,-1,22],[1260,1,24],[1420,1,20],[1580,-1,24],[1790,1,22],[1950,-1,22],[2100,1,24],[2280,-1,22],[2440,1,22],[2560,-1,24]].forEach(function(h,n){
     var tin=n%4===1,w=tin?8+rr()*5:9+rr()*3,d=tin?5+rr()*3:6+rr()*2,B=spot(h[0],h[1],h[2],w,d,{slope:4,tries:10,stepOut:4});if(!B)return;B.w=w;B.d=d;

@@ -439,11 +439,7 @@ function* sceneryBL(G){   // v13.3：改成 generator，讀取時分很多小段
     var b1=loc2(o,0,1.7);LK.box(b1[0],y+.3,b1[1],3.2,.12,.5,o.rot,lc('#8a6a4a'),0,null,5,y);
   })();}
   FARMS.forEach(function(Fm){var o={x:Fm.x,z:Fm.z,rot:Fm.rot},y=Fm.lv,r=v10hash(Fm.n*7.3+2.1),wc=lc(WALLP[Math.floor(r*WALLP.length)%WALLP.length]),w=9+r*3.5,d=6.2+r*1.2;
-    LK.box(o.x,y-.4,o.z,w,3.5,d,o.rot,wc,1,lc('#8a8478'),5,y-.4,true);
-    LK.gable(o.x,y+3.1,o.z,w,d,1.9+r*.4,o.rot,lc(r<.5?'#a5412f':'#8a4a3a'),7,.45,wc);
-    var an=loc2(o,w/2+1.4,-Fm.sd*(d/2-1.6));LK.box(an[0],y-.3,an[1],3.2,2.6,3.0,o.rot,lc(WALLP[(Math.floor(r*9)+2)%WALLP.length]),1,lc('#8a8478'),5,y-.3,true);
-    var tk=loc2(o,-w/2+1.5,0);LK.cyl(tk[0],y+3.3,tk[1],.7,1.5,8,lc('#d8d8d4'),0);
-    var fr=loc2(o,0,-Fm.sd*(d/2+.12));LK.box(fr[0],y+.9,fr[1],1.1,2.1,.12,o.rot,lc('#6a4a32'),0,null,5,y);
+    hsLM({x:o.x,z:o.z,w:w,d:d,rot:o.rot,lo:y-.4,hi:y,i:Fm.i,side:Fm.sd},{fl:1,roof:'gable',rc:r<.5?'#8a3d2b':'#5b5552',rh:1.9+r*.4,eave:.6,fin:[5,3,2][Fm.n%3],seed:r,room:2.2},surfY);
   });
   // ---- 大屯山主峰：電視轉播塔（紅白相間鐵塔）＋機房＋雷達罩；夜晚頂端紅色閃燈 ----
   var TWR={x:PEAK.gx,z:PEAK.gz,y:hb(PEAK.gx,PEAK.gz),sc:3.2};   // v13.2：塔再放大到 3.2 倍（約 225 m）、霧只蓋一半（v12b-5 是 2.3 倍，遠看還是太淡）

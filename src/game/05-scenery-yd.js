@@ -25,39 +25,41 @@ var V10C_STATS=null,V10C_BLDU={night:{value:0}};
 var V10C_BLDM=null;
 function v10cBldMat(){if(V10C_BLDM)return V10C_BLDM;
   var m=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.85,metalness:0});m.extensions={derivatives:true};
-  v10setup(m,'v10cbld2',function(s){s.uniforms.uNight=V10C_BLDU.night;
+  v10setup(m,'v10cbld2',function(s){s.uniforms.uNight=V10C_BLDU.night;s.uniforms.uNt=CENV.uNt;s.uniforms.uSkT=CENV.uSkT;s.uniforms.uSkH=CENV.uSkH;s.uniforms.uTrC=CENV.uTrC;s.uniforms.uHC=NLU.cw;
     s.vertexShader='attribute vec2 fac;varying vec2 vFac;varying vec3 vBP;varying vec3 vBN;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvFac=fac;vBP=(modelMatrix*vec4(transformed,1.0)).xyz;vBN=normalize(mat3(modelMatrix)*objectNormal);');
-    s.fragmentShader='uniform float uNight;varying vec2 vFac;varying vec3 vBP;varying vec3 vBN;\n'+
+    s.fragmentShader='uniform float uNight;uniform float uNt;uniform vec3 uSkT;uniform vec3 uSkH;uniform vec3 uTrC;uniform vec3 uHC;varying vec2 vFac;varying vec3 vBP;varying vec3 vBN;\n'+HS_FN+HS_RF+
       'float bh(vec3 p){p=fract(p*.1031);p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);}\n'+
       s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n'+
-      'float fW=0.0,fL=0.0,fC=0.0,bH=0.0;{int ty=int(vFac.x+.5);vec3 n=normalize(vBN);float vy=abs(n.y);vec2 tg=normalize(vec2(-n.z,n.x)+1e-5);float hx=dot(vBP.xz,tg),hy=vBP.y-vFac.y;\n'+
+      'float fW=0.0,fL=0.0,fC=0.0,bH=0.0;vec3 fE=vec3(0.0);{int ty=int(vFac.x+.5);vec3 n=normalize(vBN);float vy=abs(n.y);vec2 tg=normalize(vec2(-n.z,n.x)+1e-5);float hx=dot(vBP.xz,tg),hy=vBP.y-vFac.y;\n'+
       'diffuseColor.rgb*=.82+.18*smoothstep(0.0,1.6,hy);\n'+   // 牆腳髒污
-      'float st=bh(vec3(floor(hx*1.7),3.0,floor(vFac.y)));diffuseColor.rgb*=1.0-.07*st*smoothstep(1.0,0.0,fract(hy*.08))*step(vy,.5);\n'+   // 雨水垂流痕
+      'if(vy<.5){float st=hN(vec2(hx*2.1+.35*sin(hy*.7),hy*.12));diffuseColor.rgb*=(1.0-.24*smoothstep(.3,.95,st*st*1.15))*(.9+.2*hN(vec2(hx,hy)*.33));}\n'+   // 雨水垂流痕
       'if(vy<.5&&(ty==1||ty==2||ty==3||ty==8)){float fh=ty==3?3.0:3.1,cw=ty==3?3.4:2.8;vec2 cell=vec2(hx/cw,hy/fh);vec2 f=fract(cell);vec2 id=floor(cell);\n'+
-      ' if(ty==3){diffuseColor.rgb*=.9+.1*smoothstep(.0,.15,fract(hy/.21));}\n'+
+      ' if(ty==3){diffuseColor.rgb*=mix(.96,.8+.2*smoothstep(.0,.2,fract(hy/.21)),1.0-smoothstep(.05,.14,fwidth(hy)));}\n'+
       ' if(ty==1){float bk0=bh(vec3(floor(vFac.y*5.0+hx*.02),2.0,9.0));\n'+   // v11a：民宅外牆——一半貼二丁掛磁磚、一半洗石子／水泥粉光，加窗台、雨遮、窗框凹入（凹凸用 bH 做法線擾動）
-      '  if(bk0>.45){vec2 tb=vec2(hx/.23+.5*step(.5,fract(hy/.12)),hy/.06);vec2 tf=fract(tb);float gr=smoothstep(.0,.07,tf.x)*smoothstep(1.0,.93,tf.x)*smoothstep(.0,.12,tf.y)*smoothstep(1.0,.88,tf.y);diffuseColor.rgb*=(.86+.14*gr)*(.94+.12*bh(vec3(floor(tb),4.0)));bH+=.006*gr;}\n'+
-      '  else{float pn=bh(vec3(floor(hx*9.0),floor(hy*9.0),6.0));diffuseColor.rgb*=.93+.09*pn;diffuseColor.rgb*=.9+.1*smoothstep(.0,.04,fract(hy/1.55));bH+=.002*pn;}\n'+
+      '  if(bk0>.45){vec2 tb=vec2(hx/.23+.5*step(.5,fract(hy/.12)),hy/.06);vec2 tf=fract(tb);float kf=1.0-smoothstep(.2,.6,fwidth(hy)/.06);float gr=mix(.8,smoothstep(.0,.07,tf.x)*smoothstep(1.0,.93,tf.x)*smoothstep(.0,.12,tf.y)*smoothstep(1.0,.88,tf.y),kf);diffuseColor.rgb*=(.86+.14*gr)*mix(1.0,.90+.2*bh(vec3(floor(tb),4.0)),kf);bH+=.006*gr*kf;}\n'+
+      '  else{float pn=bh(vec3(floor(hx*9.0),floor(hy*9.0),6.0));diffuseColor.rgb*=mix(.975,.93+.09*pn,1.0-smoothstep(.02,.09,fwidth(hx)));diffuseColor.rgb*=.9+.1*smoothstep(.0,.04,fract(hy/1.55));bH+=.002*pn;}\n'+
       '  float inX=smoothstep(.26,.28,f.x)*smoothstep(.74,.72,f.x);float hood=inX*smoothstep(.8,.81,f.y)*smoothstep(.87,.86,f.y),sill=smoothstep(.29,.3,f.x)*smoothstep(.71,.7,f.x)*smoothstep(.355,.365,f.y)*smoothstep(.4,.39,f.y);\n'+
       '  float sh=inX*smoothstep(.81,.8,f.y)*smoothstep(.74,.77,f.y);diffuseColor.rgb*=1.0-.28*sh;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.62,.63,.62),hood*.8);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.74,.73,.7),sill*.7);\n'+
       '  float rec=smoothstep(.3,.315,f.x)*smoothstep(.7,.685,f.x)*smoothstep(.39,.405,f.y)*smoothstep(.77,.755,f.y);bH+=.12*hood+.05*sill-.08*rec;\n'+
       '  float col=smoothstep(.0,.015,abs(fract(hx/8.4+.5)-.5))*1.0;diffuseColor.rgb*=.9+.1*col;bH+=.03*(1.0-col);}\n'+
-      ' if(ty==8){vec2 bk=vec2(hx/.24+.5*step(.5,fract(hy/.14)),hy/.07);float mo=step(.08,fract(bk.x))*step(.12,fract(bk.y));diffuseColor.rgb*=mix(.72,1.0,mo)*(.9+.2*bh(vec3(floor(bk),5.0)));}\n'+
+      ' if(ty==8){vec2 bk=vec2(hx/.24+.5*step(.5,fract(hy/.14)),hy/.07);float kb=1.0-smoothstep(.2,.6,fwidth(hy)/.07);float mo=mix(.8,step(.08,fract(bk.x))*step(.12,fract(bk.y)),kb);diffuseColor.rgb*=mix(.72,1.0,mo)*mix(1.0,.86+.28*bh(vec3(floor(bk),5.0)),kb);}\n'+
       ' float wx=(ty==3)?step(.3,f.x)*step(f.x,.7):(ty==1?step(.31,f.x)*step(f.x,.69):step(.2,f.x)*step(f.x,.8)),wy=ty==1?step(.4,f.y)*step(f.y,.76):step(.32,f.y)*step(f.y,.8);\n'+
       ' if(ty==2&&hy<3.4){wx=step(.06,f.x)*step(f.x,.94);wy=step(.06,hy/3.4)*step(hy/3.4,.82);}\n'+
       ' if(hy<.5)wy=0.0;fW=wx*wy*(ty==8?0.0:1.0);\n'+
       ' float frm=(ty==3)?(step(.27,f.x)*step(f.x,.73)*step(.29,f.y)*step(f.y,.83)):(ty==1?(step(.29,f.x)*step(f.x,.71)*step(.38,f.y)*step(f.y,.78)):(step(.18,f.x)*step(f.x,.82)*step(.3,f.y)*step(f.y,.82)));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.86,.86,.84),(frm-fW)*(ty==3?1.0:.6));\n'+
       ' float r=bh(vec3(id,floor(vFac.y*3.0)+float(ty)));vec3 gl=vec3(.05,.06,.07)+vec3(.04,.05,.06)*r+vec3(.05,.05,.04)*smoothstep(.55,.95,f.y);if(ty!=3&&vy<.5&&fract(hy/fh)<.035&&hy>1.0)diffuseColor.rgb*=.78;\n'+
       ' if(ty==2&&hy<3.4)gl=vec3(.16,.18,.2);\n'+
-      ' diffuseColor.rgb=mix(diffuseColor.rgb,gl,fW);fC=bh(vec3(id,11.0));fL=fW*step(r,ty==3?.7:(ty==2&&hy<3.4?.9:.42))*(.55+.6*bh(vec3(id,7.0)))*(.7+.45*f.y);}\n'+
-      'else if(ty==4){fW=1.0;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.07,.09,.1),.8);float mul=step(.06,fract(hx/1.2))*step(.06,fract(hy/1.5));diffuseColor.rgb=mix(vec3(.8),diffuseColor.rgb,mul);fL=mul*1.3;}\n'+
+      ' if(fW>.5){vec3 vd=normalize(vBP-uHC);float fr;vec3 sk=hRef(vd,n,0.0,fr);float cx=abs(f.x-.5)*2.0,cr=bh(vec3(id,21.0));float cu=step(cr<.3?0.0:.42,cx)*step(cr,.72);vec3 cc=mix(vec3(.50,.46,.38),vec3(.40,.44,.46),step(.5,r))*(.7+.25*sin(hx*46.0)*(1.0-smoothstep(.02,.09,fwidth(hx))));float mu=1.0-smoothstep(.018,.024+fwidth(hx),abs(f.x-.5)*cw);if(ty==2&&hy<3.4){cu=0.0;}\n'+
+      ' vec3 ins=mix(gl*.8,cc*.36,cu)*(1.0-.92*uNight);float kk=clamp(.18+fr,0.0,1.0);fE=mix(ins*(1.0-kk)+sk*kk*.95,vec3(.42,.43,.43)*(1.0-.9*uNight),mu);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.02),fW);}fC=bh(vec3(id,11.0));fL=fW*step(r,ty==3?.7:(ty==2&&hy<3.4?.9:.42))*(.55+.6*bh(vec3(id,7.0)))*(.7+.45*f.y);}\n'+
+      'else if(ty==4){fW=1.0;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.07,.09,.1),.8);float mul=step(.06,fract(hx/1.2))*step(.06,fract(hy/1.5));diffuseColor.rgb=mix(vec3(.5),vec3(.02),mul);vec3 vd=normalize(vBP-uHC);float fr;vec3 sk=hRef(vd,n,0.0,fr);float kk=clamp(.26+fr,0.0,1.0);fE=mul*(vec3(.06,.075,.08)*(1.0-.92*uNight)*(1.0-kk)+sk*kk);fL=mul*1.3;}\n'+
       'else if(ty==6&&vy<.5){diffuseColor.rgb*=.86+.14*step(.25,fract(hy/.1));}\n'+
       'else if(ty==7&&vy<.97){float ch=fract(hx*3.3);diffuseColor.rgb*=.78+.22*smoothstep(.0,.35,ch)*smoothstep(1.0,.65,ch);diffuseColor.rgb*=.9+.1*step(.12,fract(vBP.y*3.0));}\n'+
-      'else if(ty==5){diffuseColor.rgb*=.92+.08*bh(vec3(floor(vBP.xz*.7),1.0));}\ndiffuseColor.rgb*=1.0-.5*uNight*(1.0-fW);}')
-      .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.3,fW);if(int(vFac.x+.5)==7)roughnessFactor=.35;')
+      'else if(ty==5){diffuseColor.rgb*=.92+.08*bh(vec3(floor(vBP.xz*.7),1.0));}\ndiffuseColor.rgb*=(1.0-.5*uNight*(1.0-fW))*mix(.80,1.0,fW);}')
+      .replace('#include <lights_fragment_end>','#include <lights_fragment_end>\n{float sq=int(vFac.x+.5)==7?.22:.16;reflectedLight.indirectSpecular*=sq;reflectedLight.directSpecular*=sq;}')
+      .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.3,fW);if(int(vFac.x+.5)==7)roughnessFactor=.6;')
       .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n{vec3 bmSX=dFdx(-vViewPosition),bmSY=dFdy(-vViewPosition);vec2 bmDH=vec2(dFdx(bH),dFdy(bH));vec3 bmR1=cross(bmSY,normal),bmR2=cross(normal,bmSX);float bmFD=dot(bmSX,bmR1);vec3 bmGV=sign(bmFD)*(bmDH.x*bmR1+bmDH.y*bmR2);normal=normalize(abs(bmFD)*normal-bmGV*1.6);}')
       .replace('#include <metalnessmap_fragment>','#include <metalnessmap_fragment>\nmetalnessFactor=mix(metalnessFactor,.08,fW);')
-      .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=fL*mix(mix(vec3(1.0,.62,.3),vec3(1.0,.8,.55),step(.5,fC)),vec3(.78,.86,1.0),step(.86,fC))*uNight*.62;');});
+      .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=fE;totalEmissiveRadiance+=fL*mix(mix(vec3(1.0,.62,.3),vec3(1.0,.8,.55),step(.5,fC)),vec3(.78,.86,1.0),step(.86,fC))*uNight*.62;');});
   V10C_BLDM=m;return m;}
 // ---------- 合併網格寫入器（世界座標；位置／法線／顏色／fac） ----------
 function v10cKit(){var P=[],Nn=[],Cc=[],Fa=[],v=new THREE.Vector3(),w=new THREE.Vector3();
@@ -282,8 +284,8 @@ function* sceneryYD(G){   // v13.3：generator（見 sceneryBL）
     [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(function(p){var X=B.x+p[0]*B.w/2*c-p[1]*B.d/2*sn,Z=B.z+p[0]*B.w/2*sn+p[1]*B.d/2*c,h=surfY(X,Z);lo=Math.min(lo,h);hi=Math.max(hi,h);});
     if(hi-lo>7)return false;var ext=(B.town||B.i*DS>4100)?1.9:.6,okc=true;[[-1,-1],[1,-1],[-1,1],[1,1]].forEach(function(p){var X=B.x+p[0]*B.w/2*c-p[1]*(B.d/2+ext)*sn,Z=B.z+p[0]*B.w/2*sn+p[1]*(B.d/2+ext)*c;if(distRoad(X,Z,30)<6.8)okc=false;});if(!okc)return false;var base=Math.max(lo,Math.min(hi,PY[B.i]+.15))-.1,fh=3.1,hh=B.fl*fh,r=v10hash(B.x*.13+B.z*.71),wc=WALLC[Math.floor(r*WALLC.length)],tile=r>.45;
     if(tile)wc=TILEC[Math.floor(r*37)%TILEC.length];
-    var shop=B.town||(B.i*DS>4100&&r<.35)||(B.i*DS>4100&&B.i*DS<4720&&r<.8),f=-B.sd,la=Math.abs(latOf(B.i,B.x,B.z))-B.d/2;
-    hsHouse(HK,B.i,{x:B.x,z:B.z,w:B.w,d:B.d,rot:B.rot,f:f},{base:base,lo:lo,fl:B.fl,shop:shop,seed:r,hf:surfY,room:Math.max(0,la-6.7)});
+    var sB=B.i*DS,shop=B.town||(sB>4100&&r<.2)||(sB>4100&&sB<4720&&r<.8),f=-B.sd,villa=!shop&&(sB<4100||sB>4720),la=Math.abs(latOf(B.i,B.x,B.z))-B.d/2;
+    hsHouse(HK,B.i,{x:B.x,z:B.z,w:B.w,d:B.d,rot:B.rot,f:f},villa?{base:base,lo:lo,fl:Math.min(B.fl,2),style:2,roof:B.w>B.d*1.05?'gable':'hip',rc:['#7a3f30','#4a5058','#5d4438','#3f4a4c'][Math.floor(r*97)%4],fin:r<.45?4:r<.75?3:2,seed:r,hf:surfY,room:Math.max(0,la-9.0)}:{base:base,lo:lo,fl:B.fl,shop:shop,seed:r,hf:surfY,room:Math.max(0,la-6.7)});
     ALL.bld++;return true;}
   for(var r0=0;r0<N-1;r0+=CHR){yield .46+.3*r0/N;var r1=Math.min(N-1,r0+CHR),Gc=new THREE.Group(),rows=[];for(i=r0;i<=r1;i++)rows.push(i);var ci=r0/CHR;
     var bx=0,bz=0,by=0;rows.forEach(function(i){bx+=PX[i];bz+=PZ[i];by+=PY[i];});bx/=rows.length;bz/=rows.length;by/=rows.length;var rad=0;rows.forEach(function(i){rad=Math.max(rad,Math.hypot(PX[i]-bx,PZ[i]-bz));});
@@ -440,7 +442,7 @@ function* sceneryYD(G){   // v13.3：generator（見 sceneryBL）
   var strGlow=points(STR_L,3.2,0xffb060,false,G),strBulb=points(STR_L,.7,0xfff0d0,false,G);strGlow.visible=strBulb.visible=false;
   // --- 便利商店（白色店面＋彩色帶，無任何商標或字）、公車亭 ---
   var HCV=hsNew();var shopLit=[];SHOPS.forEach(function(Sh,n){var o={x:Sh.x,z:Sh.z,rot:Sh.rot},y=Sh.y,band=[['#1f8a5a','#e8772e'],['#2a62b8','#e23b3b'],['#f08a1d','#2a9d5c']][n%3];
-    var ctr=loc(o,0,1.5);hsHouse(HCV,Sh.i,{x:ctr[0],z:ctr[1],w:13,d:9,rot:o.rot,f:-1},{base:y,lo:y,fl:1,shop:1,cvs:[['#e9e7df','#2f8f63','#e07a34'],['#e9e7df','#2a62b8','#d8473f'],['#e9e7df','#e8902a','#2f9560']][n%3],name:18,seed:.31+n*.13,hf:function(x9,z9){return Math.max(y,surfY(x9,z9));},room:4.2});
+    var ctr=loc(o,0,1.5);hsHouse(HCV,Sh.i,{x:ctr[0],z:ctr[1],w:13,d:9,rot:o.rot,f:-1},{base:y,lo:y,fl:1,shop:1,cvs:[['#e9e7df','#2f8f63','#e07a34'],['#e9e7df','#2a62b8','#d8473f'],['#e9e7df','#e8902a','#2f9560']][n%3],name:hsId('晨光便利店'),seed:.31+n*.13,hf:function(x9,z9){return Math.max(y,surfY(x9,z9));},room:4.2});
     var p0=loc(o,0,-5.6);shopLit.push(p0[0],y+2.4,p0[1]);});
   SHELT.forEach(function(Sb,n){var i0=Sb.i,ty=sideType(i0,Sb.sd),lat=Sb.sd*8.3;P(i0,lat,0,q3);var y=ty==='s'?PY[i0]+.18:Math.max(PY[i0]+.1,own(i0,lat)-.2),o={x:q3.x,z:q3.z,rot:TH[i0]+(Sb.sd>0?0:Math.PI)},RL=lc('#4a5560');
     var bk=loc(o,0,.8);LK.box(bk[0],y,bk[1],4.2,.15,1.9,o.rot,lc('#9b978f'),0,lc('#9b978f'),5,y);
@@ -587,8 +589,8 @@ function* sceneryYD(G){   // v13.3：generator（見 sceneryBL）
 var BUILDMS={},SCN={},curScn=null,steam=[],cx=0,cz=0,minY=0,ENDX=1,ENDZ=0,HARD=null,skyReady=false;
 // v13.3：蓋賽道改成 generator：讀取畫面一段一段做（ensureTrack 每幀做 ~14 ms），測試和連線用 useTrack 一次做完
 function* trackGen(id){var t=TRS[id];if(!t){yield 0;if(TRKG[id]){var gb=TRKG[id](),rb;while(!(rb=gb.next()).done)yield .1*rb.value;t=TRS[id]=rb.value;}else t=getTrack(id);yield .1;}if(CT===t&&curScn&&SCN[id])return false;setTrackData(t);
-  if(!SCN[id]){var G=new THREE.Group();G.name='track_'+id;G.visible=false;scene.add(G);var tb0=performance.now(),g2=(id==='qj'?sceneryQJ(G):id==='zs'?sceneryZS(G):id==='yt'?sceneryYT(G):id==='bl'?sceneryBL(G):id==='yd'?sceneryYD(G):sceneryYJ(G)),r;
-    while(!(r=g2.next()).done)yield r.value;var S=r.value;S.G=G;v18Opt(G);BUILDMS[id]=Math.round(performance.now()-tb0);
+  if(!SCN[id]){var G=new THREE.Group();G.name='track_'+id;G.visible=false;scene.add(G);var tb0=performance.now();HS.tk=id;HS.g=hsNew();var g2=(id==='qj'?sceneryQJ(G):id==='zs'?sceneryZS(G):id==='yt'?sceneryYT(G):id==='bl'?sceneryBL(G):id==='yd'?sceneryYD(G):sceneryYJ(G)),r;
+    while(!(r=g2.next()).done)yield r.value;var S=r.value;S.G=G;hsEnd(G);v18Opt(G);BUILDMS[id]=Math.round(performance.now()-tb0);
     var H=new Uint8Array(N);for(var hi=0;hi<N;hi++){var hj=Math.min(N-1,hi+6);H[hi]=(hj>hi&&Math.abs(TH[hj]-TH[hi])/((hj-hi)*DS)>0.0095)?1:0;}S.HARD=H;SCN[id]=S;if(S.quality)S.quality(save.quality);}
   for(var k in SCN)SCN[k].G.visible=(k===id);
   if(curScn&&curScn!==SCN[id]&&curScn.leave)curScn.leave();   // v12b-2：離開第三章時還原星空／月亮透明度等
