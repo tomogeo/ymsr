@@ -7181,14 +7181,1383 @@ function* landmarksQJ(G,X){   // v17d：分兩個小幫手檔（05g1 擎天崗�
   out.sky=function(n){for(var j=0;j<R.length;j++)if(R[j].sky)R[j].sky(n);};
   out.quality=function(q){for(var j=0;j<R.length;j++)if(R[j].quality)R[j].quality(q);};
   return out;}
-/* v17d：第五章 0～5000 m：擎天崗草原、水牛、嶺頭喦土地公廟、冷水坑牛奶湖、菁山吊橋、七星山、菁山路101巷之字彎（大景點，空殼） */
-function* lmQJa(G,X){ yield 0; return {}; }
-/* v17d：第五章 5000 m～終點：中華電信衛星站碟型天線、菁礐古圳、平菁街、平等里櫻花巷、鵝尾山梯田、平等國小（大景點，空殼） */
-function* lmQJb(G,X){ yield 0; return {}; }
-/* v17d：第六章 0～4700 m：平等國小下坡、71巷髮夾彎、溪山觀景台（溪山鐵馬驛站）、71巷連續髮夾彎、溪谷（大景點，空殼） */
-function* lmZSa(G,X){ yield 0; return {}; }
-/* v17d：第六章 4700 m～終點：外雙溪溪谷、至善路、故宮（夜晚打燈）、台北盆地燈海（大景點，空殼） */
-function* lmZSb(G,X){ yield 0; return {}; }
+/* v17e：第五章 0～5000 m 大景點（小幫手 A）：擎天崗草原＋水牛＋木柵欄＋遊客服務站＋嶺頭喦土地公廟＋七星山／竹篙山、
+   冷水坑遊客服務站＋牛奶湖（白煙）＋菁山吊橋、菁山路101巷之字彎的柳杉林＋芒草邊坡。
+   寫法比照 05d：近景用「里程＋左右＋離路距離」擺、遠景用真實方位（起點對齊）；全部輔助函式／變數都寫在 lmQJa 裡面；自己用 hash()，不動共用亂數。 */
+function* lmQJa(G,X){
+  var surfY=X.surfY,hb=X.hb,distRoad=X.distRoad,M=X.M,SIDE=X.SIDE,WO=X.WO,L=(N-1)*DS,i,k,q,a,b;
+  var sd=0;function rr(){return hash(++sd*2.371+.913);}
+  var T0=performance.now(),MS_={};
+  var STEAM=[],SKYF=[],QF=[],FRM=[],q3={},q4={},TRI={n:0},INFO={};
+  function ll(la,lo){return [(lo-121.574156)*111320*Math.cos(25.167*Math.PI/180),-((la-25.167073)*110574)];}   // 真實經緯度 → 遊戲 x,z（起點對齊，遠景用）
+  function at(s,lat,yo){var ii=Math.round(clamp(s,0,L)/DS);P(ii,lat,yo||0,q4);return {x:q4.x,z:q4.z,y:q4.y,rot:TH[ii],i:ii};}
+  function colL(h){var c=new THREE.Color(h).convertSRGBToLinear();return [c.r,c.g,c.b];}
+  function addMesh(g,mat,cast){if(!g)return null;var m=new THREE.Mesh(g,mat);m.castShadow=!!cast;m.receiveShadow=true;G.add(m);TRI.n+=(g.index?g.index.count:g.attributes.position.count)/3;return m;}
+  var KIT=v10cKit(),BM=v10cBldMat(),lc=KIT.lc;   // KIT＝建築群（遊客服務站、牌子、廟、停車場）
+  var KB=v10cKit();                              // KB＝木柵欄
+  var KG2=v10cKit();                             // KG2＝吊橋（紅色鋼構）
+
+  // ---------- 空間索引（自己的，不用共用的） ----------
+  var HSH={},CSZ=40;for(i=0;i<N;i++){var hk=Math.floor(PX[i]/CSZ)+','+Math.floor(PZ[i]/CSZ);(HSH[hk]||(HSH[hk]=[])).push(i);}
+  function nearIdx(x,z,rad){var c0=Math.floor(x/CSZ),c1=Math.floor(z/CSZ),rc=Math.ceil((rad||40)/CSZ),bd=1e18,bj=-1;for(var a2=-rc;a2<=rc;a2++)for(var b2=-rc;b2<=rc;b2++){var arr=HSH[(c0+a2)+','+(c1+b2)];if(arr)for(var u=0;u<arr.length;u++){var j=arr[u],dx=x-PX[j],dz=z-PZ[j],d=dx*dx+dz*dz;if(d<bd){bd=d;bj=j;}}}return bj;}
+  var OCC={};function occK(x,z){return Math.floor(x/4)+','+Math.floor(z/4);}
+  function occSet(x,z,w,d,rot){var c=Math.cos(rot),sn=Math.sin(rot);for(var a2=-w/2;a2<=w/2+2;a2+=2)for(var b2=-d/2;b2<=d/2+2;b2+=2)OCC[occK(x+a2*c-b2*sn,z+a2*sn+b2*c)]=1;}
+  function occ(x,z,w,d,rot){var c=Math.cos(rot),sn=Math.sin(rot);for(var a2=-w/2;a2<=w/2+2;a2+=2)for(var b2=-d/2;b2<=d/2+2;b2+=2)if(OCC[occK(x+a2*c-b2*sn,z+a2*sn+b2*c)])return true;return false;}
+  function gmm(x,z,w,d,rot){var c=Math.cos(rot),sn=Math.sin(rot),lo=1e9,hi=-1e9;[[-1,-1],[1,-1],[-1,1],[1,1],[0,0],[0,-1],[0,1],[-1,0],[1,0]].forEach(function(p){var Xq=x+p[0]*w/2*c-p[1]*d/2*sn,Zq=z+p[0]*w/2*sn+p[1]*d/2*c,h=surfY(Xq,Zq);lo=Math.min(lo,h);hi=Math.max(hi,h);});return [lo,hi];}
+  var CLR=[],BLK=[];function clr(x,z,r){CLR.push({x:x,z:z,r:r});}   // 清樹圓；BLK＝不能貼草色／種芒草／放水牛的圓（建築、停車場、湖、橋）
+  function blk(x,z,r){BLK.push({x:x,z:z,r:r});}
+  function inBlk(x,z,m){m=m||0;for(var u=0;u<BLK.length;u++){var B=BLK[u];if(Math.hypot(x-B.x,z-B.z)<B.r+m)return true;}return false;}
+  // 草原範圍：路線 0～約 700 m 的點（每 6 m 一個）；離這些點多遠＝離草原中心多遠
+  var GP=[];for(i=0;i<=360;i+=3)GP.push(PX[i],PZ[i]);
+  function grassD(x,z){var m=1e18;for(var u=0;u<GP.length;u+=2){var dx=x-GP[u],dz=z-GP[u+1],d=dx*dx+dz*dz;if(d<m)m=d;}return Math.sqrt(m);}
+
+  // ---------- 貼地色塊（世界格點，不會折疊；離路中心 ≥ 8.8 m 才畫）----------
+  var drM=new THREE.MeshLambertMaterial({vertexColors:true,transparent:true,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3});
+  function tintGrid(x0,z0,x1,z1,st,lift,fn,chk){var cols=Math.ceil((x1-x0)/st)+1,rows=Math.ceil((z1-z0)/st)+1,pos=new Float32Array(cols*rows*3),col=new Float32Array(cols*rows*4),ok=new Uint8Array(cols*rows),idx=[],o={r:1,g:1,b:1,a:0};
+    for(var r=0;r<rows;r++)for(var c=0;c<cols;c++){var x=x0+c*st,z=z0+r*st,kq=r*cols+c;o.a=0;fn(x,z,o);var good=o.a>.02;ok[kq]=good?1:0;pos[kq*3]=x;pos[kq*3+1]=good?surfY(x,z)+lift:-9999;pos[kq*3+2]=z;col[kq*4]=o.r;col[kq*4+1]=o.g;col[kq*4+2]=o.b;col[kq*4+3]=o.a;}
+    var oo={r:1,g:1,b:1,a:0};function triOk(i0,i1,i2){if(!chk)return true;var P0=[pos[i0*3],pos[i0*3+2]],P1=[pos[i1*3],pos[i1*3+2]],P2=[pos[i2*3],pos[i2*3+2]],T=[[P0,P1],[P1,P2],[P2,P0]];   // 粗格子：三角形邊上、重心都不能壓到路面（邊上每 1/4 取樣）
+      for(var e=0;e<3;e++)for(var f=1;f<=3;f++){var u=f/4,x=T[e][0][0]+(T[e][1][0]-T[e][0][0])*u,z=T[e][0][1]+(T[e][1][1]-T[e][0][1])*u;oo.a=0;fn(x,z,oo);if(oo.a<=.02)return false;}
+      oo.a=0;fn((P0[0]+P1[0]+P2[0])/3,(P0[1]+P1[1]+P2[1])/3,oo);return oo.a>.02;}
+    for(r=0;r<rows-1;r++)for(c=0;c<cols-1;c++){var a0=r*cols+c,b0=a0+1,c0=a0+cols,d0=c0+1;if(ok[a0]&&ok[c0]&&ok[b0]&&triOk(a0,c0,b0))idx.push(a0,c0,b0);if(ok[b0]&&ok[c0]&&ok[d0]&&triOk(b0,c0,d0))idx.push(b0,c0,d0);}
+    if(!idx.length)return null;var g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('color',new THREE.BufferAttribute(col,4));g.setIndex(idx);g.computeVertexNormals();
+    var na=g.attributes.normal,ny=0;for(var q2=0;q2<na.count;q2+=5)ny+=na.getY(q2);if(ny<0){var ia=g.index.array;for(var u=0;u<ia.length;u+=3){var tq=ia[u+1];ia[u+1]=ia[u+2];ia[u+2]=tq;}g.computeVertexNormals();}
+    g.computeBoundingSphere();return g;}
+  function roadA(x,z){var dr=distRoad(x,z,16);return smoothstep(8.8,13.5,dr);}
+
+  // ---------- 找地點（沿 lat 往外推，直到離路夠遠、坡度夠緩、沒跟別的建物重疊）----------
+  function spot(s0,side,lat0,w,d,o){o=o||{};var sl=o.slope||5,mg=o.margin||9;
+    for(var t=0;t<(o.tries||8);t++){var lat=side*(lat0+t*(o.stepOut||3.5)),dss=(t%2?1:-1)*Math.ceil(t/2)*(o.stepAlong||4),p=at(s0+dss,lat),rot=p.rot+(o.rotAdd||0);
+      if(occ(p.x,p.z,w+3,d+3,rot))continue;var cs=Math.cos(rot),sn=Math.sin(rot),ok=true;
+      [[-1,-1],[1,-1],[-1,1],[1,1],[0,-1],[0,1],[-1,0],[1,0]].forEach(function(q){if(distRoad(p.x+q[0]*w/2*cs-q[1]*d/2*sn,p.z+q[0]*w/2*sn+q[1]*d/2*cs,mg+6)<mg)ok=false;});if(!ok)continue;
+      var g2=gmm(p.x,p.z,w,d,rot);if(g2[1]-g2[0]>sl)continue;
+      occSet(p.x,p.z,w+3,d+3,rot);clr(p.x,p.z,Math.hypot(w,d)/2+(o.clr||8));blk(p.x,p.z,Math.hypot(w,d)/2+3);return {x:p.x,z:p.z,rot:rot,lo:g2[0],hi:g2[1],i:p.i,lat:lat,w:w,d:d};}
+    return null;}
+  function found(Kx,B,col){if(B.lo<B.hi-.12)Kx.box(B.x,B.lo-.8,B.z,B.w,B.hi-B.lo+.9,B.d,B.rot,lc(col||'#8d8b86'),0,null,5,B.hi,true);}   // 下坡側露出的基礎
+  function pad(Kx,B,col,top){found(Kx,B,col||'#8d8b86');Kx.box(B.x,B.hi-.02,B.z,B.w,.22,B.d,B.rot,lc(top||'#5b5e62'),0,lc(top||'#5b5e62'),5,B.hi);}   // 平台（停車場）：頂面 B.hi+.2
+  function loc(B,a,b){var c=Math.cos(B.rot),sn=Math.sin(B.rot);return [B.x+a*c-b*sn,B.z+a*sn+b*c];}
+
+  // ---------- 招牌（路邊綠牌，同 05d）----------
+  var SIGNM2=[];
+  function mkSign(text,bg,w,h,fs){var tex=cvs(256,Math.round(256*h/w),function(g,W,Hh){g.fillStyle=bg;g.fillRect(0,0,W,Hh);g.strokeStyle='#fff';g.lineWidth=5;g.strokeRect(5,5,W-10,Hh-10);g.fillStyle='#fff';g.font='bold '+(fs||44)+'px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(text,W/2,Hh/2+2);});
+    var m=new THREE.MeshBasicMaterial({map:tex,side:THREE.DoubleSide});SIGNM2.push(m);return m;}
+  function board(text,x,z,w,h,bg,up,fs){var j=nearIdx(x,z,80);if(j<0)return;var gy=surfY(x,z),dx=PX[j]-x,dz=PZ[j]-z,ry=Math.atan2(dx,dz),cy=gy+(up||2.4)+h/2;
+    var m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),mkSign(text,bg,w,h,fs));m.position.set(x,cy,z);m.rotation.y=ry;G.add(m);
+    var pm=new THREE.Mesh(new THREE.BoxGeometry(.18,cy-gy+.4,.18),new THREE.MeshLambertMaterial({color:C(0x777777)}));var ox=Math.cos(ry)*w*.38,oz=-Math.sin(ry)*w*.38;
+    [-1,1].forEach(function(sg){var p2=pm.clone();p2.position.set(x+ox*sg,gy-.2+(cy-gy+.4)/2,z+oz*sg);G.add(p2);});TRI.n+=50;}
+  function steamAt(x,y,z,n,kk,ph){for(var u=0;u<n;u++){var sp=new THREE.Sprite(steamMat.clone());sp.userData={x:x,y:y,z:z,ph:u/n+ph,k:kk};G.add(sp);STEAM.push(sp);}}
+
+  // ---------- 小工具：斜樑（木柵欄橫桿、吊橋鋼纜）、依外向法線決定面向的四邊形、圓柱／橢球合併件 ----------
+  function qd(Kx,A,B,Cc,D,hint,col,ty,by){var ux=B[0]-A[0],uy=B[1]-A[1],uz=B[2]-A[2],vx=Cc[0]-A[0],vy=Cc[1]-A[1],vz=Cc[2]-A[2],nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;
+    if(nx*hint[0]+ny*hint[1]+nz*hint[2]>=0)Kx.quad(A,B,Cc,D,col,ty||0,by);else Kx.quad(A,D,Cc,B,col,ty||0,by);}
+  function beam(Kx,p,q,w,h,col,by){var dx=q[0]-p[0],dz=q[2]-p[2],dl=Math.hypot(dx,dz)||1,nx=-dz/dl*w/2,nz=dx/dl*w/2,hh=h/2;   // 水平寬 w、垂直高 h 的斜樑（p→q）
+    var c1=[[p[0]+nx,p[1]+hh,p[2]+nz],[p[0]-nx,p[1]+hh,p[2]-nz],[p[0]-nx,p[1]-hh,p[2]-nz],[p[0]+nx,p[1]-hh,p[2]+nz]],c2=[[q[0]+nx,q[1]+hh,q[2]+nz],[q[0]-nx,q[1]+hh,q[2]-nz],[q[0]-nx,q[1]-hh,q[2]-nz],[q[0]+nx,q[1]-hh,q[2]+nz]],hs=[[0,1,0],[-nx,0,-nz],[0,-1,0],[nx,0,nz]];
+    for(var e=0;e<4;e++){var e2=(e+1)%4;qd(Kx,c1[e],c1[e2],c2[e2],c2[e],hs[e],col,0,by===undefined?p[1]:by);}}
+  function seg(p,q,r0,r1,n,col){var dx=q[0]-p[0],dy=q[1]-p[1],dz=q[2]-p[2],l=Math.hypot(dx,dy,dz)||1e-4,g=new THREE.CylinderGeometry(r1,r0,l,n,1,true),m=new THREE.Matrix4(),qt=new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),new THREE.Vector3(dx/l,dy/l,dz/l));
+    m.compose(new THREE.Vector3((p[0]+q[0])/2,(p[1]+q[1])/2,(p[2]+q[2])/2),qt,new THREE.Vector3(1,1,1));return [g,m,col];}
+  function ell(c,r,det,col){var g=new THREE.IcosahedronGeometry(1,det),m=new THREE.Matrix4().compose(new THREE.Vector3(c[0],c[1],c[2]),new THREE.Quaternion(),new THREE.Vector3(r[0],r[1],r[2]));return [g,m,col];}
+  var lamM=new THREE.MeshLambertMaterial({vertexColors:true});   // 水牛、土堆、吊橋鋼纜
+  yield .915;
+
+  // ================= 0. 遠方山形：七星山（西北、1120 m）、竹篙山（東北偏北、約 1100 m）、磺嘴山（北偏西）；遠離路面的部分才露出 =================
+  var MTN=[],mtnM=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});
+  function mountain(name,la,lo,peak,R,hmax,tint){var c=ll(la,lo),base=hb(c[0],c[1]),h=Math.min(hmax,Math.max(150,peak-base)),SGm=34,pos=[],col=[],idx=[],U=[0,.1,.22,.35,.48,.6,.72,.82,.91,1];
+    for(var r=0;r<U.length;r++)for(var sg=0;sg<SGm;sg++){var an=sg/SGm*6.2832,nz=vnoise(Math.cos(an)*2.2+R*.01,Math.sin(an)*2.2,173),u=U[r],ri=u*R*(.92+.2*nz),yp=h*Math.pow(1-u,1.3)*(.8+.34*vnoise(Math.cos(an)*3.3+R*.004,Math.sin(an)*3.3,175));
+      var x=c[0]+Math.cos(an)*ri,z=c[1]+Math.sin(an)*ri,gh=hb(x,z),dr=1e9,jj=nearIdx(x,z,1500);if(jj>=0)dr=Math.hypot(x-PX[jj],z-PZ[jj]);var w=smoothstep(380,1000,dr),y=(1-w)*(gh-45)+w*Math.max(gh-8,base+yp-14);
+      if(r===U.length-1)y=Math.min(y,gh-9);pos.push(x,y,z);var hf2=clamp((y-base)/h,0,1),nn=vnoise(x/90,z/90,176),mx=vnoise(x/260,z/260,177);   // 箭竹草坡：橄欖綠＋金黃，山頂偏灰褐
+      col.push(lin(tint[0]+.2*hf2*hf2+.05*nn+.04*mx),lin(tint[1]+.12*hf2*hf2+.05*nn),lin(tint[2]+.04*hf2+.03*nn));}
+    for(r=0;r<U.length-1;r++)for(sg=0;sg<SGm;sg++){var a0=r*SGm+sg,a1=r*SGm+(sg+1)%SGm,b0=(r+1)*SGm+sg,b1=(r+1)*SGm+(sg+1)%SGm;idx.push(a0,a1,b0,a1,b1,b0);}
+    var g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setIndex(idx);g.computeVertexNormals();
+    var ny=0,na=g.attributes.normal;for(var q2=0;q2<na.count;q2+=7)ny+=na.getY(q2);if(ny<0){var ia=g.index.array;for(var u2=0;u2<ia.length;u2+=3){var tq=ia[u2+1];ia[u2+1]=ia[u2+2];ia[u2+2]=tq;}g.computeVertexNormals();}
+    g.computeBoundingSphere();var m=addMesh(g,mtnM,false);m.frustumCulled=true;MTN.push({n:name,x:c[0],z:c[1],peak:peak,h:h});}
+  mountain('七星山',25.1717,121.5544,1120,1900,380,[.2,.3,.12]);mountain('竹篙山',25.1790,121.5810,1106,1500,330,[.26,.3,.13]);mountain('磺嘴山',25.1790,121.5560,912,1100,200,[.22,.3,.12]);
+  SKYF.push(function(n){mtnM.color.setScalar(n?.55:1);});
+  INFO.t_mtn=Math.round(TRI.n);yield .92;
+
+  // ================= 2. 擎天崗遊客服務站＋停車場、嶺頭喦土地公廟 =================
+  var LAMPPT=[],WINPT=[],LANT=[];   // 夜晚光點：路燈、窗戶、燈籠
+  function lampPost(x,y,z){KIT.box(x,y,z,.18,5.6,.18,0,lc('#4d5258'),0,null,5,y,true);KIT.box(x+.0,y+5.5,z,.9,.16,.4,0,lc('#6a7076'),0,null,5,y+5.5,true);LAMPPT.push(x,y+5.3,z);}
+  function car(x,y,z,rot,col){var cs=Math.cos(rot),sn=Math.sin(rot);KIT.box(x,y+.22,z,4.2,.78,1.75,rot,lc(col),0,lc(col),5,y);KIT.box(x-cs*.25,y+1.0,z-sn*.25,2.3,.62,1.55,rot,lc('#26323c'),0,lc('#3a4650'),5,y);KIT.box(x-cs*.25,y+1.6,z-sn*.25,2.1,.08,1.5,rot,lc(col),0,null,5,y);}
+  function slabLines(B,n,dirAlong){var y=B.hi+.2;for(var u=0;u<n;u++){var a2=-B.w/2+2.2+u*((B.w-4.4)/(n-1)),p=loc(B,a2,0);KIT.box(p[0],y,p[1],.14,.03,B.d-1.6,B.rot,lc('#e8e8e0'),0,null,5,y,true);}}
+  function lotFor(B,fb,bd,lotW,lotD,why){var Pk=null;   // 停車場：在建築與道路之間，沿建築軸／朝路方向挪動找一個坡度小、離路 ≥ 8.8 m 的位置
+    for(var t=0;t<20&&!Pk;t++){var sh=(t%2?1:-1)*Math.ceil(t/2)*3.5;for(var dd=0;dd<7&&!Pk;dd++){var od=bd/2+3.6+lotD/2+[0,1,2,3,4,5.5,7][dd],q0=loc(B,sh,fb*od),j=nearIdx(q0[0],q0[1],60);if(j<0){why.nj=(why.nj||0)+1;continue;}var rot=B.rot,g2=gmm(q0[0],q0[1],lotW,lotD,rot);if(g2[1]-g2[0]>4.2){why.slope=(why.slope||0)+1;continue;}
+      var okp=true,cs=Math.cos(rot),sn2=Math.sin(rot);[[-1,-1],[1,-1],[-1,1],[1,1],[0,-1],[0,1],[-1,0],[1,0]].forEach(function(qq){if(distRoad(q0[0]+qq[0]*lotW/2*cs-qq[1]*lotD/2*sn2,q0[1]+qq[0]*lotW/2*sn2+qq[1]*lotD/2*cs,18)<8.2)okp=false;});if(!okp){why.road=(why.road||0)+1;continue;}
+      Pk={x:q0[0],z:q0[1],rot:rot,lo:g2[0],hi:g2[1],w:lotW,d:lotD,i:j};}}
+    return Pk;}
+  var SS=null,PK1=null,TEMP=null;
+  (function(){   // 擎天崗遊客服務站：低矮白牆＋灰藍斜屋頂，前面是停車場
+    var best=null;[1,-1].forEach(function(side){var B=spot(86,side,33,26,10,{slope:4.5,tries:14,stepOut:2.5,stepAlong:6,margin:9,clr:12});if(B){var sc=B.hi-B.lo;if(!best||sc<best.sc)best={B:B,sc:sc,side:side};}else{}});
+    if(!best)return;var B=best.B;SS=B;occSet(B.x,B.z,40,40,B.rot);   // 先佔位，下面停車場才不會疊上去
+    var K=KIT,y=B.hi+.25;pad(K,B,'#8d8b86','#a7a49c');   // 地基平台
+    var bw=22,bd=8.6,bh=3.8,bp=loc(B,0,0);K.box(bp[0],y,bp[1],bw,bh,bd,B.rot,lc('#ece6d6'),1,lc('#d8d2c2'),5,y);K.hip(bp[0],y+bh,bp[1],bw,bd,2.5,B.rot,lc('#566772'),7,1.1);
+    var wp=loc(B,bw/2+3.2,1.2);K.box(wp[0],y,wp[1],6.4,3.0,6.2,B.rot,lc('#d9d2bf'),1,lc('#c9c2ae'),5,y);K.gable(wp[0],y+3.0,wp[1],6.4,6.2,1.8,B.rot+Math.PI/2,lc('#566772'),7,.9);   // 側翼（洗手間）
+    // 門廊（前面向路，B.rot 方向的 +b 側為面路面）
+    var fb=best.side>0?-1:1;   // 面路的方向（lat 反向）：side>0 時建築在路右邊、路在 -lat 側 → 本地 -b
+    var porchC=loc(B,0,fb*(bd/2+1.7));K.box(porchC[0],y,porchC[1],bw*.7,.12,3.4,B.rot,lc('#9b8f7c'),0,lc('#a79b88'),5,y);   // 門廊地板
+    K.box(porchC[0],y+3.1,porchC[1],bw*.7+.6,.25,3.9,B.rot,lc('#566772'),0,lc('#6a7a86'),5,y+3.1);
+    for(var u=-3;u<=3;u++){var pp=loc(B,u*(bw*.7)/6,fb*(bd/2+3.1));K.box(pp[0],y,pp[1],.26,3.1,.26,B.rot,lc('#8a6a48'),0,null,5,y,true);}
+    var sp=loc(B,-bw*.15,fb*(bd/2+.08));
+    // 停車場：在建築與道路之間（路側），長 32 m、深 13 m
+    var lotD=11,lotW=25,why={},Pk=lotFor(B,fb,bd,lotW,lotD,why);INFO.why=(INFO.why||[]).concat([why]);
+    INFO.ss=[Math.round(B.x),Math.round(B.z),best.side,Math.round(B.hi-B.lo)];if(Pk){INFO.ssLot=[Math.round(Pk.x),Math.round(Pk.z)];PK1=Pk;pad(K,Pk,'#8d8b86','#56595e');slabLines(Pk,9);[[-9,-3.2,'#c8c8c4'],[-3.5,3.4,'#2c4f7a'],[4,-3.4,'#b4352a'],[10,3.0,'#e4e0d6']].forEach(function(c){var cp=loc(Pk,c[0],c[1]);car(cp[0],Pk.hi+.2,cp[1],Pk.rot+Math.PI/2,c[2]);});
+      var l1=loc(Pk,-lotW/2+1.5,0),l2=loc(Pk,lotW/2-1.5,0);lampPost(l1[0],Pk.hi+.2,l1[1]);lampPost(l2[0],Pk.hi+.2,l2[1]);clr(Pk.x,Pk.z,lotW*.62);blk(Pk.x,Pk.z,Math.hypot(lotW,lotD)/2+2);}
+    // 夜間窗光
+    for(u=-4;u<=4;u+=2){var wq=loc(B,u*2.2,fb*(bd/2+.3));WINPT.push(wq[0],y+1.8,wq[1]);}
+    var bq=loc(B,0,fb*(bd/2+16));board('擎天崗遊客服務站',bq[0],bq[1],8.4,1.9,'#1b6b3a',1.4,29);})();
+  (function(){   // 嶺頭喦土地公廟（小紅瓦廟，起點附近路邊；尺寸略誇張）
+    var best=null;[1,-1].forEach(function(side){var B=spot(170,side,hwEdge()+6.2,6.4,5.2,{slope:2.6,tries:16,stepOut:1.4,stepAlong:4,margin:7.2,clr:6});if(B){var sc=B.hi-B.lo;if(!best||sc<best.sc)best={B:B,sc:sc,side:side};}});
+    function hwEdge(){return 4.0;}
+    if(!best)return;var B=best.B;TEMP=B;var K=KIT,fb=best.side>0?-1:1,y=B.hi+.1,cs=Math.cos(B.rot),sn=Math.sin(B.rot);
+    found(K,B,'#8a867c');K.box(B.x,B.hi,B.z,B.w,.5,B.d,B.rot,lc('#8a867c'),0,lc('#a39e92'),5,B.hi);   // 石基座
+    var ww=4.4,dd=3.6,wy=B.hi+.5;K.box(B.x,wy,B.z,ww,3.0,dd,B.rot,lc('#b8382c'),0,lc('#b8382c'),5,wy);   // 朱紅牆身
+    K.gable(B.x,wy+3.0,B.z,ww,dd,1.7,B.rot,lc('#9c3a2c'),7,.85);K.box(B.x,wy+4.65,B.z,ww+1.6,.2,.3,B.rot,lc('#d6b25a'),0,null,5,wy);   // 紅瓦屋頂、金色屋脊
+    [-1,1].forEach(function(sg){var pe=loc({x:B.x,z:B.z,rot:B.rot},sg*(ww/2+.78),0);K.box(pe[0],wy+4.55,pe[1],.55,.55,.3,B.rot,lc('#d6b25a'),0,null,5,wy);});   // 翹脊
+    var fr=loc(B,0,fb*(dd/2+.03));K.box(fr[0],wy,fr[1],1.5,2.2,.12,B.rot,lc('#2c1e18'),0,lc('#2c1e18'),5,wy);   // 神龕入口（深色）
+    var pl=loc(B,0,fb*(dd/2+.1));K.box(pl[0],wy+2.35,pl[1],1.3,.38,.1,B.rot,lc('#d6b25a'),0,lc('#d6b25a'),5,wy);   // 金色匾額
+    [-1,1].forEach(function(sg){var pp=loc(B,sg*(ww/2-.2),fb*(dd/2+.6));K.box(pp[0],wy,pp[1],.3,2.9,.3,B.rot,lc('#b8382c'),0,null,5,wy,true);});   // 前廊紅柱
+    var ob=loc(B,1.8,fb*(dd/2+2.1));K.cyl(ob[0],B.hi,ob[1],.5,.8,8,lc('#6f6a62'),5);   // 香爐
+    [-1,1].forEach(function(sg){var lp=loc(B,sg*1.9,fb*(dd/2+.7));LANT.push([lp[0],wy+2.5,lp[1]]);});
+    var bq=loc(B,0,fb*(dd/2+12));board('嶺頭喦土地公廟',bq[0],bq[1],7.4,1.7,'#1b6b3a',1.3,31);
+    clr(B.x,B.z,9);blk(B.x,B.z,6);})();
+  yield .925;
+
+  // ================= 3. 冷水坑（約 1960 m）：遊客服務站、停車場、牛奶湖（硫磺裸地＋白煙）、菁山吊橋 =================
+  var LSK=M.lsk;
+  (function(){
+    var best=null;[1,-1].forEach(function(side){var B=spot(LSK-30,side,31,24,10.5,{slope:4.5,tries:16,stepOut:2.5,stepAlong:6,margin:9,clr:12});if(B){var sc=B.hi-B.lo;if(!best||sc<best.sc)best={B:B,sc:sc,side:side};}});
+    if(!best)return;var B=best.B,K=KIT,fb=best.side>0?-1:1,y=B.hi+.25;occSet(B.x,B.z,40,40,B.rot);pad(K,B,'#8d8b86','#a7a49c');
+    var bw=22,bd=9.5,bh=4.4,bp=loc(B,0,0);   // 主棟：石材基座＋米白牆＋深灰綠雙坡屋頂；左右兩翼
+    K.box(bp[0],y,bp[1],bw,1.3,bd+.4,B.rot,lc('#8a8478'),0,lc('#9a9488'),5,y);   // 石基
+    K.box(bp[0],y+1.3,bp[1],bw,bh-1.3,bd,B.rot,lc('#e9e2cf'),1,lc('#d8d1bd'),5,y+1.3);K.gable(bp[0],y+bh,bp[1],bw,bd,3.0,B.rot,lc('#4a5b55'),7,1.2);
+    var w2=loc(B,-bw/2-3.6,0);K.box(w2[0],y,w2[1],9,3.2,7,B.rot,lc('#d9d2bf'),1,lc('#c9c2ae'),5,y);K.gable(w2[0],y+3.2,w2[1],9,7,2.0,B.rot,lc('#4a5b55'),7,.9);
+    var w3=loc(B,bw/2+3.2,1.0);K.box(w3[0],y,w3[1],7,3.2,6,B.rot,lc('#d9d2bf'),1,lc('#c9c2ae'),5,y);K.hip(w3[0],y+3.2,w3[1],7,6,2.0,B.rot,lc('#4a5b55'),7,.9);
+    var pc=loc(B,0,fb*(bd/2+1.9));K.box(pc[0],y,pc[1],12,.12,3.6,B.rot,lc('#9b8f7c'),0,lc('#a79b88'),5,y);K.box(pc[0],y+3.3,pc[1],12.6,.25,4.1,B.rot,lc('#4a5b55'),0,lc('#5d6f68'),5,y+3.3);
+    for(var u=-2;u<=2;u++){var pp=loc(B,u*2.6,fb*(bd/2+3.4));K.box(pp[0],y,pp[1],.3,3.3,.3,B.rot,lc('#6b4f36'),0,null,5,y,true);}
+    var lotD=11,lotW=26,why={},Pk=lotFor(B,fb,bd,lotW,lotD,why);INFO.why=(INFO.why||[]).concat([why]);
+    if(Pk){PK1=PK1||Pk;INFO.lskLot=1;pad(K,Pk,'#8d8b86','#56595e');slabLines(Pk,9);[[-10,-3.2,'#d9d9d4'],[-4,3.4,'#8b2d2d'],[3,-3.4,'#2f5a46'],[9,3.0,'#c9a55a'],[12,-3.2,'#3c4350']].forEach(function(c){var cp=loc(Pk,c[0],c[1]);car(cp[0],Pk.hi+.2,cp[1],Pk.rot+Math.PI/2,c[2]);});
+      var l1=loc(Pk,-lotW/2+1.5,0),l2=loc(Pk,lotW/2-1.5,0);lampPost(l1[0],Pk.hi+.2,l1[1]);lampPost(l2[0],Pk.hi+.2,l2[1]);clr(Pk.x,Pk.z,lotW*.62);blk(Pk.x,Pk.z,Math.hypot(lotW,lotD)/2+2);}
+    for(u=-4;u<=4;u+=2){var wq=loc(B,u*2.3,fb*(bd/2+.3));WINPT.push(wq[0],y+2.2,wq[1]);}
+    var bq=loc(B,0,fb*(bd/2+16));board('冷水坑遊客服務站',bq[0],bq[1],8.4,1.9,'#1b6b3a',1.4,29);INFO.lskSide=best.side;INFO.lsk=[Math.round(B.x),Math.round(B.z)];})();
+  INFO.t_kit=KIT.n/3;yield .93;
+
+  // 牛奶湖：路旁看得到的平坦處（路右／左 30～70 m、里程 LSK+20～LSK+330）
+  var LAKE=null,lakeM=null,lakeLights=null;
+  (function(){var cand=null,rx=22,rz=13;
+    for(var t=0;t<240;t++){var s=LSK+20+rr()*320,side=rr()<.5?-1:1,lat=side*(34+rr()*16),p=at(s,lat),rot=p.rot;if(occ(p.x,p.z,rx*3,rz*3,rot))continue;var ok=true,cs=Math.cos(rot),sn=Math.sin(rot);
+      for(var an=0;an<12;an++){var qa=an/12*6.283,ax=Math.cos(qa)*rx*2.0,az=Math.sin(qa)*rz*2.0,qx=p.x+ax*cs-az*sn,qz=p.z+ax*sn+az*cs;if(distRoad(qx,qz,40)<9.6)ok=false;}
+      if(!ok)continue;var g2=gmm(p.x,p.z,rx*3.2,rz*3.2,rot),sc=g2[1]-g2[0];if(sc>4)continue;if(!cand||sc<cand.sc)cand={p:p,sc:sc,lo:g2[0],hi:g2[1],rot:rot,side:side,rx:rx,rz:rz};}
+    if(!cand)return;var c=cand,ly=c.hi+.4;LAKE={x:c.p.x,z:c.p.z,y:ly,rx:rx,rz:rz,rot:c.rot,i:c.p.i,side:c.side};occSet(c.p.x,c.p.z,rx*3.4,rz*3.4,c.rot);clr(c.p.x,c.p.z,rx*2.15);blk(c.p.x,c.p.z,rx*1.2);for(var cu=0;cu<=6;cu++){var cq=at(c.p.i*DS+(cu-3)*9,c.side*(14+cu%2*3));clr(cq.x,cq.z,13);var cq2=at(c.p.i*DS+(cu-3)*9,c.side*(26+cu%2*2));clr(cq2.x,cq2.z,13);}
+    var cs=Math.cos(c.rot),sn=Math.sin(c.rot);function wp(ux,uz){return [c.p.x+ux*rx*cs-uz*rz*sn,c.p.z+ux*rx*sn+uz*rz*cs];}
+    // 湖緣土堤（硫磺黃白色）：3 圈 → 向外坡到地面
+    var pos=[],col=[],idx=[],SGl=22,RI=[1.0,1.22,1.55,2.0];
+    for(var r=0;r<RI.length;r++)for(var sg=0;sg<SGl;sg++){var an2=sg/SGl*6.2832,pw=wp(Math.cos(an2)*RI[r],Math.sin(an2)*RI[r]),yy=r===0?ly+.12:(r===1?ly+.32:(r===2?ly+.05:surfY(pw[0],pw[1])-.35));if(r===3)yy=Math.min(yy,ly+.02);
+      pos.push(pw[0],yy,pw[1]);var nn=vnoise(pw[0]/6,pw[1]/6,191),yl=smoothstep(.3,.7,nn);col.push(lin(.7+.14*yl),lin(.68+.1*yl),lin(.5-.1*yl+.14*(1-nn)));}
+    for(r=0;r<RI.length-1;r++)for(sg=0;sg<SGl;sg++){var a0=r*SGl+sg,a1=r*SGl+(sg+1)%SGl,b0=(r+1)*SGl+sg,b1=(r+1)*SGl+(sg+1)%SGl;idx.push(a0,b0,a1,a1,b0,b1);}
+    var g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setIndex(idx);g.computeVertexNormals();
+    var ny=0,na=g.attributes.normal;for(var q2=0;q2<na.count;q2+=3)ny+=na.getY(q2);if(ny<0){var ia=g.index.array;for(var u=0;u<ia.length;u+=3){var tq=ia[u+1];ia[u+1]=ia[u+2];ia[u+2]=tq;}g.computeVertexNormals();}
+    g.computeBoundingSphere();var rimM=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});addMesh(g,rimM,false);
+    // 湖面（乳白帶淺藍綠，中央較白）
+    var lp=[],lcl=[],li=[],NSEG=22;lp.push(c.p.x,ly,c.p.z);lcl.push(.8,.95,.94);
+    for(sg=0;sg<NSEG;sg++){var an3=sg/NSEG*6.2832,pw2=wp(Math.cos(an3)*1.03,Math.sin(an3)*1.03),nn2=vnoise(pw2[0]/9,pw2[1]/9,192);lp.push(pw2[0],ly,pw2[1]);lcl.push(.34+.08*nn2,.78+.05*nn2,.8+.05*nn2);li.push(0,1+(sg+1)%NSEG,1+sg);}
+    var lg=new THREE.BufferGeometry();lg.setAttribute('position',new THREE.Float32BufferAttribute(lp,3));lg.setAttribute('color',new THREE.Float32BufferAttribute(lcl,3));lg.setIndex(li);lg.computeBoundingSphere();
+    lakeM=new THREE.MeshBasicMaterial({vertexColors:true,toneMapped:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4});addMesh(lg,lakeM,false);
+    SKYF.push(function(n){lakeM.color.setRGB(n?.3:1,n?.55:1,n?.6:1);rimM.color.setScalar(n?.5:1);});
+    // 硫磺裸地（淡黃白＋褐色斑）
+    var bare=tintGrid(c.p.x-rx*2.6,c.p.z-rx*2.6,c.p.x+rx*2.6,c.p.z+rx*2.6,6,.34,function(x,z,o){var dx=x-c.p.x,dz=z-c.p.z,u=(dx*cs+dz*sn)/rx,v=(-dx*sn+dz*cs)/rz,rr2=Math.sqrt(u*u+v*v*(rx*rx)/(rz*rz)*.55);var edge=1-smoothstep(1.5,2.5,rr2+(vnoise(x/10,z/10,193)-.5)*.7);if(edge<=0)return;var al=roadA(x,z);if(al<=0)return;
+      var n1=vnoise(x/8,z/8,194),n2=vnoise(x/2.6,z/2.6,195),yl=smoothstep(.4,.72,n1),wh=smoothstep(.45,.8,n2);var rr3=.58+.2*yl,gg3=.55+.17*yl,bb3=.4-.1*yl;rr3+=(.9-rr3)*wh*.55;gg3+=(.9-gg3)*wh*.55;bb3+=(.84-bb3)*wh*.55;var sh=.94+.1*vnoise(x/1.7,z/1.7,196);
+      o.r=lin(Math.min(1,rr3*sh));o.g=lin(Math.min(1,gg3*sh));o.b=lin(Math.min(1,bb3*sh));o.a=Math.min(.96,edge*al*1.1);});
+    var bareM=drM.clone();addMesh(bare,bareM,false);SKYF.push(function(n){bareM.color.setScalar(n?.5:1);});
+    // 噴氣孔石塊＋白煙
+    var rkG=new THREE.IcosahedronGeometry(1,0);rkG.scale(1,.62,.85);var rkM=new THREE.MeshLambertMaterial({color:0xffffff}),rkI=new THREE.InstancedMesh(rkG,rkM,60);rkI.count=0;rkI.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(60*3),3);
+    for(var kk=0;kk<80&&rkI.count<60;kk++){var an4=rr()*6.28,rd=(1.25+rr()*1.0),pw3=wp(Math.cos(an4)*rd,Math.sin(an4)*rd),sz=.5+rr()*1.4;dummy.position.set(pw3[0],surfY(pw3[0],pw3[1])+sz*.12,pw3[1]);dummy.rotation.set(rr()*.6,rr()*6.28,rr()*.6);dummy.scale.set(sz*(1+rr()*.5),sz,sz*(1+rr()*.4));dummy.updateMatrix();rkI.setMatrixAt(rkI.count,dummy.matrix);var cv=.5+rr()*.3;tmpC.setRGB(lin(cv*.95),lin(cv*.9),lin(cv*.7));rkI.setColorAt(rkI.count++,tmpC);}
+    rkI.instanceMatrix.needsUpdate=true;rkI.instanceColor.needsUpdate=true;rkI.geometry=rkI.geometry.clone();rkI.geometry.boundingSphere=new THREE.Sphere(new THREE.Vector3(c.p.x,ly,c.p.z),200);rkI.frustumCulled=true;rkI.receiveShadow=true;G.add(rkI);TRI.n+=rkI.count*20;SKYF.push(function(n){rkM.color.setScalar(n?.35:1);});
+    steamAt(c.p.x,ly+.6,c.p.z,6,1.25,.1);steamAt(wp(.5,.2)[0],ly+.6,wp(.5,.2)[1],4,1.0,.45);[[1.55,.4],[-1.5,-.3],[.4,-1.6],[-.2,1.7]].forEach(function(v,n){var pv=wp(v[0],v[1]);steamAt(pv[0],surfY(pv[0],pv[1])+.4,pv[1],4,.9+.2*(n%2),n*.21);});
+    var lpts=[];for(var u2=0;u2<7;u2++){var pv2=wp((rr()*2-1)*.8,(rr()*2-1)*.7);lpts.push(pv2[0],ly+.5,pv2[1]);}lakeLights=points(lpts,20,0x4f9c9c,false,G);lakeLights.visible=false;SKYF.push(function(n){lakeLights.visible=!!n;});
+    var bq=at(LAKE.i*DS,c.side*11.5);board('牛奶湖',bq.x,bq.z,5.2,1.6,'#1d5aa8',1.5,40);INFO.lake=[Math.round(c.p.x),Math.round(c.p.z),Math.round(LAKE.i*DS),c.side,Math.round(distRoad(c.p.x,c.p.z,120))];})();
+  INFO.t_lake=Math.round(TRI.n);yield .935;
+  SKYF.push(function(n){STEAM.forEach(function(sp){setC(sp.material.color,n?(sp.userData.lake?0x9fb4d8:0x66708a):0xffffff);});});
+
+  // 菁山吊橋（紅色）：路旁 40～120 m，順著路方向的小山谷（兩端土堤＋谷底小溪）
+  var BR=null;
+  (function(){var cand=null;
+    for(var t=0;t<300;t++){var s=LSK+330+rr()*600,side=rr()<.5?-1:1,lat=side*(47+rr()*14),p=at(s,lat),rot=p.rot,span=46,cs=Math.cos(rot),sn=Math.sin(rot);if(occ(p.x,p.z,span+20,30,rot))continue;
+      var ok=true,mn=1e9,mx=-1e9;for(var a2=-1;a2<=1;a2++)for(var b2=-1;b2<=1;b2++){var qx=p.x+a2*(span/2+10)*cs-b2*14*sn,qz=p.z+a2*(span/2+10)*sn+b2*14*cs;if(distRoad(qx,qz,60)<26)ok=false;var yy=surfY(qx,qz);mn=Math.min(mn,yy);mx=Math.max(mx,yy);}
+      if(!ok||mx-mn>5)continue;var sc=mx-mn;if(!cand||sc<cand.sc)cand={p:p,sc:sc,lo:mn,hi:mx,rot:rot,side:side,span:span,lat:lat};}
+    if(!cand)return;var c=cand,span=c.span,cs=Math.cos(c.rot),sn=Math.sin(c.rot),K=KG2,red=lc('#c63a2c'),redD=lc('#9a2a20'),deckC=lc('#7b4f35');
+    function bp(a2,b2){return [c.p.x+a2*cs-b2*sn,c.p.z+a2*sn+b2*cs];}
+    var deckY=c.hi+7.4,bw=2.4,hs=span/2;BR={x:c.p.x,z:c.p.z,y:deckY,s:Math.round(c.p.i*DS),side:c.side,lat:c.lat};occSet(c.p.x,c.p.z,span+22,34,c.rot);clr(c.p.x,c.p.z,span/2+16);blk(c.p.x,c.p.z,span/2+18);for(var cu=0;cu<=8;cu++){var cq=at(c.p.i*DS+(cu-4)*9,c.side*(14+cu%2*3));clr(cq.x,cq.z,13);var cq2=at(c.p.i*DS+(cu-4)*9,c.side*(27+cu%2*3));clr(cq2.x,cq2.z,13);}
+    // 土堤（兩端）：岩土色圓柱＋草頂
+    [-1,1].forEach(function(e){var mp=bp(e*(hs+7),0),lo=gmm(mp[0],mp[1],20,20,0)[0]-2.5,ht=deckY-.35-lo,g=new THREE.CylinderGeometry(9.5,15,ht,14,1,false);g.translate(0,ht/2,0);var rk=colL('#62664a');
+      var m=new THREE.Mesh(mergeG([[g,new THREE.Matrix4().makeTranslation(mp[0],lo,mp[1]),rk]]),lamM);m.castShadow=false;m.receiveShadow=true;G.add(m);TRI.n+=14*4;
+      var g2=new THREE.CylinderGeometry(9.7,9.7,.7,14,1,false),m2=new THREE.Mesh(mergeG([[g2,new THREE.Matrix4().makeTranslation(mp[0],deckY-.5,mp[1]),colL('#5d7a3a')]]),lamM);m2.receiveShadow=true;G.add(m2);TRI.n+=56;});
+    // 谷底小溪
+    var cp0=bp(0,-16),cp1=bp(0,16),ws=new THREE.Mesh(new THREE.PlaneGeometry(3.2,32),new THREE.MeshBasicMaterial({color:0x78b4d0,toneMapped:false,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3}));
+    var wy=gmm(c.p.x,c.p.z,6,30,c.rot)[0]+.2;ws.position.set(c.p.x,wy,c.p.z);ws.rotation.order='YXZ';ws.rotation.set(-Math.PI/2,Math.PI-c.rot,0);G.add(ws);TRI.n+=2;SKYF.push(function(n){ws.material.color.setHex(n?0x1a2e3a:0x78b4d0);});
+    // 橋面、桁
+    K.box(c.p.x,deckY,c.p.z,span,.22,bw,c.rot,deckC,0,lc('#8a5b3c'),5,deckY,false);
+    [-1,1].forEach(function(e){var p0=bp(-hs,e*(bw/2+.08)),p1=bp(hs,e*(bw/2+.08));beam(K,[p0[0],deckY+.18,p0[1]],[p1[0],deckY+.18,p1[1]],.1,.18,redD,deckY);beam(K,[p0[0],deckY+1.0,p0[1]],[p1[0],deckY+1.0,p1[1]],.08,.1,red,deckY);});   // 底桁、扶手
+    // 塔（兩端各一組 A 形門塔）與主纜
+    var TH2=7.2;[-1,1].forEach(function(e){[-1,1].forEach(function(f){var b1=bp(e*hs,f*(bw/2+.2));K.box(b1[0],deckY-.2,b1[1],.42,TH2+.2,.42,c.rot,red,0,redD,5,deckY,true);});var tp=bp(e*hs,0);K.box(tp[0],deckY+TH2-.4,tp[1],.36,.36,bw+.8,c.rot,red,0,redD,5,deckY);});
+    [-1,1].forEach(function(f){var prev=null;for(var u=0;u<=14;u++){var ua=u/14,a2=-hs+ua*span,y2=deckY+TH2-(TH2-1.15)*4*ua*(1-ua),pp=bp(a2,f*(bw/2+.2)),pt=[pp[0],y2,pp[1]];if(prev)beam(K,prev,pt,.12,.12,redD,deckY);prev=pt;
+        if(u>0&&u<14&&u%1===0){K.box(pp[0],deckY+.18,pp[1],.05,y2-deckY-.1,.05,c.rot,red,0,null,5,deckY,true);}}});
+    // 錨碇（兩端橋頭小段水泥平台）
+    [-1,1].forEach(function(e){var ap=bp(e*(hs+3.5),0);K.box(ap[0],deckY-.35,ap[1],7,.4,bw+1.6,c.rot,lc('#9a9890'),0,lc('#a8a69e'),5,deckY-.35);});
+    var bq=at(BR.s,c.side*11.6);board('菁山吊橋',bq.x,bq.z,5.2,1.6,'#1b6b3a',1.5,40);INFO.bridge=[Math.round(c.p.x),Math.round(c.p.z),BR.s,c.side,Math.round(distRoad(c.p.x,c.p.z,160)),Math.round(deckY-c.lo)];})();
+  INFO.t_bridge=Math.round(TRI.n)+KG2.n/3;yield .94;
+
+  // ================= 1. 擎天崗大草原（0～約 700 m）：金綠草色貼地、緩坡土丘、芒草、木柵欄、水牛 =================
+  // 1a. 草色（世界格點；離路 8.8 m 內不畫）
+  function grassFn(x,z,o){var dg=grassD(x,z);var w=1-smoothstep(150,275,dg);if(w<=0)return;if(inBlk(x,z,1))return;var al=roadA(x,z);if(al<=0)return;
+    var n1=vnoise(x/70,z/70,181),n2=vnoise(x/17,z/17,182),n3=vnoise(x/5,z/5,183),dry=smoothstep(.42,.78,n1),sw=smoothstep(.62,.86,vnoise(x/38+9,z/38,184));
+    var r=.34+.2*dry+.06*n2+.05*sw,g=.5+.06*dry-.05*n2-.02*sw,bl=.17+.02*dry+.03*(1-n2);var sh=.93+.14*n3;
+    o.r=lin(Math.min(1,r*sh));o.g=lin(Math.min(1,g*sh));o.b=lin(Math.min(1,bl*sh));o.a=Math.min(.9,w*al*1.1);}
+  var grassMesh=addMesh(tintGrid(-690,-330,290,530,11,.3,grassFn),drM,false),grassLo=null,grassLoTri=0;
+  (function(){var g2=tintGrid(-690,-330,290,530,21,.3,grassFn,true);if(g2){grassLo=new THREE.Mesh(g2,drM);grassLo.visible=false;grassLo.receiveShadow=true;G.add(grassLo);grassLoTri=g2.index.count/3;}})();   // 低畫質用較粗的格子
+  // 1b. 緩坡土丘（草原起伏）：離路遠的草丘，高 3～7 m
+  var DOMES=[];
+  for(k=0;k<400&&DOMES.length<12;k++){var ds0=40+rr()*640,dside=rr()<.5?-1:1,dlat=45+rr()*120,dR=26+rr()*40,dp=at(ds0,dside*dlat);var dsx=1.5;if(distRoad(dp.x,dp.z,dR*dsx+34)<dR*dsx+14)continue;
+    var okd=!inBlk(dp.x,dp.z,dR*dsx+6);for(q=0;q<DOMES.length;q++)if(Math.hypot(DOMES[q].x-dp.x,DOMES[q].z-dp.z)<(DOMES[q].R+dR)*.7)okd=false;if(!okd)continue;
+    var hh=3+rr()*4.5;DOMES.push({x:dp.x,z:dp.z,R:dR,h:hh,rot:rr()*6.28,sx:1+rr()*.5});}
+  function domeH(x,z){var m=0;for(var u=0;u<DOMES.length;u++){var D=DOMES[u],dx=x-D.x,dz=z-D.z;if(Math.abs(dx)>D.R*D.sx+2||Math.abs(dz)>D.R*D.sx+2)continue;var c=Math.cos(D.rot),s2=Math.sin(D.rot),ax=(dx*c+dz*s2)/(D.R*D.sx),az=(-dx*s2+dz*c)/D.R,e=ax*ax+az*az;if(e<1){var f=1-e;m=Math.max(m,D.h*f*f);}}return m;}
+  function gnd(x,z){return surfY(x,z)+domeH(x,z);}
+  (function(){var pos=[],col=[],idx=[],RN=5,SGd=16;
+    DOMES.forEach(function(D,n){var b0=pos.length/3,c=Math.cos(D.rot),s2=Math.sin(D.rot);
+      pos.push(D.x,surfY(D.x,D.z)+D.h+.15,D.z);var u0=.3+.1*(n%3);var f0=(1-0)*(1-0);col.push(lin(.5+.05*(n%2)),lin(.58),lin(.2));
+      for(var r=1;r<=RN;r++){var u=r/RN;for(var sg=0;sg<SGd;sg++){var an=sg/SGd*6.2832,ex=Math.cos(an)*u*D.R*D.sx,ez=Math.sin(an)*u*D.R,x=D.x+ex*c-ez*s2,z=D.z+ex*s2+ez*c,f=(1-u*u),yy=surfY(x,z)+D.h*f*f+.12-.5*smoothstep(.82,1,u);
+          pos.push(x,yy,z);var nn=vnoise(x/20,z/20,185),dry=smoothstep(.4,.7,vnoise(x/60,z/60,186));col.push(lin(.34+.2*dry+.05*nn+.12*(1-u)*dry),lin(.5+.05*dry-.03*nn),lin(.17+.02*dry));}}
+      for(sg=0;sg<SGd;sg++){idx.push(b0,b0+1+sg,b0+1+(sg+1)%SGd);}
+      for(r=1;r<RN;r++)for(sg=0;sg<SGd;sg++){var a0=b0+1+(r-1)*SGd+sg,a1=b0+1+(r-1)*SGd+(sg+1)%SGd,c0=b0+1+r*SGd+sg,c1=b0+1+r*SGd+(sg+1)%SGd;idx.push(a0,c0,a1,a1,c0,c1);}});
+    if(!idx.length)return;var g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setIndex(idx);g.computeVertexNormals();
+    var ny=0,na=g.attributes.normal;for(var q2=0;q2<na.count;q2+=5)ny+=na.getY(q2);if(ny<0){var ia=g.index.array;for(var u=0;u<ia.length;u+=3){var tq=ia[u+1];ia[u+1]=ia[u+2];ia[u+2]=tq;}g.computeVertexNormals();}
+    g.computeBoundingSphere();var dm=new THREE.MeshLambertMaterial({vertexColors:true,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});addMesh(g,dm,false);DOMES.mat=dm;})();
+  INFO.t_grass=Math.round(TRI.n);yield .945;
+
+  // 1c. 芒草叢（instanced；每叢 10 片葉＋3 朵花穗）
+  function tuftGeo(){var Pp=[],Cc=[];function tri(A,B,Cq,c0,c1,c2){[[A,c0],[B,c1],[Cq,c2]].forEach(function(v){Pp.push(v[0][0],v[0][1],v[0][2]);Cc.push(v[1][0],v[1][1],v[1][2]);});}
+    var dk=[lin(.2),lin(.3),lin(.09)],md=[lin(.5),lin(.54),lin(.22)],tp2=[lin(.72),lin(.62),lin(.32)],pl=[lin(.9),lin(.85),lin(.74)];
+    for(var u=0;u<8;u++){var an=u/8*6.2832+(u%3)*.31,ca=Math.cos(an),sa=Math.sin(an),len=1.0+.55*((u*37)%7)/7,out=.6+.35*((u*13)%5)/5,wd=.13,tx=ca*out,tz=sa*out,ty=len*1.35;
+      tri([ca*.05-sa*wd,0,sa*.05+ca*wd],[ca*.05+sa*wd,0,sa*.05-ca*wd],[tx,ty,tz],dk,dk,u%2?tp2:md);}
+    for(u=0;u<3;u++){var an2=u*2.1+.5,ca2=Math.cos(an2),sa2=Math.sin(an2),px=ca2*.36,pz=sa2*.36;tri([px-.07,1.35,pz],[px+.07,1.35,pz],[px+ca2*.1,1.98,pz+sa2*.1],pl,pl,pl);}
+    var g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(Pp,3));g.setAttribute('color',new THREE.Float32BufferAttribute(Cc,3));g.computeVertexNormals();return g;}
+  var tuftG=tuftGeo(),tuftM=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}),TUFTS=[];
+  function tuftSet(cap,s0,s1,fn){var im=new THREE.InstancedMesh(tuftG,tuftM,cap);im.count=0;im.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(cap*3),3);
+    for(var t=0;t<cap*8&&im.count<cap;t++){var s=s0+rr()*(s1-s0),p=fn(s);if(!p)continue;var sc=.95+rr()*.8,cv=.9+rr()*.3;dummy.position.set(p.x,p.y-.05,p.z);dummy.rotation.set(0,rr()*6.28,0);dummy.scale.set(sc,sc*(.85+rr()*.5),sc);dummy.updateMatrix();im.setMatrixAt(im.count,dummy.matrix);tmpC.setRGB(cv,cv,cv*.95);im.setColorAt(im.count++,tmpC);}
+    var m0=at((s0+s1)/2,0);im.geometry=im.geometry.clone();im.geometry.boundingSphere=new THREE.Sphere(new THREE.Vector3(m0.x,PY[m0.i],m0.z),Math.max(300,(s1-s0)*.75));im.frustumCulled=true;im.receiveShadow=false;im.userData.n0=im.count;im.userData.c=[m0.x,m0.z,Math.max(300,(s1-s0)*.75)];im.instanceMatrix.needsUpdate=true;im.instanceColor.needsUpdate=true;G.add(im);TUFTS.push(im);TRI.n+=im.count*13;return im;}
+  tuftSet(700,0,760,function(s){var side=rr()<.5?-1:1,lat=9.4+Math.pow(rr(),1.5)*90,p=at(s,side*lat);if(vnoise(p.x/22,p.z/22,187)<.46&&rr()<.8)return null;if(distRoad(p.x,p.z,18)<9.6)return null;if(grassD(p.x,p.z)>230)return null;if(occ(p.x,p.z,2,2,0)||inBlk(p.x,p.z,1))return null;p.y=gnd(p.x,p.z);return p;});
+  tuftSet(360,2820,4250,function(s){var ii=Math.round(s/DS),side=SIDE[ii]||(rr()<.5?-1:1);if(rr()<.25)side=-side;var lat=8.4+rr()*17,p=at(s,side*lat);if(distRoad(p.x,p.z,18)<8.4)return null;if(vnoise(p.x/18,p.z/18,188)<.4)return null;if(inBlk(p.x,p.z,1))return null;p.y=surfY(p.x,p.z);return p;});
+  QF.push(function(q2){TUFTS.forEach(function(im){im.count=Math.floor(im.userData.n0*(q2==='low'?.4:q2==='mid'?.75:1));});if(grassMesh)grassMesh.visible=q2!=='low';if(grassLo)grassLo.visible=q2==='low';});
+  FRM.push(function(){var cp=cam.position,lim=(window.__night?420:620)*(1);TUFTS.forEach(function(im){var c=im.userData.c;im.visible=Math.hypot(c[0]-cp.x,c[1]-cp.z)-c[2]<lim;});});
+  SKYF.push(function(n){tuftM.color.setScalar(n?.55:1);});
+
+  // 1d. 水牛（低多邊形：黑灰色身體、後掠彎角；3 種姿勢）
+  function buffaloGeo(pose){var bd=[lin(.2),lin(.2),lin(.23)],hd=[lin(.27),lin(.27),lin(.3)],hn=[lin(.62),lin(.58),lin(.5)],mz=[lin(.36),lin(.33),lin(.33)],lg=[lin(.12),lin(.12),lin(.13)],ya=pose==='lie'?.66:1.08,Lst=[];
+    Lst.push(ell([0,ya,0],[1.15,.58,.5],1,bd));Lst.push(ell([-.84,ya+.03,0],[.55,.55,.46],0,bd));Lst.push(ell([.62,ya+.3,0],[.5,.4,.42],0,bd));
+    var hx=1.55,hy=pose==='graze'?.46:(pose==='lie'?1.0:1.12),ang=pose==='graze'?-.95:(pose==='lie'?-.1:-.28),hv=[Math.cos(ang),Math.sin(ang)];
+    Lst.push(ell([(.95+hx)/2,(ya+.3+hy)/2,0],[.46,.3,.3],0,bd));            // 脖子
+    Lst.push(ell([hx,hy,0],[.4,.24,.22],0,hd));Lst.push(ell([hx+hv[0]*.36,hy+hv[1]*.36,0],[.2,.16,.17],0,mz));   // 頭、口鼻
+    [-1,1].forEach(function(sg){var B=[hx-.1,hy+.14,sg*.2],p1=[B[0]-.05,B[1]+.02,sg*.46],p2=[B[0]-.3,B[1]+.1,sg*.68],p3=[B[0]-.62,B[1]+.3,sg*.58];   // 後掠彎角
+      Lst.push(seg(B,p1,.1,.085,4,hn),seg(p1,p2,.085,.06,4,hn),seg(p2,p3,.06,.018,4,hn));
+      Lst.push(seg([hx-.12,hy+.1,sg*.2],[hx-.3,hy+.12,sg*.46],.07,.03,3,hd));});   // 耳朵
+    var fy=pose==='lie'?.14:0;[[.74,.3],[.74,-.3],[-.78,.3],[-.78,-.3]].forEach(function(l,n){if(pose==='lie')Lst.push(seg([l[0],ya-.25,l[1]],[l[0]+(l[0]>0?.35:-.3),.12,l[1]*1.25],.13,.09,5,lg));else Lst.push(seg([l[0],ya-.3,l[1]],[l[0]+(n%2?.06:-.04),0,l[1]],.14,.085,5,lg));});
+    Lst.push(seg([-1.35,ya+.15,0],[-1.52,ya-.55,.05],.055,.03,4,bd));
+    return mergeG(Lst);}
+  var BUF=[],BG={stand:buffaloGeo('stand'),graze:buffaloGeo('graze'),lie:buffaloGeo('lie')},BIM={};
+  var HERDS=[[120,-1,32,4],[255,1,38,3],[370,-1,30,3],[500,1,42,2],[610,-1,38,2]],bufMin=1e9,bufMax=0;
+  HERDS.forEach(function(h,hn){var cen=null;for(var t=0;t<24&&!cen;t++){var lat=h[2]+((t%2)?1:-1)*Math.ceil(t/2)*3,ss=h[0]+((t%3)-1)*14,p=at(ss,h[1]*lat),dr=distRoad(p.x,p.z,75);if(dr<26||dr>64)continue;var gm=gmm(p.x,p.z,8,8,0);if(gm[1]-gm[0]>3.5||inBlk(p.x,p.z,8))continue;cen=p;}
+    if(!cen)return;var yaw0=rr()*6.28,placed=0;
+    for(var m=0;m<h[3]*6&&placed<h[3];m++){var an=rr()*6.28,rd=Math.sqrt(rr())*(6+h[3]*1.6),x=cen.x+Math.cos(an)*rd,z=cen.z+Math.sin(an)*rd,dr2=distRoad(x,z,60);if(dr2<22||inBlk(x,z,3)||occ(x,z,4,4,0))continue;var ok=true;for(q=0;q<BUF.length;q++)if(Math.hypot(BUF[q].x-x,BUF[q].z-z)<3.4)ok=false;if(!ok)continue;
+      var pr=rr(),pose=pr<.5?'graze':(pr<.85?'stand':'lie');BUF.push({x:x,z:z,y:gnd(x,z),yaw:yaw0+(rr()-.5)*1.6,pose:pose,sc:1.75+rr()*.3,cv:.8+rr()*.35,dr:dr2});placed++;bufMin=Math.min(bufMin,dr2);bufMax=Math.max(bufMax,dr2);}});
+  ['stand','graze','lie'].forEach(function(po){var arr=BUF.filter(function(b2){return b2.pose===po;});if(!arr.length)return;var im=new THREE.InstancedMesh(BG[po],lamM,arr.length);im.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(arr.length*3),3);
+    arr.forEach(function(b2,n){dummy.position.set(b2.x,b2.y-.04,b2.z);dummy.rotation.set(0,b2.yaw,0);dummy.scale.set(b2.sc,b2.sc,b2.sc);dummy.updateMatrix();im.setMatrixAt(n,dummy.matrix);tmpC.setRGB(b2.cv,b2.cv,b2.cv);im.setColorAt(n,tmpC);});
+    im.geometry=im.geometry.clone();im.geometry.boundingSphere=new THREE.Sphere(new THREE.Vector3(PX[160],PY[160],PZ[160]),500);im.frustumCulled=true;im.castShadow=true;im.receiveShadow=true;im.userData.n0=arr.length;G.add(im);BIM[po]=im;TRI.n+=arr.length*BG[po].attributes.position.count/3;});
+  QF.push(function(q2){for(var po in BIM)BIM[po].count=q2==='low'?Math.max(1,Math.ceil(BIM[po].userData.n0*.7)):BIM[po].userData.n0;});
+  SKYF.push(function(n){lamM.color.setScalar(n?.62:1);});
+  INFO.t_tuft_buf=Math.round(TRI.n);INFO.buffalo=BUF.length;INFO.bufMinDist=Math.round(bufMin);INFO.bufMaxDist=Math.round(bufMax);
+  yield .95;
+
+  // 1e. 木柵欄（草原邊；離路中心 ≥ 11 m；兩道橫桿，沿地形起伏）
+  var FNC=[[24,210,1],[24,170,-1],[250,400,1],[255,330,-1],[420,520,-1],[600,720,1],[470,540,1]],nFnc=0,wood=lc('#7a5b3c'),woodD=lc('#5f4630');
+  FNC.forEach(function(f){var side=f[2],lat=side*12.6,prev=null,sp=4;
+    for(var s=f[0];s<=f[1];s+=sp){var p=at(s,lat),good=distRoad(p.x,p.z,18)>=11.2&&!(function(){for(var u=0;u<CLR.length;u++)if(Math.hypot(p.x-CLR[u].x,p.z-CLR[u].z)<CLR[u].r)return true;return false;})();
+      if(!good){prev=null;continue;}var gy=gnd(p.x,p.z);
+      KB.box(p.x,gy-.3,p.z,.2,1.65,.2,p.rot,wood,0,woodD,5,gy-.3,true);nFnc++;
+      if(prev){var h1=prev.y,h2=gy;[.5,1.0].forEach(function(hh,n){beam(KB,[prev.x,h1+hh,prev.z],[p.x,h2+hh,p.z],.07,.13,woodD,h1);});}
+      prev={x:p.x,z:p.z,y:gy};}});
+  INFO.fencePosts=nFnc;
+  INFO.t_fence_kb=nFnc*26;yield .955;
+
+  // ================= 4. 菁山路101巷之字彎（約 2800～4200 m）：柳杉林（深綠高瘦針葉林，成片）；芒草邊坡見上方 =================
+  var cdG=(function(){var Pp=[],Cc=[];function tri(A,B,Cq,c0,c1,c2){[[A,c0],[B,c1],[Cq,c2]].forEach(function(v){Pp.push(v[0][0],v[0][1],v[0][2]);Cc.push(v[1][0],v[1][1],v[1][2]);});}
+    var tr=[lin(.2),lin(.13),lin(.1)],tr2=[lin(.3),lin(.2),lin(.14)];
+    [[.16,0,3.2]].forEach(function(t){for(var e=0;e<3;e++){var a0=e*2.0944+.78,a1=(e+1)*2.0944+.78,x0=Math.cos(a0)*t[0],z0=Math.sin(a0)*t[0],x1=Math.cos(a1)*t[0],z1=Math.sin(a1)*t[0];tri([x0,0,z0],[x0*.7,t[2],z0*.7],[x1,0,z1],tr,tr2,tr);tri([x1,0,z1],[x0*.7,t[2],z0*.7],[x1*.7,t[2],z1*.7],tr,tr2,tr2);}});
+    [[2.2,2.0,8.4,2.15],[1.75,6.4,13.6,1.7],[1.15,11.2,18.2,1.1]].forEach(function(T,n){var NS=5,r=T[0],y0=T[1],y1=T[2],dk=[lin(.08+.012*n),lin(.21+.03*n),lin(.1+.015*n)],lt=[lin(.15+.015*n),lin(.36+.04*n),lin(.17+.02*n)];
+      for(var e=0;e<NS;e++){var a0=e/NS*6.2832+n*.5,a1=(e+1)/NS*6.2832+n*.5;tri([Math.cos(a0)*r,y0,Math.sin(a0)*r],[0,y1,0],[Math.cos(a1)*r,y0,Math.sin(a1)*r],dk,lt,dk);   // 圓錐側面
+        if(n<2)tri([Math.cos(a0)*r*.6,y0-.55,Math.sin(a0)*r*.6],[Math.cos(a0)*r,y0,Math.sin(a0)*r],[Math.cos(a1)*r*.6,y0-.55,Math.sin(a1)*r*.6],dk,dk,dk);}});   // 下緣收邊（垂下的枝）
+    var g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(Pp,3));g.setAttribute('color',new THREE.Float32BufferAttribute(Cc,3));g.computeVertexNormals();return g;})();
+  var cdM=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}),CEDS=[],nCed=0,CSPAN=[[2780,3100],[3100,3420],[3420,3740],[3740,4000],[4000,4260]];
+  CSPAN.forEach(function(sp,n){var cap=[160,150,150,130,130][n],im=new THREE.InstancedMesh(cdG,cdM,cap);im.count=0;im.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(cap*3),3);
+    for(var t=0;t<cap*14&&im.count<cap;t++){var s=sp[0]+rr()*(sp[1]-sp[0]),side=rr()<.5?-1:1,lat=side*(11+Math.pow(rr(),1.25)*60),p=at(s,lat);if(vnoise(p.x/34,p.z/34,197)<.38&&rr()<.85)continue;if(distRoad(p.x,p.z,40)<11.5)continue;
+      var x=p.x,z=p.z,h=.72+rr()*.55,cv=.82+rr()*.3;dummy.position.set(x,surfY(x,z)-.3,z);dummy.rotation.set(0,rr()*6.28,0);dummy.scale.set(h*(.85+rr()*.3),h,h*(.85+rr()*.3));dummy.updateMatrix();im.setMatrixAt(im.count,dummy.matrix);tmpC.setRGB(cv,cv*(1+rr()*.08),cv*.95);im.setColorAt(im.count++,tmpC);}
+    var m0=at((sp[0]+sp[1])/2,0),R=(sp[1]-sp[0])*.62+80;im.geometry=im.geometry.clone();im.geometry.boundingSphere=new THREE.Sphere(new THREE.Vector3(m0.x,PY[m0.i],m0.z),R);im.frustumCulled=true;im.castShadow=false;im.receiveShadow=true;im.userData.n0=im.count;im.userData.c=[m0.x,m0.z,R];im.instanceMatrix.needsUpdate=true;im.instanceColor.needsUpdate=true;G.add(im);CEDS.push(im);nCed+=im.count;TRI.n+=im.count*(cdG.attributes.position.count/3);});
+  INFO.cedars=nCed;
+  QF.push(function(q2){CEDS.forEach(function(im){im.count=Math.floor(im.userData.n0*(q2==='low'?.42:q2==='mid'?.78:1));});});
+  FRM.push(function(){var cp=cam.position,lim=520;CEDS.forEach(function(im){var c=im.userData.c;im.visible=Math.hypot(c[0]-cp.x,c[1]-cp.z)-c[2]<lim;});});
+  SKYF.push(function(n){cdM.color.setScalar(n?.5:1);});
+  yield .96;
+
+  // ================= 收尾：合併建築網格、清掉草原／建物／湖／橋附近的樹 =================
+  [[KIT,true],[KB,true],[KG2,true]].forEach(function(p2){var kg=p2[0].geo();if(kg){var km=new THREE.Mesh(kg,BM);km.castShadow=p2[1];km.receiveShadow=true;G.add(km);TRI.n+=kg.attributes.position.count/3;}});
+  // 燈籠、夜晚光點
+  var lanM=new THREE.MeshBasicMaterial({color:0xb3261e,toneMapped:false}),lanG=new THREE.IcosahedronGeometry(.22,1);lanG.scale(1,1.3,1);
+  if(LANT.length){var lanI=new THREE.InstancedMesh(lanG,lanM,LANT.length);LANT.forEach(function(l,n){dummy.position.set(l[0],l[1],l[2]);dummy.rotation.set(0,0,0);dummy.scale.set(1,1,1);dummy.updateMatrix();lanI.setMatrixAt(n,dummy.matrix);});lanI.geometry=lanI.geometry.clone();lanI.geometry.boundingSphere=new THREE.Sphere(new THREE.Vector3(LANT[0][0],LANT[0][1],LANT[0][2]),60);lanI.frustumCulled=true;G.add(lanI);TRI.n+=LANT.length*80;
+    SKYF.push(function(n){lanM.color.setRGB(n?2.6:.42,n?.3:.05,n?.08:.04);});}
+  var lanPts=[];LANT.forEach(function(l){lanPts.push(l[0],l[1],l[2]);});var lanGlow=lanPts.length?points(lanPts,6,0xff5a22,false,G):null;if(lanGlow)lanGlow.visible=false;
+  var winGlow=WINPT.length?points(WINPT,6,0xffb060,false,G):null,lampGlow=LAMPPT.length?points(LAMPPT,9,0xffe0a8,false,G):null;
+  SKYF.push(function(n){if(lanGlow)lanGlow.visible=!!n;if(winGlow)winGlow.visible=!!n;if(lampGlow)lampGlow.visible=!!n;SIGNM2.forEach(function(m){m.color.setScalar(n?.62:1);});});
+  // 清樹：草原一帶（依離草原路段的距離漸淡）＋各景點的圓形清空區
+  function sweepVeg(){var Mx=new THREE.Matrix4(),M2=new THREE.Matrix4(),cc=new THREE.Color(),rm=0,all=[],bx0=1e9,bx1=-1e9,bz0=1e9,bz1=-1e9;G.updateMatrixWorld(true);
+    for(var u=0;u<GP.length;u+=2){bx0=Math.min(bx0,GP[u]);bx1=Math.max(bx1,GP[u]);bz0=Math.min(bz0,GP[u+1]);bz1=Math.max(bz1,GP[u+1]);}bx0-=340;bx1+=340;bz0-=340;bz1+=340;
+    var cb=[1e9,-1e9,1e9,-1e9];CLR.forEach(function(Cq){cb[0]=Math.min(cb[0],Cq.x-Cq.r);cb[1]=Math.max(cb[1],Cq.x+Cq.r);cb[2]=Math.min(cb[2],Cq.z-Cq.r);cb[3]=Math.max(cb[3],Cq.z+Cq.r);});
+    G.traverse(function(o){if(!o.isInstancedMesh)return;var m=o.material,key=(m.hasOwnProperty('customProgramCacheKey')?m.customProgramCacheKey():'')+'';if(!/^v10(w|cw|bb)/.test(key))return;all.push(o);
+      for(var n=0;n<o.count;n++){o.getMatrixAt(n,Mx);var e=Mx.elements,x=e[12],z=e[14],kill=false;
+        if(x>bx0&&x<bx1&&z>bz0&&z<bz1){var dg=grassD(x,z),pr=1-smoothstep(205,330,dg);if(pr>0&&(pr>=1||hash(x*.37+z*1.13)<pr))kill=true;}
+        if(!kill&&x>cb[0]&&x<cb[1]&&z>cb[2]&&z<cb[3]){for(var w=0;w<CLR.length;w++){var Cq=CLR[w];if(Math.hypot(x-Cq.x,z-Cq.z)<Cq.r){kill=true;break;}}}
+        if(kill){var Lq=o.count-1;o.getMatrixAt(Lq,M2);o.setMatrixAt(n,M2);if(o.instanceColor){o.getColorAt(Lq,cc);o.setColorAt(n,cc);}o.count--;n--;rm++;}}
+      o.instanceMatrix.needsUpdate=true;if(o.instanceColor)o.instanceColor.needsUpdate=true;});
+    G.traverse(function(o2){if(!o2.isInstancedMesh||all.indexOf(o2)>=0)return;for(var q2=0;q2<all.length;q2++)if(all[q2].instanceMatrix===o2.instanceMatrix){o2.count=all[q2].count;break;}});   // 遠景簡化版（共用同一份矩陣）跟著縮
+    return rm;}
+  INFO.swept=sweepVeg();
+  FRM.push(function(){var tm=performance.now()/1000;for(var n=0;n<STEAM.length;n++){var u=STEAM[n].userData,dx=u.x-cam.position.x,dz=u.z-cam.position.z;STEAM[n].visible=!u.off&&dx*dx+dz*dz<900*900;}});
+  STEAM.forEach(function(sp){sp.userData.lake=LAKE&&Math.hypot(sp.userData.x-LAKE.x,sp.userData.z-LAKE.z)<40;});
+  QF.push(function(q2){STEAM.forEach(function(sp,n){sp.userData.off=q2==='low'&&n%2===1;});if(lanGlow)lanGlow.visible=lanGlow.visible;});
+  MS_.total=Math.round(performance.now()-T0);INFO.tri=Math.round(TRI.n);(function(){var tt=tuftG.attributes.position.count/3,ct=cdG.attributes.position.count/3,lo=TRI.n;TUFTS.forEach(function(im){lo-=im.userData.n0*.6*tt;});CEDS.forEach(function(im){lo-=im.userData.n0*.58*ct;});for(var po in BIM)lo-=BIM[po].userData.n0*.3*BG[po].attributes.position.count/3;if(grassMesh&&grassMesh.geometry.index)lo-=grassMesh.geometry.index.count/3-grassLoTri;INFO.triLow=Math.round(lo);})();INFO.ms=MS_.total;window.__lmQJa=INFO;
+  yield .96;
+
+  return {steam:STEAM,
+    frame:function(){for(var n=0;n<FRM.length;n++)FRM[n]();},
+    sky:function(n){window.__night=!!n;for(var q2=0;q2<SKYF.length;q2++)SKYF[q2](n);},
+    quality:function(q2){for(var n=0;n<QF.length;n++)QF[n](q2);}};
+}
+/* v17e-qb：第五章 5000 m～終點：中華電信陽明山衛星站（碟型天線）、菁礐古圳＋陶板牆、平菁街農村、平等里櫻花巷、鵝尾山梯田＋稻浪棧橋、平等國小
+   寫法比照 05d：遊戲座標 x＝東、z＝−北；近景一律「里程＋左右＋離路距離」；自己用 hash() 的亂數；所有輔助都在 lmQJb 裡面。 */
+function* lmQJb(G,X){
+  var surfY=X.surfY,distRoad=X.distRoad,L=(N-1)*DS,FIN=L-60,i,k,u,v,a,b,MM=X.M;
+  var sd=0;function rr(){return hash(++sd*1.618+.5+4417);}
+  var T0=performance.now(),TRI={n:0},INS=[],SKYF=[],QF=[],FRM=[],q3={},q4={},MS_={};
+  function hwA(ii){return HALF+X.WO(clamp(ii,0,N-1));}
+  function at(s,lat,yo){var ii=Math.round(clamp(s,0,L)/DS);P(ii,lat,yo||0,q4);return {x:q4.x,z:q4.z,y:q4.y,rot:TH[ii],i:ii};}
+  function lc(h){var c=new THREE.Color(h).convertSRGBToLinear();return [c.r,c.g,c.b];}
+  function mix3(c1,c2,t){return [c1[0]+(c2[0]-c1[0])*t,c1[1]+(c2[1]-c1[1])*t,c1[2]+(c2[2]-c1[2])*t];}
+  // ---------- 近景共用：最近路線列、側向、佔位、地面範圍 ----------
+  var HSH={},CSZ=40;for(i=0;i<N;i++){var hk=Math.floor(PX[i]/CSZ)+','+Math.floor(PZ[i]/CSZ);(HSH[hk]||(HSH[hk]=[])).push(i);}
+  function nearIdx(x,z,rad){var c0=Math.floor(x/CSZ),c1=Math.floor(z/CSZ),rc=Math.ceil((rad||40)/CSZ),bd=1e18,bj=-1;for(var a2=-rc;a2<=rc;a2++)for(var b2=-rc;b2<=rc;b2++){var arr=HSH[(c0+a2)+','+(c1+b2)];if(arr)for(var u2=0;u2<arr.length;u2++){var j=arr[u2],dx=x-PX[j],dz=z-PZ[j],d=dx*dx+dz*dz;if(d<bd){bd=d;bj=j;}}}return bj;}
+  function latOf(j,x,z){return -(x-PX[j])*Math.sin(TH[j])+(z-PZ[j])*Math.cos(TH[j]);}
+  var OCC={};function occK(x,z){return Math.floor(x/4)+','+Math.floor(z/4);}
+  function occSet(x,z,w,d,rot){var c=Math.cos(rot),sn=Math.sin(rot);for(var a2=-w/2;a2<=w/2+2;a2+=2)for(var b2=-d/2;b2<=d/2+2;b2+=2)OCC[occK(x+a2*c-b2*sn,z+a2*sn+b2*c)]=1;if(X.occSet)X.occSet(x,z,w,d,rot);}
+  function occ(x,z,w,d,rot){var c=Math.cos(rot),sn=Math.sin(rot);for(var a2=-w/2;a2<=w/2+2;a2+=2)for(var b2=-d/2;b2<=d/2+2;b2+=2){var px=x+a2*c-b2*sn,pz=z+a2*sn+b2*c;if(OCC[occK(px,pz)]||(X.occ&&X.occ(px,pz)))return true;}return false;}
+  function gmm(x,z,w,d,rot){var c=Math.cos(rot),sn=Math.sin(rot),lo=1e9,hi=-1e9;[[-1,-1],[1,-1],[-1,1],[1,1],[0,0],[0,-1],[0,1],[-1,0],[1,0]].forEach(function(p){var Xq=x+p[0]*w/2*c-p[1]*d/2*sn,Zq=z+p[0]*w/2*sn+p[1]*d/2*c,h=surfY(Xq,Zq);lo=Math.min(lo,h);hi=Math.max(hi,h);});return [lo,hi];}
+  function farOK(x,z,w,d,rot,m){var c=Math.cos(rot),sn=Math.sin(rot),ok=true;[[-1,-1],[1,-1],[-1,1],[1,1],[0,-1],[0,1],[-1,0],[1,0],[0,0]].forEach(function(p){if(distRoad(x+p[0]*w/2*c-p[1]*d/2*sn,z+p[0]*w/2*sn+p[1]*d/2*c,m+6)<m)ok=false;});return ok;}
+  var CLEAR=[];   // 清樹區：{s0,s1,l0,l1}（里程範圍＋側向範圍）或 {x,z,r}
+  function clearRect(s0,s1,l0,l1){CLEAR.push({s0:s0,s1:s1,l0:Math.min(l0,l1),l1:Math.max(l0,l1)});}
+  function inClear(x,z,j){for(var u2=0;u2<CLEAR.length;u2++){var Zc=CLEAR[u2];if(Zc.x!==undefined){if(Math.hypot(x-Zc.x,z-Zc.z)<Zc.r)return true;continue;}var sj=j*DS;if(sj<Zc.s0||sj>Zc.s1)continue;var lt=latOf(j,x,z);if(lt>=Zc.l0&&lt<=Zc.l1)return true;}return false;}
+  function sweepVeg(){var Mx=new THREE.Matrix4(),M2=new THREE.Matrix4(),cc=new THREE.Color(),rm=0;G.updateMatrixWorld(true);
+    G.traverse(function(o){if(!o.isInstancedMesh)return;var m=o.material,key=(m.hasOwnProperty('customProgramCacheKey')?m.customProgramCacheKey():'')+'';if(!/^v10(w|cw|bb|g)/.test(key))return;
+      for(var n=0;n<o.count;n++){o.getMatrixAt(n,Mx);var e=Mx.elements,x=e[12],z=e[14],j=nearIdx(x,z,60);if(j<0||!CLEAR.length)continue;if(inClear(x,z,j)){var Lq=o.count-1;o.getMatrixAt(Lq,M2);o.setMatrixAt(n,M2);if(o.instanceColor){o.getColorAt(Lq,cc);o.setColorAt(n,cc);}o.count--;n--;rm++;}}
+      o.instanceMatrix.needsUpdate=true;if(o.instanceColor)o.instanceColor.needsUpdate=true;});return rm;}
+  // ---------- 合併幾何累積器（頂點色）＋矩陣小工具 ----------
+  function Acc(){var Pp=[],Nn=[],Cc=[],I=[];
+    return {add:function(g,m,col){var gg=g.clone();if(m)gg.applyMatrix4(m);var p=gg.attributes.position,n=gg.attributes.normal,base=Pp.length/3,ix=gg.index,c,q;
+        for(q=0;q<p.count;q++){Pp.push(p.getX(q),p.getY(q),p.getZ(q));Nn.push(n.getX(q),n.getY(q),n.getZ(q));c=typeof col==='function'?col(p.getX(q),p.getY(q),p.getZ(q)):col;Cc.push(c[0],c[1],c[2]);}
+        if(ix){for(q=0;q<ix.count;q++)I.push(base+ix.getX(q));}else{for(q=0;q<p.count;q++)I.push(base+q);}gg.dispose();},
+      geo:function(){if(!Pp.length)return null;var g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(Pp,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(Nn,3));g.setAttribute('color',new THREE.Float32BufferAttribute(Cc,3));g.setIndex(I);g.computeBoundingSphere();return g;},
+      tris:function(){return I.length/3;}};}
+  var _q=new THREE.Quaternion(),_e=new THREE.Euler(),_v=new THREE.Vector3(),_s=new THREE.Vector3(),_z=new THREE.Vector3(0,0,1);
+  function MX(x,y,z,rx,ry,rz,sx,sy,sz){_e.set(rx||0,ry||0,rz||0,'YXZ');_q.setFromEuler(_e);return new THREE.Matrix4().compose(_v.set(x,y,z),_q,_s.set(sx===undefined?1:sx,sy===undefined?1:sy,sz===undefined?1:sz));}
+  var UB=new THREE.BoxGeometry(1,1,1);
+  function BM2(a,b2,w,h){var dx=b2[0]-a[0],dy=b2[1]-a[1],dz=b2[2]-a[2],len=Math.hypot(dx,dy,dz)||1e-3;_q.setFromUnitVectors(_z,_v.set(dx/len,dy/len,dz/len));var q0=_q.clone();return new THREE.Matrix4().compose(new THREE.Vector3((a[0]+b2[0])/2,(a[1]+b2[1])/2,(a[2]+b2[2])/2),q0,new THREE.Vector3(w,h===undefined?w:h,len));}
+  var matV=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}),matS=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide,emissive:0x2c3034});
+  var drM=new THREE.MeshLambertMaterial({vertexColors:true,transparent:true,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3});
+  function addMesh(g,mat,cast){if(!g)return null;var m=new THREE.Mesh(g,mat);m.castShadow=!!cast;m.receiveShadow=true;G.add(m);TRI.n+=(g.index?g.index.count:g.attributes.position.count)/3;return m;}
+  var KS=v10cKit(),KV=v10cKit(),KR=v10cKit(),KC=v10cKit(),KE=v10cKit(),BMt=v10cBldMat();   // KS 衛星站、KV 平菁街、KR 櫻花巷、KC 古圳＋棧橋、KE 國小（各自一個網格，視錐裁切才有用）
+  function found(Kx,B,col){if(B.lo<B.hi-.15)Kx.box(B.x,B.lo-.7,B.z,B.w,B.hi-B.lo+.8,B.d,B.rot,lc(col||'#8d8b86'),0,null,5,B.hi,true);}
+  function spot(s0,side,lat0,w,d,o){o=o||{};var sl=o.slope||5,mg=o.margin||9;
+    for(var t=0;t<(o.tries||8);t++){var lat=side*(lat0+t*(o.stepOut||3.5)),dss=(t%2?1:-1)*Math.ceil(t/2)*(o.stepAlong||4),p=at(s0+dss,lat),rot=p.rot;
+      if(occ(p.x,p.z,w+3,d+3,rot))continue;if(!farOK(p.x,p.z,w,d,rot,mg))continue;var g2=gmm(p.x,p.z,w,d,rot);if(g2[1]-g2[0]>sl)continue;
+      occSet(p.x,p.z,w+3,d+3,rot);CLEAR.push({x:p.x,z:p.z,r:Math.hypot(w,d)/2+3});return {x:p.x,z:p.z,rot:rot,lo:g2[0],hi:g2[1],i:p.i,lat:lat,w:w,d:d};}
+    return null;}
+  function mkSign(text,bg,w,h,fs){var tex=cvs(256,Math.round(256*h/w),function(g,W,Hh){g.fillStyle=bg;g.fillRect(0,0,W,Hh);g.strokeStyle='#fff';g.lineWidth=5;g.strokeRect(5,5,W-10,Hh-10);g.fillStyle='#fff';g.font='bold '+(fs||48)+'px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(text,W/2,Hh/2+2);});
+    var m=new THREE.MeshBasicMaterial({map:tex,side:THREE.DoubleSide});SIGNM2.push(m);return m;}
+  var SIGNM2=[];
+  function board(text,x,z,w,h,bg,up,fs){var j=nearIdx(x,z,80);if(j<0)return;var gy=surfY(x,z),dx=PX[j]-x,dz=PZ[j]-z,ry=Math.atan2(dx,dz),cy=gy+(up||2.4)+h/2;
+    var m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),mkSign(text,bg,w,h,fs));m.position.set(x,cy,z);m.rotation.y=ry;G.add(m);
+    var pm=new THREE.Mesh(new THREE.BoxGeometry(.18,cy-gy+.4,.18),new THREE.MeshLambertMaterial({color:C(0x777777)}));var ox=Math.cos(ry)*w*.38,oz=-Math.sin(ry)*w*.38;
+    [-1,1].forEach(function(sg){var p2=pm.clone();p2.position.set(x+ox*sg,gy-.2+(cy-gy+.4)/2,z+oz*sg);G.add(p2);});TRI.n+=28;}
+  // 貼地薄片（照 05d 的 drape：以 (s,lat) 範圍取格點、依地面高度貼地、頂點色含透明度）
+  function drape(s0,lat0,rs,rl,step,lift,fn,ml,rect){var cols=Math.ceil(2*rl/step)+1,ds=Math.max(1,Math.round(step/DS)),rows=Math.ceil(2*rs/DS/ds)+1,pos=[],col=[],idx=[],ok=[],i0=Math.round((s0-rs)/DS),r2,c2;
+    for(r2=0;r2<rows;r2++)for(c2=0;c2<cols;c2++){var ii=clamp(i0+r2*ds,0,N-1),lt=lat0-rl+c2*step,o={r:1,g:1,b:1,a:0};P(ii,lt,0,q3);var nrm=Math.hypot((ii*DS-s0)/rs,(lt-lat0)/rl);fn(ii*DS,lt,nrm,q3,o);
+      var good=o.a>.02&&Math.abs(lt)>=(ml||9)&&(rect||nrm<1.05);pos.push(q3.x,surfY(q3.x,q3.z)+lift,q3.z);col.push(o.r,o.g,o.b,o.a);ok.push(good);}
+    for(r2=0;r2<rows-1;r2++)for(c2=0;c2<cols-1;c2++){var a0=r2*cols+c2,b0=a0+1,c0=a0+cols,d0=c0+1;if(!(ok[a0]||ok[b0]||ok[c0]||ok[d0]))continue;idx.push(a0,c0,b0,b0,c0,d0);}
+    if(!idx.length)return null;var g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,4));g.setIndex(idx);g.computeVertexNormals();
+    var ia=g.index.array,t0=ia[0],t1=ia[1],t2=ia[2],ux=pos[t1*3]-pos[t0*3],uz=pos[t1*3+2]-pos[t0*3+2],vx=pos[t2*3]-pos[t0*3],vz=pos[t2*3+2]-pos[t0*3+2];
+    if(uz*vx-ux*vz<0){for(var u2=0;u2<ia.length;u2+=3){var tq=ia[u2+1];ia[u2+1]=ia[u2+2];ia[u2+2]=tq;}}g.computeVertexNormals();g.computeBoundingSphere();return g;}
+  var WALLS=['#efe9dc','#e6dcc6','#d8cdb4','#f1ece0','#dcd2bc'],TINS=['#7f9aa8','#6d8f84','#a9a9a4','#8e9aa4','#9c6a52'];
+  var ALL_B=0;
+  // 紅磚老屋／白牆紅瓦屋／鐵皮農舍
+  function brickHouse(B,n){var K=KV,hh=3.2,cs=Math.cos(B.rot),sn=Math.sin(B.rot);found(K,B,'#8d8b86');K.box(B.x,B.hi,B.z,B.w,hh,B.d,B.rot,lc(['#a8523a','#9c4a34','#b0593f'][n%3]),8,lc('#8a8478'),5,B.hi);
+    K.gable(B.x,B.hi+hh,B.z,B.w,B.d,2.3,B.rot,lc(['#9a3e2c','#8c3a2a','#a64632'][n%3]),7,.8);
+    K.box(B.x+cs*(B.w*.5+1.4),B.hi,B.z+sn*(B.w*.5+1.4),2.8,2.2,B.d*.7,B.rot,lc('#8f8f8a'),0,lc('#7c7c78'),5,B.hi);K.gable(B.x+cs*(B.w*.5+1.4),B.hi+2.2,B.z+sn*(B.w*.5+1.4),2.8,B.d*.7,.7,B.rot,lc('#6d8f84'),5,.3);   // 側邊小披屋（鐵皮）
+    K.box(B.x-cs*B.w*.25,B.hi+hh+1.6,B.z-sn*B.w*.25,.7,2.2,.7,B.rot,lc('#8c3a2a'),8,lc('#7a3a2e'),5,B.hi);ALL_B++;}
+  function whiteHouse(B,n){var K=KV,fl=1+(n%3===0?1:0),hh=fl*3.1,cs=Math.cos(B.rot),sn=Math.sin(B.rot);found(K,B,'#8d8b86');K.box(B.x,B.hi,B.z,B.w,hh,B.d,B.rot,lc(WALLS[n%WALLS.length]),1,lc('#8f8c86'),5,B.hi);
+    K.hip(B.x,B.hi+hh,B.z,B.w,B.d,fl>1?2.4:2.0,B.rot,lc(n%2?'#a54a35':'#9a3e2c'),7,.8);K.box(B.x+cs*B.w*.3,B.hi+hh+1.4,B.z+sn*B.w*.3,.8,1.8,.8,B.rot,lc('#8f8c86'),0,null,5,B.hi);ALL_B++;}
+  function tinHouse(B,n){var K=KV,hh=3.0;found(K,B,'#8d8b86');K.box(B.x,B.hi,B.z,B.w,hh,B.d,B.rot,lc(WALLS[(n+2)%WALLS.length]),1,lc('#8f8c86'),5,B.hi);K.gable(B.x,B.hi+hh,B.z,B.w,B.d,1.5,B.rot,lc(TINS[n%TINS.length]),5,.5);ALL_B++;}
+  function shedB(B,col){var K=KV;found(K,B,'#8d8b86');K.box(B.x,B.hi,B.z,B.w,2.6,B.d,B.rot,lc(col),0,lc(col),5,B.hi);K.gable(B.x,B.hi+2.6,B.z,B.w,B.d,.9,B.rot,lc(col),5,.25);ALL_B++;}
+  var STEAM=[];
+  yield .05;
+
+  // ================= 1. 中華電信陽明山衛星站（約 6500 m）：碟型天線 4 座＋格架鐵塔＋機房＋圍牆；夜晚紅色航空警示燈 =================
+  var STA=null,BEACON=[],DISHN=0;
+  (function(){var best=null,bs=1e9;
+    for(var sg=-1;sg<=1;sg+=2)for(var s0=6380;s0<=6640;s0+=10)for(var lt=30;lt<=84;lt+=6){var p=at(s0,sg*lt),g2=gmm(p.x,p.z,34,34,p.rot);if(!farOK(p.x,p.z,34,34,p.rot,22)||occ(p.x,p.z,34,34,p.rot))continue;
+      var sc=(g2[1]-g2[0])*1.0+lt*.05+Math.abs(s0-6500)*.012;if(sc<bs){bs=sc;best={x:p.x,z:p.z,rot:p.rot,side:sg,s:s0,lat:lt,lo:g2[0],hi:g2[1]};}}
+    if(!best)return;STA=best;var C0=best,cs=Math.cos(C0.rot),sn=Math.sin(C0.rot),sg2=C0.side;
+    function loc(uu,vv){return [C0.x+uu*cs+vv*sg2*(-sn),C0.z+uu*sn+vv*sg2*cs];}
+    var A=Acc();
+    // 碟型天線：拋物面（Lathe）＋邊框環＋背面肋條＋饋源支架；基座柱＋底座；朝南（+z）仰角約 55°
+    function dish(uu,vv,R,az){var pp=loc(uu,vv),cx=pp[0],cz=pp[1],gC=surfY(cx,cz),mx=gC;for(var q=0;q<12;q++){var an=q/12*6.283,gg=surfY(cx+Math.cos(an)*R*.9,cz+Math.sin(an)*R*.9);if(gg>mx)mx=gg;}
+      var yc=Math.max(gC+9,mx+R*.82+2.4),tilt=.62,F=.7*R,dep=R*R/(2.8*R),Md=MX(cx,yc,cz,tilt,az,0);function put(g,lm,col){A.add(g,new THREE.Matrix4().multiplyMatrices(Md,lm||new THREE.Matrix4()),col);}
+      var prof=[];for(q=0;q<=8;q++){var r=R*q/8;prof.push(new THREE.Vector2(r,r*r/(2.8*R)));}
+      put(new THREE.LatheGeometry(prof,22),null,function(x,y,z){var rr2=Math.hypot(x-cx,z-cz);return lc('#f4f5f6');});
+      put(new THREE.TorusGeometry(R,.16+R*.012,5,26).rotateX(Math.PI/2).translate(0,dep,0),null,lc('#dfe2e4'));
+      put(new THREE.CylinderGeometry(R*.1,R*.14,R*.2,10).translate(0,-R*.1,0),null,lc('#bfc3c7'));   // 背面輪轂
+      for(q=0;q<8;q++){var an2=q/8*6.283,cA=Math.cos(an2),sA=Math.sin(an2);put(UB,BM2([cA*R*.12,-R*.1,sA*R*.12],[cA*R*.98,dep-.25,sA*R*.98],.22+R*.012,.22+R*.012),lc('#c4c8cc'));}
+      for(q=0;q<4;q++){var an3=q/4*6.283+.78,cB=Math.cos(an3),sB=Math.sin(an3);put(UB,BM2([cB*R*.98,dep,sB*R*.98],[0,F,0],.14+R*.006,.14+R*.006),lc('#8a9096'));}
+      put(new THREE.CylinderGeometry(R*.045,R*.07,R*.12,8).translate(0,F,0),null,lc('#7d848a'));put(new THREE.CylinderGeometry(R*.16,R*.16,.1,10).translate(0,F+R*.07,0),null,lc('#e9ebec'));
+      // 基座：圓柱塔＋頂部機艙（箱）＋底座環
+      var rp=2.2+R*.07;A.add(new THREE.CylinderGeometry(rp*.85,rp,yc-gC+1.6,12).translate(cx,(yc+gC-1.6)/2-.5,cz),null,lc('#d3d0c8'));
+      A.add(new THREE.CylinderGeometry(rp*1.9,rp*2.1,1.8,14).translate(cx,mx+.0,cz),null,lc('#b9b6ae'));
+      A.add(UB,MX(cx,yc-1.0,cz,0,az,0,rp*2.6,2.6,rp*2.6),lc('#e4e2dc'));
+      BEACON.push([cx,yc+R*.5+1,cz]);DISHN++;CLEAR.push({x:cx,z:cz,r:R*.9+6});}
+    dish(-52,8,15,.15);dish(-14,26,12,-.1);dish(26,10,10,.05);dish(58,24,8,-.18);
+    // 格架鐵塔（紅白相間）＋頂燈
+    (function(){var pp=loc(86,-6),cx=pp[0],cz=pp[1],g0=surfY(cx,cz),H=40,lv=7,w0=3.4,w1=1.0,pts=[];
+      for(var l=0;l<=lv;l++){var t=l/lv,hw2=(w0+(w1-w0)*t)/2,y=g0-1+(H+1)*t;pts.push([[-hw2,y,-hw2],[hw2,y,-hw2],[hw2,y,hw2],[-hw2,y,hw2]].map(function(c){return [cx+c[0]*cs-c[2]*sn,c[1],cz+c[0]*sn+c[2]*cs];}));}
+      for(l=0;l<lv;l++){var colw=l%2?lc('#c9362b'):lc('#e8e8e4');for(k=0;k<4;k++){var k2=(k+1)%4;A.add(UB,BM2(pts[l][k],pts[l+1][k],.34,.34),colw);A.add(UB,BM2(pts[l][k],pts[l][k2],.18,.18),colw);A.add(UB,BM2(pts[l][k],pts[l+1][k2],.14,.14),colw);}}
+      A.add(UB,MX(cx,g0+.2,cz,0,0,0,5,.8,5),lc('#a9a6a0'));A.add(new THREE.CylinderGeometry(.08,.08,6,5).translate(cx,g0+H+3,cz),null,lc('#c9362b'));
+      BEACON.push([cx,g0+H+6.2,cz],[cx,g0+H*.5,cz]);CLEAR.push({x:cx,z:cz,r:12});})();
+    // 機房（白牆平屋頂＋雷達罩球）、警衛室、設備小屋
+    function bld(uu,vv,w,d,hh,col){var pp=loc(uu,vv),rot=C0.rot,g2=gmm(pp[0],pp[1],w,d,rot),B={x:pp[0],z:pp[1],rot:rot,lo:g2[0],hi:g2[1],w:w,d:d};found(KS,B,'#9a978f');KS.box(B.x,B.hi,B.z,w,hh,d,rot,lc(col),1,lc('#9a9a96'),5,B.hi);KS.box(B.x,B.hi+hh,B.z,w+.4,.5,d+.4,rot,lc('#d5d3cc'),0,lc('#a8a7a2'),5,B.hi+hh);CLEAR.push({x:B.x,z:B.z,r:Math.hypot(w,d)/2+4});occSet(B.x,B.z,w+2,d+2,rot);return B;}
+    var B1=bld(-8,-8,24,11,6.4,'#f0eee8');A.add(new THREE.SphereGeometry(2.6,10,7,0,6.283,0,1.571).translate(B1.x+cs*5,B1.hi+7.3,B1.z+sn*5),null,lc('#f7f8f8'));
+    for(k=0;k<3;k++)KS.box(B1.x-cs*(4+k*3.2),B1.hi+7.3,B1.z-sn*(4+k*3.2),2,1.1,1.6,B1.rot,lc('#b6b9bb'),0,lc('#a0a4a6'),5,B1.hi+7);
+    var B2=bld(30,-10,12,8,3.6,'#e6e2d8');KS.gable(B2.x,B2.hi+3.6+.5,B2.z,B2.w,B2.d,1.2,B2.rot,lc('#7f8a90'),5,.4);
+    var B3=bld(-34,-14,6,4,3.0,'#dcd8cc');KS.gable(B3.x,B3.hi+3.5,B3.z,6,4,1.0,B3.rot,lc('#9a4a36'),7,.4);   // 警衛室
+    // 圍牆（鐵絲網）沿路正面、大門
+    var fp=[];for(u=-92;u<=92;u+=5){var pp=loc(u,-26);if(distRoad(pp[0],pp[1],14)<8.5)continue;fp.push([pp[0],surfY(pp[0],pp[1]),pp[1],u]);}
+    fp.forEach(function(f,n){A.add(UB,MX(f[0],f[1]+1.1,f[2],0,0,0,.12,2.4,.12),lc('#7d858a'));var g=fp[n+1];if(g&&g[3]-f[3]<=5.1){[.5,2.0].forEach(function(hy){A.add(UB,BM2([f[0],f[1]+hy,f[2]],[g[0],g[1]+hy,g[2]],.07,.07),lc('#7e868b'));});A.add(UB,BM2([f[0],f[1]+1.2,f[2]],[g[0],g[1]+1.2,g[2]],.02,1.4),lc('#6e7870'));}});
+    var gp=loc(-12,-26);[-3.5,3.5].forEach(function(o){var gx=gp[0]+cs*o,gz=gp[1]+sn*o;A.add(UB,MX(gx,surfY(gx,gz)+1.4,gz,0,0,0,.8,3,.8),lc('#9a4a36'));});
+    // 路燈（庭院）
+    var lampPts=[];[-60,-30,0,30,60].forEach(function(uu){var pp=loc(uu,-18),gy=surfY(pp[0],pp[1]);A.add(UB,MX(pp[0],gy+3.3,pp[1],0,0,0,.14,6.6,.14),lc('#6a6e70'));lampPts.push(pp[0],gy+6.8,pp[1]);});
+    [[-52,8,15],[-14,26,12],[26,10,10],[58,24,8]].forEach(function(dp){var pp=loc(dp[0],dp[1]-dp[2]*.5),gy=surfY(pp[0],pp[1]);lampPts.push(pp[0],gy+1.2,pp[1]);});   // 天線底部投光
+    var lg=points(lampPts,3.5,0xfff0c8,false,G);lg.visible=false;SKYF.push(function(n){lg.visible=!!n;});
+    var gm=addMesh(A.geo(),matS,true);SKYF.push(function(n){matS.emissive.setHex(n?0x101214:0x2c3034);});
+    // 路邊招牌
+    var bp=at(C0.s-24,sg2*(hwA(C0.i)+3.2));board('中華電信 陽明山衛星站',bp.x,bp.z,7.4,1.7,'#1d5aa8',1.7,40);
+    window.__lmQBsta={s:C0.s,lat:sg2*C0.lat,side:sg2};})();
+  var bcM=new THREE.MeshBasicMaterial({color:0x550505,toneMapped:false}),bcG=new THREE.SphereGeometry(.5,8,6),BCM=[];
+  BEACON.forEach(function(b3){var m=new THREE.Mesh(bcG,bcM);m.position.set(b3[0],b3[1],b3[2]);G.add(m);BCM.push(m);TRI.n+=24;});
+  var bcPts=[];BEACON.forEach(function(b3){bcPts.push(b3[0],b3[1],b3[2]);});var bcGlow=BEACON.length?points(bcPts,7,0xff2418,false,G):null;if(bcGlow)bcGlow.visible=false;
+  var NIGHT=false;SKYF.push(function(n){NIGHT=!!n;bcM.color.setRGB(n?4:.35,n?.12:.03,n?.08:.03);});
+  FRM.push(function(){var on=NIGHT&&((performance.now()/1000)%1.7)<1.0;if(bcGlow)bcGlow.visible=on;if(NIGHT)bcM.color.setRGB(on?4:.35,on?.12:.03,on?.08:.03);});
+  yield .2;
+
+  // ================= 2. 菁礐古圳（約 7040～7250 m 路旁）：石砌小水圳＋陶板拼貼意象牆（藍色水流＋藍鵲） =================
+  (function(){var s0=7040,s1=7250,sgBest=1,bsc=1e9;
+    [-1,1].forEach(function(sg){var sc=0;for(var s=s0;s<=s1;s+=30){var h0=hwA(Math.round(s/DS)),p1=at(s,sg*(h0+4.6)),p2=at(s,sg*(h0+14));sc+=Math.abs(surfY(p1.x,p1.z)-surfY(p2.x,p2.z));}if(sc<bsc){bsc=sc;sgBest=sg;}});
+    var sg=sgBest,pts=[];for(var s=s0;s<=s1;s+=4){var ii=Math.round(s/DS),p=at(s,sg*(hwA(ii)+4.8));pts.push({x:p.x,z:p.z,g:surfY(p.x,p.z)});}
+    for(var pass=0;pass<3;pass++)for(k=1;k<pts.length-1;k++)pts[k].g=(pts[k-1].g+pts[k].g*2+pts[k+1].g)/4;
+    var W=Acc();
+    for(k=0;k<pts.length-1;k++){var p0=pts[k],p1=pts[k+1],dx=p1.x-p0.x,dz=p1.z-p0.z,len=Math.hypot(dx,dz),rot=Math.atan2(dz,dx),mx=(p0.x+p1.x)/2,mz=(p0.z+p1.z)/2,gm=(p0.g+p1.g)/2,px=-Math.sin(rot),pz=Math.cos(rot);
+      [-1,1].forEach(function(o,n){var col=mix3(lc('#8a8478'),lc('#6f6a5e'),hash(k*3.1+n*7.7));KC.box(mx+px*o*.92,gm-.6,mz+pz*o*.92,len+.12,1.25,.34,rot,col,0,lc('#a39e92'),5,gm);});
+      KC.box(mx,gm-.7,mz,len+.12,.4,1.6,rot,lc('#6f6a5e'),0,null,5,gm);
+      W.add(UB,MX(mx,gm+.34,mz,0,-rot,0,len+.12,.06,1.5),lc('#4aa7cf'));}
+    // 石板小橋（兩座）
+    [7098,7192].forEach(function(bs){var ii=Math.round(bs/DS),p=at(bs,sg*(hwA(ii)+4.8)),g=surfY(p.x,p.z);KC.box(p.x,g+.35,p.z,1.9,.22,3.0,p.rot,lc('#9a9488'),0,lc('#b0aa9e'),5,g);});
+    var wm=new THREE.MeshLambertMaterial({vertexColors:true,emissive:0x0a2a3a});wm.emissiveIntensity=.0;var wmesh=addMesh(W.geo(),wm,false);
+    SKYF.push(function(n){setC(wm.emissive,n?0x0a3050:0x0b4a66);wm.emissiveIntensity=n?.35:.12;});
+    // 陶板牆：長 18 m、高 3 m，面向路，離路中心 hw+10 m 以外
+    var ws=7142,wl=hwA(Math.round(ws/DS))+11,B=null;
+    for(var t=0;t<8&&!B;t++){var p=at(ws+(t%2?1:-1)*Math.ceil(t/2)*8,sg*(wl+t*1.5)),g2=gmm(p.x,p.z,18,3,p.rot);if(!farOK(p.x,p.z,18,3,p.rot,hwA(p.i)+5)||occ(p.x,p.z,19,4,p.rot)||g2[1]-g2[0]>2.6)continue;B={x:p.x,z:p.z,rot:p.rot,lo:g2[0],hi:g2[1],w:18,d:.6,i:p.i,lat:sg*(wl+t*1.5)};occSet(p.x,p.z,20,6,p.rot);}
+    if(B){found(KC,B,'#8d8578');KC.box(B.x,B.hi,B.z,18.4,3.3,.7,B.rot,lc('#b98866'),0,lc('#a8765a'),5,B.hi);KC.box(B.x,B.hi+3.3,B.z,18.8,.28,1.0,B.rot,lc('#7a4a36'),0,lc('#8a5640'),5,B.hi);
+      var tex=cvs(1536,256,function(g,Wd,Ht){var gr=g.createLinearGradient(0,0,0,Ht);gr.addColorStop(0,'#e8f1f4');gr.addColorStop(.55,'#cfe6ea');gr.addColorStop(1,'#9fcfd6');g.fillStyle=gr;g.fillRect(0,0,Wd,Ht);
+        for(var r=0;r<7;r++){g.beginPath();var y0=Ht*.5+r*Ht*.085;g.moveTo(0,y0);for(var x=0;x<=Wd;x+=24)g.lineTo(x,y0+Math.sin(x/130+r*1.3)*18+Math.sin(x/47+r)*5);g.lineTo(Wd,Ht);g.lineTo(0,Ht);g.closePath();g.fillStyle=['#58b4d8','#3b9bd0','#2f86c4','#1f6fb4','#2a7ec0','#175a9c','#0f4684'][r];g.globalAlpha=.9;g.fill();}g.globalAlpha=1;
+        g.fillStyle='#4f8a4a';g.beginPath();g.ellipse(120,70,70,18,.5,0,6.283);g.ellipse(190,100,60,15,-.3,0,6.283);g.ellipse(1380,60,80,18,-.4,0,6.283);g.ellipse(1300,95,60,14,.2,0,6.283);g.fill();
+        g.strokeStyle='#6b4a2f';g.lineWidth=9;g.beginPath();g.moveTo(1536,110);g.quadraticCurveTo(1300,100,1100,150);g.stroke();
+        function magpie(x,y,sc,flip,fly){g.save();g.translate(x,y);g.scale(sc*(flip?-1:1),sc);
+          g.fillStyle='#1c4fa6';g.beginPath();g.moveTo(-170,18);g.quadraticCurveTo(-90,-12,-10,6);g.lineTo(-10,26);g.quadraticCurveTo(-90,36,-170,24);g.closePath();g.fill();   // 長尾
+          g.fillStyle='#f4f6f8';[[-168,19],[-150,17],[-132,16]].forEach(function(p){g.fillRect(p[0],p[1],6,9);});   // 尾端白斑
+          g.fillStyle='#2362c4';g.beginPath();g.ellipse(14,16,48,24,-.12,0,6.283);g.fill();   // 身體
+          g.fillStyle='#17408a';g.beginPath();g.ellipse(6,10,36,15,.15,0,6.283);g.fill();
+          if(fly){g.fillStyle='#1c58b4';g.beginPath();g.moveTo(-6,2);g.quadraticCurveTo(10,-70,70,-80);g.quadraticCurveTo(48,-36,30,6);g.closePath();g.fill();g.fillStyle='#f4f6f8';g.fillRect(52,-70,14,6);}
+          g.fillStyle='#16171c';g.beginPath();g.arc(60,-2,23,0,6.283);g.fill();   // 黑頭
+          g.fillStyle='#f4f6f8';g.beginPath();g.ellipse(55,-18,9,4.5,.1,0,6.283);g.fill();   // 頭頂白斑
+          g.fillStyle='#d9392b';g.beginPath();g.moveTo(80,-5);g.lineTo(106,2);g.lineTo(80,8);g.closePath();g.fill();   // 紅嘴
+          g.fillStyle='#fff';g.beginPath();g.arc(66,-6,3.5,0,6.283);g.fill();g.fillStyle='#000';g.beginPath();g.arc(67,-6,1.8,0,6.283);g.fill();
+          g.strokeStyle='#d9392b';g.lineWidth=4;g.beginPath();g.moveTo(10,38);g.lineTo(6,56);g.moveTo(24,38);g.lineTo(26,56);g.stroke();g.restore();}
+        magpie(380,92,1.15,false,true);magpie(800,150,.95,true,false);magpie(1180,86,1.05,false,false);
+        g.strokeStyle='rgba(95,52,32,.55)';g.lineWidth=2;for(var x=0;x<=Wd;x+=64){g.beginPath();g.moveTo(x,0);g.lineTo(x,Ht);g.stroke();}for(var y=0;y<=Ht;y+=64){g.beginPath();g.moveTo(0,y);g.lineTo(Wd,y);g.stroke();}
+        for(x=0;x<Wd;x+=64)for(y=0;y<Ht;y+=64){g.fillStyle='rgba('+(hash(x*.31+y*.7)>.5?'255,230,200':'60,30,10')+','+(.02+hash(x+y*3.3)*.1)+')';g.fillRect(x+2,y+2,60,60);}});
+      tex.anisotropy=4;var mm=new THREE.MeshLambertMaterial({map:tex,side:THREE.DoubleSide,emissive:0x000000}),mp=new THREE.Mesh(new THREE.PlaneGeometry(17.6,2.9),mm);
+      var nx=-sg*(-Math.sin(B.rot)),nz=-sg*Math.cos(B.rot);mp.position.set(B.x+nx*.37,B.hi+1.75,B.z+nz*.37);mp.rotation.y=Math.atan2(nx,nz);G.add(mp);TRI.n+=2;
+      SKYF.push(function(n){mm.color.setScalar(n?.55:1);mm.emissive.setRGB(n?.07:0,n?.09:0,n?.1:0);});
+      var lp=[];[-8.6,0,8.6].forEach(function(o){lp.push(B.x+Math.cos(B.rot)*o+nx*1.6,B.hi+3.9,B.z+Math.sin(B.rot)*o+nz*1.6);});var lgp=points(lp,5,0xffe2b0,false,G);lgp.visible=false;SKYF.push(function(n){lgp.visible=!!n;});
+      CLEAR.push({x:B.x,z:B.z,r:16});}
+    clearRect(s0,s1,sg>0?3:-14,sg>0?14:-3);
+    var bp=at(7062,sg*(hwA(Math.round(7062/DS))+2.8));board('菁礐古圳',bp.x,bp.z,4.6,1.4,'#1b6b3a',1.5);
+    window.__lmQBcanal={side:sg,mural:!!B};})();
+  yield .3;
+
+  // ================= 3. 平菁街（7730 m 起，路寬 7 m）：菜田、農舍、紅磚老屋、竹林、塑膠布棚 =================
+  var NFIELD=0;
+  function field(s0,side,lat0,rs,rl,kind){
+    for(var t=0;t<9;t++){var lat=side*(lat0+t*4),dss=(t%2?1:-1)*Math.ceil(t/2)*6,sc=s0+dss,p=at(sc,lat);if(occ(p.x,p.z,rs*2,rl*2,p.rot))continue;
+      var ok=true,mn=1e9,mx=-1e9;for(var a2=-1;a2<=1;a2++)for(var b2=-1;b2<=1;b2++){var q=at(sc+a2*rs*.9,lat+b2*rl*.9);if(distRoad(q.x,q.z,20)<9.5){ok=false;}var yy=surfY(q.x,q.z);mn=Math.min(mn,yy);mx=Math.max(mx,yy);}
+      if(!ok||mx-mn>4.2)continue;
+      var cfg={veg:[.2,.46,.16],cab:[.34,.58,.2],leaf:[.16,.4,.18],soil:[.34,.24,.16]}[kind==='cab'?'cab':kind==='leaf'?'leaf':'veg'];
+      var g=drape(sc,lat,rs,rl,4,.28,function(s2,lt,nrm,pw,o){var edge=Math.min(1,Math.min(rs-Math.abs(s2-sc),rl-Math.abs(lt-lat))/1.6+0.01),rim=edge<.8,rowv=Math.abs(((s2*.55)%1)-.5)<.28,n3=vnoise(pw.x/3,pw.z/3,92),mixv=vnoise(pw.x/40,pw.z/40,93);
+          if(kind==='soil'){o.r=lin(rim?.3:.3+.06*n3);o.g=lin(rim?.25:.21+.05*n3);o.b=lin(rim?.15:.14);}
+          else{o.r=lin(rim?.34:(rowv?cfg[0]+.1*mixv:.34));o.g=lin(rim?.28:(rowv?cfg[1]+.15*n3:.28));o.b=lin(rim?.15:(rowv?cfg[2]:.16));}
+          o.a=edge<=0?0:1;},9,true);
+      if(!g)continue;addMesh(g,drM,false);occSet(p.x,p.z,rs*2,rl*2,p.rot);clearRect(sc-rs-3,sc+rs+3,lat-rl-3,lat+rl+3);NFIELD++;return true;}
+    return false;}
+  for(k=0;k<26;k++){var fs=7760+k*58+rr()*20;if(fs>9250)break;field(fs,k%2?1:-1,10+rr()*8,9+rr()*7,6+rr()*3,['veg','cab','leaf','soil','veg'][k%5]);}
+  // 房子：每種型式輪流
+  var HS=[],TPS=['b','w','t','b','b','w','t','w'];for(k=0;k<40;k++)HS.push([7780+k*37+rr()*10,k%2?1:-1,13+rr()*3,TPS[k%8]]);
+  HS.forEach(function(h,n){var tp=h[3],w=tp==='b'?9+rr()*3:tp==='w'?9+rr()*3:8+rr()*4,d=tp==='b'?6.5+rr()*1.5:6+rr()*2,B=spot(h[0],h[1],h[2]-4+d/2,w,d,{slope:6,tries:12,stepOut:2.5,margin:7.5});if(!B)return;if(tp==='b')brickHouse(B,n);else if(tp==='w')whiteHouse(B,n);else tinHouse(B,n);
+    if(rr()<.5){var B2=spot(h[0]+14,h[1],h[2]+2,5+rr()*3,4+rr()*2,{slope:4,tries:6,stepOut:3,margin:7.5});if(B2)shedB(B2,TINS[n%TINS.length]);}});
+  // 塑膠布棚（半圓管）
+  var TUN=Acc(),tunG=new THREE.CylinderGeometry(1.7,1.7,15,8,1,true,0,Math.PI);
+  for(k=0;k<9;k++){var ts=7830+k*150+rr()*40,side2=k%2?1:-1,pT=at(ts,side2*(18+rr()*6)),gT=gmm(pT.x,pT.z,15,4,pT.rot);if(occ(pT.x,pT.z,16,5,pT.rot)||!farOK(pT.x,pT.z,15,4,pT.rot,13)||gT[1]-gT[0]>2)continue;
+    occSet(pT.x,pT.z,17,6,pT.rot);for(var tt=-1;tt<=1;tt++){var ox=-Math.sin(pT.rot)*tt*4.4,oz=Math.cos(pT.rot)*tt*4.4;TUN.add(tunG,MX(pT.x+ox,gT[1]+.05,pT.z+oz,Math.PI/2*0,-pT.rot,Math.PI/2,1,1,1),lc('#e9eeea'));}clearRect(ts-12,ts+12,side2*(18-4)-6,side2*(18+8)+6);}
+  addMesh(TUN.geo(),new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide,transparent:true,opacity:.86}),false);
+  // 竹林（instanced）
+  var bamG=(function(){var P2=[],C2=[];function tri(a3,b3,c3,col){[a3,b3,c3].forEach(function(vv){P2.push(vv[0],vv[1],vv[2]);C2.push(col[0],col[1],col[2]);});}
+    function blob(cx2,cy,cz,rx,ry,col){for(var k3=0;k3<6;k3++){var aa=k3/6*6.2832+cx2*3,ca=Math.cos(aa),sa=Math.sin(aa),tipx=cx2+ca*rx*1.5,tipz=cz+sa*rx*1.5,wx=-sa*.16,wz=ca*.16;tri([cx2+wx,cy,cz+wz],[cx2-wx,cy,cz-wz],[tipx,cy-.55,tipz],col);tri([cx2-wx,cy,cz-wz],[cx2+wx,cy,cz+wz],[tipx,cy-.55,tipz],[col[0]*.8,col[1]*.8,col[2]*.8]);}}
+    for(var u2=0;u2<4;u2++){var an=u2*2.4,ox=Math.cos(an)*(.3+.2*(u2%3)),oz=Math.sin(an)*(.3+.2*(u2%3)),hh=7+((u2*37)%5)*.9,lean=.4*(u2%2?1:-1),w=.055,tx=ox+lean,tz=oz+lean*.4;
+      [[w,0],[0,w],[-w,0],[0,-w]].forEach(function(o,k4,arr){var o2=arr[(k4+1)%4];tri([ox+o[0],0,oz+o[1]],[tx+o[0],hh,tz+o[1]],[ox+o2[0],0,oz+o2[1]],[.55,.62,.25]);tri([ox+o2[0],0,oz+o2[1]],[tx+o[0],hh,tz+o[1]],[tx+o2[0],hh,tz+o2[1]],[.55,.62,.25]);});
+      for(var lf=0;lf<3;lf++){var ly=hh-.4-lf*1.5,ang=u2*1.3+lf*2.1,rad=.55+lf*.12;blob(tx+Math.cos(ang)*rad*.5,ly,tz+Math.sin(ang)*rad*.5,.95-lf*.06,.42,[.32+.1*(lf%2),.58,.17]);}}
+    var g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P2,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C2,3));g.computeVertexNormals();return g;})();
+  var bamM=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}),bamCap=46,bam=new THREE.InstancedMesh(bamG,bamM,bamCap);bam.count=0;bam.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(bamCap*3),3);
+  for(k=0;k<2200&&bam.count<bamCap;k++){var sb=7740+rr()*1560,sd2=rr()<.5?-1:1,lt=sd2*(9+rr()*22);if(vnoise(sb/70,sd2*2.3,194)<.46)continue;var pb=at(sb,lt);if(occ(pb.x,pb.z,3,3,0)||distRoad(pb.x,pb.z,18)<7.2||inClear(pb.x,pb.z,pb.i))continue;
+    var sc3=.75+rr()*.5;dummy.position.set(pb.x,surfY(pb.x,pb.z)-.1,pb.z);dummy.rotation.set(0,rr()*6.28,0);dummy.scale.set(sc3,sc3*(.9+rr()*.3),sc3);dummy.updateMatrix();bam.setMatrixAt(bam.count,dummy.matrix);var cv=.85+rr()*.3;tmpC.setRGB(cv,cv,cv*.95);bam.setColorAt(bam.count++,tmpC);}
+  (function(){var cs2=at(8500,0);bam.geometry.boundingSphere=new THREE.Sphere(new THREE.Vector3(cs2.x,PY[Math.round(8500/DS)],cs2.z),1100);})();
+  bam.frustumCulled=true;bam.receiveShadow=true;G.add(bam);var bamN=bam.count;TRI.n+=bamN*176;INS.push({m:bam,n:bamN,t:176,lo:.25});
+  SKYF.push(function(n){bamM.color.setScalar(n?.5:1);});
+  yield .45;
+
+  // ================= 4. 平等里櫻花巷（約 9300～9900 m）：兩側寒櫻（粉紅樹冠）、落花、紅瓦老屋、暖色燈籠路燈 =================
+  var SAK0=9290,SAK1=9900;
+  var sakG=function(vr){var A=Acc(),br=lc('#4d3328'),pk=[lc('#f8a6bf'),lc('#f28db0'),lc('#ec7aa0'),lc('#fab9cd'),lc('#e8689a')];
+    A.add(new THREE.CylinderGeometry(.14,.3,3.2,5,1,true).translate(0,1.6,0),null,br);
+    var Bl=vr?[[0,3.6,0,1.7],[1.2,3.3,.4,1.3],[-1.15,3.4,-.3,1.35],[.3,4.5,-.7,1.2],[-.3,4.3,.9,1.2],[.8,4.5,.9,.95]]:[[0,3.5,.1,1.6],[1.3,3.5,-.2,1.25],[-1.2,3.3,.4,1.3],[.5,4.5,.5,1.15],[-.5,4.5,-.6,1.15],[1.0,4.3,-.9,.95]];
+    Bl.forEach(function(b3,n){var ico=new THREE.IcosahedronGeometry(b3[3],0);ico.scale(1,.82,1);ico.rotateY(n*1.1+vr);var base=pk[(n*2+vr+(n>5?1:0))%5];A.add(ico,MX(b3[0],b3[1],b3[2]),function(x,y,z){var t=clamp((y-b3[1])/b3[3]*.5+.5,0,1);return [base[0]*(.86+.2*t),base[1]*(.86+.2*t),base[2]*(.88+.18*t)];});});
+    return A.geo();};
+  var sakM=new THREE.MeshLambertMaterial({vertexColors:true}),SAKI=[];
+  var sakPos=[[],[]],lanPos=[];
+  for(var sg=-1;sg<=1;sg+=2){for(var s=SAK0+(sg>0?0:4);s<SAK1;s+=8.2+rr()*2){var ii=Math.round(s/DS),hh2=hwA(ii),lt=sg*(hh2+3.6+rr()*1.1),p=at(s,lt);if(occ(p.x,p.z,3,3,0)&&false)continue;if(distRoad(p.x,p.z,16)<hh2+2.5)continue;sakPos[(sg>0?1:0)].push([p.x,p.z,s,lt,.78+rr()*.3,rr()*6.28,rr()]);}}
+  // 後排（較遠、較稀疏），讓兩旁像櫻花隧道一樣厚
+  var sakBack=[];for(var sg3=-1;sg3<=1;sg3+=2)for(var s3=SAK0+10;s3<SAK1-10;s3+=24+rr()*6){var i3=Math.round(s3/DS),lt3=sg3*(hwA(i3)+9.5+rr()*3),p3=at(s3,lt3);if(distRoad(p3.x,p3.z,16)<hwA(i3)+7)continue;sakBack.push([p3.x,p3.z,s3,lt3,.95+rr()*.3,rr()*6.28,rr()]);}
+  var allSak=[];sakPos[0].forEach(function(t){allSak.push(t);});sakPos[1].forEach(function(t){allSak.push(t);});allSak.sort(function(p,r){return p[2]-r[2];});
+  var orderSak=allSak.filter(function(t,n){return n%2===0;}).concat(allSak.filter(function(t,n){return n%2===1;}));
+  var orderBack=sakBack.filter(function(t,n){return n%2===0;}).concat(sakBack.filter(function(t,n){return n%2===1;}));
+  function mkSak(list,vr,lo){var gm=sakG(vr),cap=Math.max(1,list.length),im=new THREE.InstancedMesh(gm,sakM,cap);im.count=0;im.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(cap*3),3);
+    list.forEach(function(t){var y=surfY(t[0],t[1]);dummy.position.set(t[0],y-.25,t[1]);dummy.rotation.set(0,t[5],0);dummy.scale.set(t[4],t[4]*(.9+t[6]*.3),t[4]);dummy.updateMatrix();im.setMatrixAt(im.count,dummy.matrix);var cv=.9+t[6]*.2;tmpC.setRGB(cv,cv*(.93+.1*t[6]),cv*(.95+.08*(1-t[6])));im.setColorAt(im.count++,tmpC);});
+    var c0=at((SAK0+SAK1)/2,0);im.geometry.boundingSphere=new THREE.Sphere(new THREE.Vector3(c0.x,PY[Math.round((SAK0+SAK1)/2/DS)],c0.z),520);im.frustumCulled=true;im.castShadow=false;im.receiveShadow=true;G.add(im);var nt=gm.index.count/3;TRI.n+=im.count*nt;INS.push({m:im,n:im.count,t:nt,lo:lo});SAKI.push(im);return im;}
+  var hf1=Math.ceil(orderSak.length/2),hf2=Math.ceil(orderBack.length/2);mkSak(orderSak.slice(0,hf1),0,.7);mkSak(orderSak.slice(hf1),1,0);mkSak(orderBack.slice(0,hf2),1,.7);mkSak(orderBack.slice(hf2),0,0);
+  clearRect(SAK0-20,SAK1+10,-16,16);
+  SKYF.push(function(n){sakM.emissive.setRGB(n?.2:.09,n?.07:.035,n?.1:.055);sakM.color.setScalar(n?.95:1);});
+  // 落花：地面粉紅色塊（路肩外側），集中在樹下
+  [-1,1].forEach(function(sg4){var arr=sg4>0?sakPos[1]:sakPos[0];
+    var g=drape((SAK0+SAK1)/2,sg4*6.4,(SAK1-SAK0)/2,4.2,1.6,.2,function(s2,lt,nrm,pw,o){var hw3=hwA(Math.round(s2/DS)),al=Math.abs(lt);if(al<hw3+.85){o.a=0;return;}var dm=1e9;for(var q=0;q<arr.length;q++){var ds=Math.abs(arr[q][2]-s2);if(ds<dm)dm=ds;}
+        var n1=vnoise(pw.x/4.5,pw.z/4.5,201),n2=vnoise(pw.x/1.4,pw.z/1.4,202),pat=smoothstep(.42,.7,n1)*(.55+.45*n2),near=1-smoothstep(1.5,5.5,dm);var k5=clamp(pat*(.55+.5*near),0,1);o.r=lin(.97);o.g=lin(.62+.14*n2);o.b=lin(.74+.1*n2);o.a=k5>.18?Math.min(.88,k5*1.1):0;},hwA(Math.round(((SAK0+SAK1)/2)/DS))+.8,true);
+    addMesh(g,drM,false);});
+  // 燈籠路燈（每 3～4 棵樹一座，離路 hw+2.6 m）
+  var lanT=[],lanP=[];[-1,1].forEach(function(sg5){for(var s5=SAK0+10+(sg5>0?9:0);s5<SAK1-4;s5+=27){var i5=Math.round(s5/DS),p5=at(s5,sg5*(hwA(i5)+2.7));if(distRoad(p5.x,p5.z,9)<hwA(i5)+2.2)continue;var gy=surfY(p5.x,p5.z);KR.box(p5.x,gy-.2,p5.z,.12,3.4,.12,0,lc('#3e3a36'),0,null,5,gy,true);KR.box(p5.x,gy+3.15,p5.z,.7,.16,.7,0,lc('#3e3a36'),0,null,5,gy+3.1,true);lanT.push([p5.x,gy+2.85,p5.z]);lanP.push(p5.x,gy+2.85,p5.z);}});
+  var lanM2=new THREE.MeshBasicMaterial({color:0xd8c8a0,toneMapped:false}),lanG2=new THREE.BoxGeometry(.42,.52,.42),lanI2=new THREE.InstancedMesh(lanG2,lanM2,Math.max(1,lanT.length));lanT.forEach(function(l,n){dummy.position.set(l[0],l[1],l[2]);dummy.rotation.set(0,0,0);dummy.scale.set(1,1,1);dummy.updateMatrix();lanI2.setMatrixAt(n,dummy.matrix);});lanI2.count=lanT.length;
+  (function(){var c0=at((SAK0+SAK1)/2,0);lanI2.geometry.boundingSphere=new THREE.Sphere(new THREE.Vector3(c0.x,PY[Math.round((SAK0+SAK1)/2/DS)],c0.z),520);})();lanI2.frustumCulled=true;G.add(lanI2);TRI.n+=lanT.length*12;
+  var lanGlow2=points(lanP,3,0xffb25a,false,G);lanGlow2.visible=false;SKYF.push(function(n){lanGlow2.visible=!!n;lanM2.color.setRGB(n?2.6:.85,n?1.7:.78,n?.8:.62);});
+  // 紅瓦老屋（櫻花巷兩側，樹後面）
+  var RH=[[9318,1],[9352,-1],[9398,1],[9440,-1],[9486,1],[9524,-1],[9578,1],[9628,-1],[9676,1],[9722,-1],[9770,1],[9812,-1]];
+  RH.forEach(function(h,n){var w=9+rr()*3,d=6.5+rr()*1.5,B=spot(h[0],h[1],hwA(Math.round(h[0]/DS))+13+d/2,w,d,{slope:4.5,tries:12,stepOut:3.2,stepAlong:5});if(!B)return;var K=KR,hh=3.1,cs=Math.cos(B.rot),sn=Math.sin(B.rot),fl=n%4===3?2:1;
+    found(K,B,'#8d8b86');if(n%2===0){K.box(B.x,B.hi,B.z,w,hh*fl,d,B.rot,lc('#a8523a'),8,lc('#8a8478'),5,B.hi);}else{K.box(B.x,B.hi,B.z,w,hh*fl,d,B.rot,lc(WALLS[n%5]),1,lc('#8f8c86'),5,B.hi);}
+    K.gable(B.x,B.hi+hh*fl,B.z,w,d,2.4,B.rot,lc(n%3?'#a63f2c':'#963a28'),7,.9);K.box(B.x+cs*w*.28,B.hi+hh*fl+1.6,B.z+sn*w*.28,.75,2.0,.75,B.rot,lc('#8f8c86'),0,null,5,B.hi);
+    ALL_B++;});
+  yield .62;
+
+  // ================= 5. 鵝尾山梯田＋稻浪棧橋（約 9880～10190 m 路旁坡地） =================
+  var TERR=null;
+  (function(){var ta=9885,tb=10170,sgBest=1,bs=-1e9;
+    [-1,1].forEach(function(sg){var sc=0;for(var s=ta;s<=tb;s+=35){var h0=hwA(Math.round(s/DS)),p1=at(s,sg*(h0+10)),p2=at(s,sg*(h0+40));sc+=surfY(p2.x,p2.z)-surfY(p1.x,p1.z)-Math.abs(surfY(p2.x,p2.z)-surfY(p1.x,p1.z))*0;}
+      if(Math.abs(sc)>bs){bs=Math.abs(sc);sgBest=sg;}});
+    var sg=-1,up=1,K=6,BW=8,lat0=8,step=4,pr=[];
+    for(var s=ta;s<=tb;s+=step){var ii=Math.round(s/DS),hh=hwA(ii),row=[];for(var kb=0;kb<=K;kb++){var lt=sg*(hh+lat0+kb*BW),p=at(s,lt),yy=-1e9,y0=1e9;for(var q=0;q<5;q++){var lt2=sg*(hh+lat0+(kb-.5)*BW+q*BW/4*(1)),pp=at(s,kb===0&&q===0?lt:lt2);var g=surfY(pp.x,pp.z);if(g>yy)yy=g;if(g<y0)y0=g;}row.push({x:p.x,z:p.z,top:yy,bot:y0,lat:lt});}pr.push(row);}
+    // 每層高度：沿 s 平滑、並確保往外一階比一階高（上坡）或低（下坡）至少 .6 m
+    var nR=pr.length,dirU=0;for(k=0;k<nR;k++)dirU+=pr[k][K].top-pr[k][0].top;dirU=1;
+    var Hh=[];for(var kb2=0;kb2<K;kb2++){var arr=[];for(k=0;k<nR;k++)arr.push(dirU>0?Math.max(pr[k][kb2].top,pr[k][kb2+1].top):Math.min(pr[k][kb2].top,pr[k][kb2+1].top));
+      for(var pass=0;pass<3;pass++)for(k=1;k<nR-1;k++)arr[k]=(arr[k-1]+arr[k]*2+arr[k+1])/4;Hh.push(arr);}
+    for(kb2=1;kb2<K;kb2++)for(k=0;k<nR;k++){var need=Hh[kb2-1][k]+dirU*1.6;if(dirU>0&&Hh[kb2][k]<need)Hh[kb2][k]=need;if(dirU<0&&Hh[kb2][k]>need)Hh[kb2][k]=need;}
+    TERR={sg:sg,Hh:Hh,pr:pr,K:K,BW:BW,lat0:lat0,ta:ta,tb:tb,step:step,dirU:dirU};
+    // 面：每層一條；顏色用貼圖（稻田／水田／成熟稻浪）
+    function ricetex(kind){return cvs(256,256,function(g,Wd,Ht){var bgc={rice:'#4fae35',ripe:'#d2b84c',water:'#8cc2d0',young:'#94cf55'}[kind];g.fillStyle=bgc;g.fillRect(0,0,Wd,Ht);
+        for(var r=0;r<64;r++){var x=r*4+2;g.strokeStyle=kind==='water'?'rgba(255,255,255,'+(.1+hash(r)*.25)+')':(r%2?'rgba(40,90,25,.35)':'rgba(190,220,110,.28)');g.lineWidth=kind==='water'?1.5:2.2;g.beginPath();g.moveTo(x,0);g.lineTo(x+(hash(r*3.1)-.5)*3,Ht);g.stroke();}
+        for(r=0;r<260;r++){g.fillStyle=kind==='water'?'rgba(255,255,255,'+hash(r*7.1)*.2+')':(hash(r)>.5?'rgba(255,248,170,.18)':'rgba(30,80,20,.2)');g.fillRect(hash(r*1.7)*Wd,hash(r*2.9)*Ht,6+hash(r)*10,2);}});}
+    var kinds=['water','rice','young','water','rice','ripe'],mats={};kinds.forEach(function(kd){if(!mats[kd]){var tx=ricetex(kd);tx.wrapS=tx.wrapT=THREE.RepeatWrapping;mats[kd]=new THREE.MeshLambertMaterial({map:tx,side:THREE.DoubleSide});}});
+    var tops={},risers=Acc();
+    for(kb2=0;kb2<K;kb2++){var kd=kinds[kb2%kinds.length],pos=[],uv=[],idx=[],cnt=0;
+      for(k=0;k<nR;k++){var rA=pr[k][kb2],rB=pr[k][kb2+1],y=Hh[kb2][k]+.18;pos.push(rA.x,y,rA.z,rB.x,y,rB.z);uv.push(k*step/6,kb2*1.3,k*step/6,kb2*1.3+1.3);if(k>0){var b0=(k-1)*2;idx.push(b0,b0+1,b0+2,b0+1,b0+3,b0+2);}}
+      var g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();
+      var ia=g.index.array,ny=0,nn=g.attributes.normal;for(var q=0;q<nn.count;q++)ny+=nn.getY(q);if(ny<0){for(var u2=0;u2<ia.length;u2+=3){var tq=ia[u2+1];ia[u2+1]=ia[u2+2];ia[u2+2]=tq;}g.computeVertexNormals();}g.computeBoundingSphere();
+      var mesh=addMesh(g,mats[kd],false);
+      // 田埂擋土牆（石砌／草坡）：每層外緣垂直面，從這層頂到下一層頂（或地面）
+      for(k=0;k<nR-1;k++){var rA2=pr[k][kb2+1],rB2=pr[k+1][kb2+1],yA=Hh[kb2][k]+.18,yB=Hh[kb2][k+1]+.18,yA2=kb2+1<K?Hh[kb2+1][k]+.18:yA+dirU*.7,yB2=kb2+1<K?Hh[kb2+1][k+1]+.18:yB+dirU*.7;
+        var lo1=Math.min(yA,yA2),lo2=Math.min(yB,yB2),hi1=Math.max(yA,yA2),hi2=Math.max(yB,yB2);if(kb2+1===K){lo1=Math.min(yA,pr[k][K].bot)-.5;lo2=Math.min(yB,pr[k+1][K].bot)-.5;hi1=yA;hi2=yB;}
+        var cl=mix3(lc('#9a9684'),lc('#7f9060'),hash(k*1.3+kb2)*.8);pushQuad(risers,[rA2.x,lo1,rA2.z],[rA2.x,hi1,rA2.z],[rB2.x,hi2,rB2.z],[rB2.x,lo2,rB2.z],cl);}
+      for(var ek=0;ek<2;ek++){var kr=ek?nR-1:0,ea=pr[kr][kb2],eb=pr[kr][kb2+1],ey=Hh[kb2][kr]+.18,el=Math.min(ea.bot,eb.bot)-.5;pushQuad(risers,[ea.x,el,ea.z],[ea.x,ey,ea.z],[eb.x,ey,eb.z],[eb.x,el,eb.z],lc('#7b7a5e'));}
+      // 面向路的最外側（第 0 層靠路那邊）下方裙邊
+      if(kb2===0){for(k=0;k<nR-1;k++){var rA3=pr[k][0],rB3=pr[k+1][0];var yA3=Hh[0][k]+.18,yB3=Hh[0][k+1]+.18;pushQuad(risers,[rA3.x,Math.min(yA3,pr[k][0].bot)-.6,rA3.z],[rA3.x,yA3,rA3.z],[rB3.x,yB3,rB3.z],[rB3.x,Math.min(yB3,pr[k+1][0].bot)-.6,rB3.z],lc('#7b7a5e'));}}}
+    function pushQuad(A2,a3,b3,c3,d3,col){var ua=new THREE.Vector3(b3[0]-a3[0],b3[1]-a3[1],b3[2]-a3[2]),va=new THREE.Vector3(c3[0]-a3[0],c3[1]-a3[1],c3[2]-a3[2]),nr=ua.cross(va).normalize();risers._q=risers._q||[];risers._q.push([a3,b3,c3,d3,col,nr]);}
+    var Q=risers._q||[],rp=[],rn=[],rc=[],ri=[];Q.forEach(function(q){var b0=rp.length/3;[q[0],q[1],q[2],q[3]].forEach(function(p4){rp.push(p4[0],p4[1],p4[2]);rn.push(q[5].x,q[5].y,q[5].z);rc.push(q[4][0],q[4][1],q[4][2]);});ri.push(b0,b0+1,b0+2,b0,b0+2,b0+3);});
+    if(ri.length){var rg=new THREE.BufferGeometry();rg.setAttribute('position',new THREE.Float32BufferAttribute(rp,3));rg.setAttribute('normal',new THREE.Float32BufferAttribute(rn,3));rg.setAttribute('color',new THREE.Float32BufferAttribute(rc,3));rg.setIndex(ri);rg.computeBoundingSphere();addMesh(rg,matV,false);}
+    SKYF.push(function(n){for(var kk in mats)mats[kk].color.setScalar(n?.55:1);});
+    clearRect(ta-10,tb+10,sg>0?3:-(lat0+K*BW+14),sg>0?lat0+K*BW+14:-3);
+    // 稻浪：稻叢（三片交叉葉）散在稻田層上，金綠漸層
+    var tg=Acc(),tuf=[];(function(){var gA=new THREE.BufferGeometry(),P2=[],N2=[],I2=[];function bl(cx2,cz2,an,h,w2,lean){var ca=Math.cos(an),sa=Math.sin(an),b0=P2.length/3;P2.push(cx2-ca*w2,0,cz2-sa*w2,cx2+ca*w2,0,cz2+sa*w2,cx2+lean*sa+0,h,cz2-lean*ca+0);N2.push(0,1,0,0,1,0,0,1,0);I2.push(b0,b0+1,b0+2);}
+        for(var q=0;q<7;q++)bl(Math.cos(q*.9)*.12,Math.sin(q*.9)*.12,q*.45,.55+(q%3)*.12,.05,.18*(q%2?1:-1));gA.setAttribute('position',new THREE.Float32BufferAttribute(P2,3));gA.setAttribute('normal',new THREE.Float32BufferAttribute(N2,3));gA.setIndex(I2);
+        var cw2=[];for(var q2=0;q2<P2.length/3;q2++){cw2.push(.55+(P2[q2*3+1]>.1?.35:0),.8,.25+(P2[q2*3+1]>.1?.0:0));}gA.setAttribute('color',new THREE.Float32BufferAttribute(cw2,3));TERR.tuftG=gA;})();
+    var tcap=520,tI=new THREE.InstancedMesh(TERR.tuftG,new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}),tcap);tI.count=0;tI.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(tcap*3),3);
+    for(k=0;k<5000&&tI.count<tcap;k++){var kb3=Math.floor(rr()*K),kd3=kinds[kb3%kinds.length];if(kd3==='water')continue;var sr=ta+10+rr()*(tb-ta-20),ir=Math.min(nR-1,Math.max(0,Math.round((sr-ta)/step))),ltr=hwA(Math.round(sr/DS))+lat0+kb3*BW+.8+rr()*(BW-1.6),pt=at(sr,sg*ltr),yy=Hh[kb3][ir]+.18;
+      dummy.position.set(pt.x,yy,pt.z);dummy.rotation.set(0,rr()*6.28,0);var sz=.9+rr()*.7;dummy.scale.set(sz,sz*(kd3==='ripe'?1.25:1),sz);dummy.updateMatrix();tI.setMatrixAt(tI.count,dummy.matrix);
+      var cc=kd3==='ripe'?[1.0,.88,.45]:kd3==='young'?[.85,1,.6]:[.7,.95,.55];tmpC.setRGB(cc[0]*(.85+rr()*.3),cc[1]*(.9+rr()*.2),cc[2]);tI.setColorAt(tI.count++,tmpC);}
+    (function(){var c0=at((ta+tb)/2,sg*30);tI.geometry.boundingSphere=new THREE.Sphere(new THREE.Vector3(c0.x,PY[Math.round((ta+tb)/2/DS)]+4,c0.z),260);})();tI.frustumCulled=true;tI.receiveShadow=false;G.add(tI);TRI.n+=tI.count*7;INS.push({m:tI,n:tI.count,t:7,lo:.0});
+    // 木棧道＋稻浪棧橋：從路邊伸進梯田的木棧橋（含扶手、涼亭）＋沿第 2 層的橫向棧道
+    var WD=Acc(),wood=[lc('#a9794e'),lc('#9a6a44'),lc('#b58558'),lc('#8e6140')];
+    function grd(sc,lat){var ir=Math.min(nR-1,Math.max(0,Math.round((sc-ta)/step))),al=Math.abs(lat)-hwA(Math.round(sc/DS))-lat0,kb=clamp(Math.floor(al/BW),0,K-1);if(al<0){var pg=at(sc,lat);return surfY(pg.x,pg.z);}return Hh[kb][ir]+.18;}
+    function deckY(sc,lat){var al=Math.abs(lat)-hwA(Math.round(sc/DS))-lat0;return grd(sc,lat)+(al<0?.55:1.05);}
+    function plank(cx2,cy2,cz2,len,w2,yaw,pitch,col){WD.add(UB,MX(cx2,cy2,cz2,pitch,yaw,0,w2,.14,len),col);}
+    var sB=ta+(tb-ta)*.42,ltStart=hwA(Math.round(sB/DS))+4.6,ltEnd=hwA(Math.round(sB/DS))+lat0+K*BW-8,pathPts=[];
+    for(var lt3=ltStart;lt3<=ltEnd;lt3+=.7){var pp=at(sB,sg*lt3);pathPts.push([pp.x,pp.z,deckY(sB,sg*lt3),grd(sB,sg*lt3)]);}
+        // 把高度平滑，避免跳階
+    for(var ps=0;ps<6;ps++)for(k=1;k<pathPts.length-1;k++)pathPts[k][2]=(pathPts[k-1][2]+pathPts[k][2]*2+pathPts[k+1][2])/4;
+    function railSeg(p0,p1,n){var dx=p1[0]-p0[0],dz=p1[1]-p0[1],yaw=Math.atan2(dx,dz),ln=Math.hypot(dx,dz),px=Math.cos(yaw),pz=-Math.sin(yaw),dy=p1[2]-p0[2],pit=-Math.atan2(dy,ln);
+      var mx=(p0[0]+p1[0])/2,mz=(p0[1]+p1[1])/2,my=(p0[2]+p1[2])/2;plank(mx,my,mz,ln+.02,2.3,yaw,pit,wood[n%4]);
+      [-1,1].forEach(function(o){WD.add(UB,BM2([p0[0]+px*o*1.1,p0[2]+1.0,p0[1]+pz*o*1.1],[p1[0]+px*o*1.1,p1[2]+1.0,p1[1]+pz*o*1.1],.08,.08),lc('#74492d'));
+        if(n%3===0)WD.add(UB,BM2([p0[0]+px*o*1.1,Math.min(p0[2]-.5,(p0[3]===undefined?p0[2]-.9:p0[3])-.2),p0[1]+pz*o*1.1],[p0[0]+px*o*1.1,p0[2]+1.05,p0[1]+pz*o*1.1],.14,.14),lc('#6a4128'));});
+}
+    for(k=0;k<pathPts.length-1;k++){railSeg([pathPts[k][0],pathPts[k][1],pathPts[k][2]],[pathPts[k+1][0],pathPts[k+1][1],pathPts[k+1][2]],k);}
+    // 末端涼亭（四柱＋四坡頂）
+    var pe=pathPts[pathPts.length-1],yawE=Math.atan2(pathPts[pathPts.length-1][0]-pathPts[pathPts.length-2][0],pathPts[pathPts.length-1][1]-pathPts[pathPts.length-2][1]);
+    WD.add(UB,MX(pe[0],pe[2],pe[1],0,yawE,0,5.4,.16,5.4),lc('#a9794e'));[[-2.3,-2.3],[2.3,-2.3],[2.3,2.3],[-2.3,2.3]].forEach(function(o){var cs3=Math.cos(yawE),sn3=Math.sin(yawE);WD.add(UB,MX(pe[0]+o[0]*cs3+o[1]*sn3,pe[2]+1.7,pe[1]-o[0]*sn3+o[1]*cs3,0,0,0,.22,3.4,.22),lc('#6a4128'));});
+    WD.add(new THREE.ConeGeometry(4.2,1.7,4).rotateY(Math.PI/4+yawE),MX(pe[0],pe[2]+4.25,pe[1]),lc('#5a3e2c'));
+    // 橫向棧道（沿 2～3 層之間，長 70 m）
+    var sMid=ta+(tb-ta)*.55,s0w=sMid-34,s1w=sMid+36,lat2=hwA(Math.round(sMid/DS))+lat0+2*BW+BW*.5,cp=[];
+    for(var sc2=s0w;sc2<=s1w;sc2+=2.2){var ppw=at(sc2,sg*lat2);cp.push([ppw.x,ppw.z,deckY(sc2,sg*lat2),grd(sc2,sg*lat2)]);}
+    for(ps=0;ps<6;ps++)for(k=1;k<cp.length-1;k++)cp[k][2]=(cp[k-1][2]+cp[k][2]*2+cp[k+1][2])/4;
+    for(k=0;k<cp.length-1;k++)railSeg(cp[k],cp[k+1],k+1);
+    var wmesh2=addMesh(WD.geo(),matV,true);
+    var bp2=at(ta+12,sg*(hwA(Math.round((ta+12)/DS))+3.2));board('鵝尾山梯田・稻浪棧橋',bp2.x,bp2.z,7.2,1.6,'#1b6b3a',1.7,38);
+    window.__lmQBterr={side:sg,dirU:dirU,K:K,nR:nR};})();
+  yield .8;
+
+  // ================= 6. 平等國小（終點 10316 m 附近）：2～3 層白牆校舍、操場一角、校門、旗桿 =================
+  (function(){var ss=10196,best=null,bsc=1e9;
+    [-1,1].forEach(function(sg){var hh=hwA(Math.round(ss/DS)),p=at(ss,sg*(hh+17)),g2=gmm(p.x,p.z,46,13,p.rot);if(!farOK(p.x,p.z,46,13,p.rot,hh+5.5)||occ(p.x,p.z,48,15,p.rot))return;var sc=g2[1]-g2[0]+(TERR&&TERR.sg===sg?4:0);if(sc<bsc){bsc=sc;best={sg:sg,x:p.x,z:p.z,rot:p.rot,lo:g2[0],hi:g2[1],i:p.i};}});
+    if(!best){[-1,1].forEach(function(sg){var hh=hwA(Math.round(ss/DS)),p=at(ss+30,sg*(hh+22)),g2=gmm(p.x,p.z,46,13,p.rot);var sc=g2[1]-g2[0];if(sc<bsc){bsc=sc;best={sg:sg,x:p.x,z:p.z,rot:p.rot,lo:g2[0],hi:g2[1],i:p.i};}});}
+    var Bm=best,sg=Bm.sg,cs=Math.cos(Bm.rot),sn=Math.sin(Bm.rot),K=KE;Bm.w=46;Bm.d=13;Bm.hi=Math.max(Bm.hi,Bm.lo);occSet(Bm.x,Bm.z,50,17,Bm.rot);CLEAR.push({x:Bm.x,z:Bm.z,r:36});
+    found(K,Bm,'#9a978f');var fl=3,fh=3.3,hh2=fl*fh;
+    K.box(Bm.x,Bm.hi,Bm.z,46,hh2,13,Bm.rot,lc('#f1eee6'),1,lc('#b8b6b0'),5,Bm.hi);K.box(Bm.x,Bm.hi+hh2,Bm.z,46.6,.5,13.6,Bm.rot,lc('#d9d5c9'),0,lc('#a9a8a3'),5,Bm.hi+hh2);
+    // 樓梯塔（紅褐色）＋水塔
+    var tx=Bm.x+cs*14,tz=Bm.z+sn*14;K.box(tx,Bm.hi,tz,6.4,hh2+2.4,14.4,Bm.rot,lc('#c98a5e'),3,lc('#a0603e'),5,Bm.hi);K.box(tx,Bm.hi+hh2+2.4,tz,7,.5,15,Bm.rot,lc('#8a8478'),0,lc('#8a8478'),5,Bm.hi);
+    K.cyl(Bm.x-cs*10,Bm.hi+hh2+.5,Bm.z-sn*10,1.5,2.4,10,lc('#b6bcc0'),0);
+    // 第二棟（2 層，垂直接在後面）
+    var wx=Bm.x-cs*16+(-sn)*sg*13,wz=Bm.z-sn*16+cs*sg*13;K.box(wx,Bm.hi,wz,13,6.6,24,Bm.rot,lc('#efebe0'),1,lc('#b8b6b0'),5,Bm.hi);K.box(wx,Bm.hi+6.6,wz,13.6,.4,24.6,Bm.rot,lc('#d9d5c9'),0,lc('#a9a8a3'),5,Bm.hi+6.6);
+    // 紅色校名帶＋招牌（朝路面）
+    var faceX=Bm.x+(-sn)*(-sg)*6.9,faceZ=Bm.z+cs*(-sg)*6.9;
+    var stex=cvs(1024,128,function(g,Wd,Ht){g.fillStyle='#e8e4da';g.fillRect(0,0,Wd,Ht);g.fillStyle='#b3261e';g.fillRect(0,Ht-14,Wd,14);g.fillStyle='#1b3a6b';g.font='bold 76px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('臺北市北投區平等國民小學',Wd/2,Ht/2-6);}),smt=new THREE.MeshLambertMaterial({map:stex}),sp=new THREE.Mesh(new THREE.PlaneGeometry(20,2.5),smt);
+    sp.position.set(faceX,Bm.hi+hh2-.6,faceZ);var nrm=[(-sn)*(-sg),cs*(-sg)];sp.rotation.y=Math.atan2(nrm[0],nrm[1]);sp.position.x+=nrm[0]*.03;sp.position.z+=nrm[1]*.03;G.add(sp);TRI.n+=2;SKYF.push(function(n){smt.color.setScalar(n?.65:1);});
+    // 走廊遮雨（深色棚）
+    // 操場一角：在主棟前方（較靠終點）的平地，紅色跑道＋綠色草皮＋圍網＋籃框
+    var fw=46,fd=34,FB=null,cand=[[36,26],[40,32],[30,34],[44,36],[34,42],[48,28]];
+    for(var ci=0;ci<cand.length&&!FB;ci++){var cx0=Bm.x+cs*cand[ci][0]+(-sn)*sg*cand[ci][1],cz0=Bm.z+sn*cand[ci][0]+cs*sg*cand[ci][1],g3=gmm(cx0,cz0,fw,fd,Bm.rot);
+      if(farOK(cx0,cz0,fw,fd,Bm.rot,hwA(Bm.i)+3)&&g3[1]-g3[0]<8)FB={x:cx0,z:cz0,rot:Bm.rot,lo:g3[0],hi:Math.max(g3[1]-.5,g3[0]+.5),w:fw,d:fd};}
+    
+    if(FB){found(K,FB,'#9a978f');K.box(FB.x,FB.hi-.12,FB.z,fw,.14,fd,FB.rot,lc('#6e7a58'),0,lc('#6e7a58'),5,FB.hi,true);occSet(FB.x,FB.z,fw+2,fd+2,FB.rot);CLEAR.push({x:FB.x,z:FB.z,r:42});
+      var ptex=cvs(512,384,function(g,Wd,Ht){g.fillStyle='#b6532f';g.fillRect(0,0,Wd,Ht);g.fillStyle='#5f9a45';g.beginPath();var rr0=Ht/2-48;g.moveTo(60+rr0,48);g.lineTo(Wd-60-rr0,48);g.arc(Wd-60-rr0,Ht/2,rr0,-1.571,1.571);g.lineTo(60+rr0,Ht-48);g.arc(60+rr0,Ht/2,rr0,1.571,4.712);g.closePath();g.fill();
+        g.strokeStyle='rgba(255,255,255,.85)';g.lineWidth=3;for(var l=0;l<5;l++){g.beginPath();var o2=48-l*10;g.moveTo(60+rr0,o2);g.lineTo(Wd-60-rr0,o2);g.moveTo(60+rr0,Ht-o2);g.lineTo(Wd-60-rr0,Ht-o2);g.stroke();}
+        g.strokeStyle='rgba(255,255,255,.9)';g.lineWidth=3;g.strokeRect(150,120,Wd-300,Ht-240);g.beginPath();g.moveTo(Wd/2,120);g.lineTo(Wd/2,Ht-120);g.stroke();g.beginPath();g.arc(Wd/2,Ht/2,28,0,6.283);g.stroke();});
+      var pmt=new THREE.MeshLambertMaterial({map:ptex}),pm=new THREE.Mesh(new THREE.PlaneGeometry(fw-2,fd-2),pmt);pm.rotation.x=-Math.PI/2;pm.rotation.z=FB.rot;pm.position.set(FB.x,FB.hi+.14,FB.z);pm.rotation.order='YXZ';pm.rotation.set(-Math.PI/2,-FB.rot,0);G.add(pm);TRI.n+=2;SKYF.push(function(n){pmt.color.setScalar(n?.5:1);});
+      // 圍網（四周）、籃框
+      for(var e=-1;e<=1;e+=2){for(var uu=-fw/2;uu<=fw/2;uu+=6){K.box(FB.x+cs*uu+(-sn)*e*fd/2,FB.hi,FB.z+sn*uu+cs*e*fd/2,.12,3.2,.12,0,lc('#6c7378'),0,null,5,FB.hi,true);}
+        K.box(FB.x+(-sn)*e*fd/2,FB.hi+3.0,FB.z+cs*e*fd/2,fw,.06,.06,FB.rot,lc('#6c7378'),0,null,5,FB.hi);}
+      [-1,1].forEach(function(e){K.box(FB.x+cs*e*(fw/2-4),FB.hi,FB.z+sn*e*(fw/2-4),.2,3.6,.2,0,lc('#555'),0,null,5,FB.hi,true);K.box(FB.x+cs*e*(fw/2-5),FB.hi+3.4,FB.z+sn*e*(fw/2-5),1.4,.9,.08,FB.rot+Math.PI/2,lc('#f2f2f0'),0,null,5,FB.hi);});}
+    // 校門（紅磚柱＋鐵門）、旗桿、圍牆
+    var gp=at(Bm.i*DS-6,sg*(hwA(Bm.i)+7.4)),gg=surfY(gp.x,gp.z);K.box(gp.x-Math.cos(gp.rot)*3.2,gg,gp.z-Math.sin(gp.rot)*3.2,.9,2.8,.9,gp.rot,lc('#a8523a'),8,lc('#8a8478'),5,gg);K.box(gp.x+Math.cos(gp.rot)*3.2,gg,gp.z+Math.sin(gp.rot)*3.2,.9,2.8,.9,gp.rot,lc('#a8523a'),8,lc('#8a8478'),5,gg);
+    var fx=Bm.x+(-sn)*(-sg)*11+cs*-19,fz=Bm.z+cs*(-sg)*11+sn*-19,fgy=surfY(fx,fz);K.box(fx,fgy-.2,fz,.16,9.8,.16,0,lc('#d8d8d6'),0,null,5,fgy,true);K.box(fx+cs*.9,fgy+8.6,fz+sn*.9,1.7,1.1,.04,Bm.rot,lc('#d12c2c'),0,null,5,fgy);
+    // 低牆沿路
+    for(var uu2=-26;uu2<=26;uu2+=3){var wp=at(Bm.i*DS+uu2,sg*(hwA(Bm.i)+5.6));var wy=surfY(wp.x,wp.z);if(Math.abs(uu2+6)<4.5)continue;if(distRoad(wp.x,wp.z,10)<hwA(wp.i)+4.8)continue;K.box(wp.x,wy-.3,wp.z,3.1,1.5,.3,wp.rot,lc('#d8d2c4'),0,lc('#b8b2a4'),5,wy);}
+    var bp3=at(Bm.i*DS-18,sg*(hwA(Bm.i)+3.4));board('平等國小',bp3.x,bp3.z,5.2,1.5,'#1b3a6b',1.7,52);
+    // 夜晚：教室走廊暖色光點
+    var wl=[];for(var fl2=0;fl2<3;fl2++)for(var uu3=-20;uu3<=20;uu3+=5)if(hash(uu3*1.3+fl2*9.1)>.35)wl.push(Bm.x+cs*uu3+(-sn)*(-sg)*7.2,Bm.hi+1.6+fl2*fh,Bm.z+sn*uu3+cs*(-sg)*7.2);
+    var wg=points(wl,5.5,0xfff0c0,false,G);wg.visible=false;SKYF.push(function(n){wg.visible=!!n;});
+    window.__lmQBsch={side:sg,x:Bm.x,z:Bm.z,hi:Bm.hi,lo:Bm.lo};})();
+  yield .9;
+
+  // ================= 收尾：合併網格、清樹、畫質、夜晚 =================
+  [[KS,0],[KV,1],[KR,1],[KC,1],[KE,1]].forEach(function(p){var kg=p[0].geo();if(kg){var km=new THREE.Mesh(kg,BMt);km.castShadow=p[1]===1;km.receiveShadow=true;G.add(km);TRI.n+=kg.attributes.position.count/3;}});
+  var swept=sweepVeg();
+  QF.push(function(q2){var f=q2==='low'?1:0;INS.forEach(function(o){var n0=o.n;if(o.m._n===undefined)o.m._n=n0;var want=q2==='low'?Math.floor(n0*o.lo):q2==='mid'?Math.floor(n0*(.5+o.lo*.5)):n0;if(o.lo===0&&q2==='low')want=0;o.m.count=want;});});
+  var triLo=TRI.n,triMid=TRI.n;INS.forEach(function(o){triLo-=(o.n-Math.floor(o.n*o.lo))*o.t;triMid-=(o.n-Math.floor(o.n*(.5+o.lo*.5)))*o.t;});
+  window.__lmQB={tri:Math.round(TRI.n),triMid:Math.round(triMid),triLo:Math.round(triLo),swept:swept,ms:Math.round(performance.now()-T0),dishes:DISHN,houses:ALL_B,fields:NFIELD,sakura:allSak.length+sakBack.length,ins:INS.map(function(o){return [o.n,o.t];}),side:{sta:window.__lmQBsta,canal:window.__lmQBcanal,terr:window.__lmQBterr,sch:window.__lmQBsch}};
+  yield .97;
+  return {steam:STEAM,
+    frame:function(){for(var n=0;n<FRM.length;n++)FRM[n]();},
+    sky:function(n){for(var q2=0;q2<SKYF.length;q2++)SKYF[q2](n);},
+    quality:function(q2){for(var n=0;n<QF.length;n++)QF[n](q2);}};
+}
+/* v17e-za：第六章 0～4700 m：平等國小（起跑）、平等里農村（菜田／農舍／竹林）、71巷起點髮夾彎（反光鏡／擋土牆）、
+   溪山觀景台＝溪山鐵馬驛站（木棧平台／涼亭／腳踏車架／夜燈）、71巷下山（竹林／民宅／土地公廟／擋土石牆／連續髮夾彎反光鏡）、外雙溪上游溪谷（溪水＋大石頭）。
+   所有輔助函式都在 lmZSa 裡面（不污染共用作用域）；不動共用亂數（自己用 hash）；近景一律用「里程＋左右＋離路距離」，離路 ≥ hw+3（建物）／hw+1.3（反光鏡）。 */
+function* lmZSa(G,X){
+  var surfY=X.surfY,distRoad=X.distRoad,L=(N-1)*DS,i,k,s,a,b,q;
+  var sd=0;function rr(){return hash(++sd*1.618+.5+377);}
+  var q3={},q4={},T0=performance.now(),MS_={};
+  var QF=[],SKYF=[],GLOWS=[],TRI={n:0};
+  var KS=v10cKit(),KF1=v10cKit(),KF2=v10cKit(),KV=v10cKit(),KH1=v10cKit(),KH2=v10cKit(),KW=v10cKit(),KM=v10cKit(),BM=v10cBldMat(),lc=KS.lc;
+  function hwI(j){return CT.hw?CT.hw[clamp(j,0,N-1)]:3.5;}
+  function at(s0,lat,yo){var ii=Math.round(clamp(s0,0,L)/DS);P(ii,lat,yo||0,q4);return {x:q4.x,z:q4.z,y:q4.y,rot:TH[ii],i:ii};}
+  function off(B,a2,b2){var c=Math.cos(B.rot),sn=Math.sin(B.rot);return [B.x+a2*c-b2*sn,B.z+a2*sn+b2*c];}
+  function faceRot(nx,nz){return Math.atan2(nx,nz);}
+  // ---------- 近景共用：最近路線列、清樹區、地面高度 ----------
+  var HSH={},CSZ=40;for(i=0;i<N;i++){var hk=Math.floor(PX[i]/CSZ)+','+Math.floor(PZ[i]/CSZ);(HSH[hk]||(HSH[hk]=[])).push(i);}
+  function nearIdx(x,z,rad){var c0=Math.floor(x/CSZ),c1=Math.floor(z/CSZ),rc=Math.ceil((rad||40)/CSZ),bd=1e18,bj=-1;for(var a2=-rc;a2<=rc;a2++)for(var b2=-rc;b2<=rc;b2++){var arr=HSH[(c0+a2)+','+(c1+b2)];if(arr)for(var u=0;u<arr.length;u++){var j=arr[u],dx=x-PX[j],dz=z-PZ[j],d=dx*dx+dz*dz;if(d<bd){bd=d;bj=j;}}}return bj;}
+  function latOf(j,x,z){return -(x-PX[j])*Math.sin(TH[j])+(z-PZ[j])*Math.cos(TH[j]);}
+  function clr(x,z,m){var j=nearIdx(x,z,m+12);if(j<0)return true;return Math.hypot(x-PX[j],z-PZ[j])>=hwI(j)+m;}   // 離路面邊緣至少 m 公尺
+  function gmm(x,z,w,d,rot){var c=Math.cos(rot),sn=Math.sin(rot),lo=1e9,hi=-1e9;[[-1,-1],[1,-1],[-1,1],[1,1],[0,0]].forEach(function(p){var Xq=x+p[0]*w/2*c-p[1]*d/2*sn,Zq=z+p[0]*w/2*sn+p[1]*d/2*c,h=surfY(Xq,Zq);lo=Math.min(lo,h);hi=Math.max(hi,h);});return [lo,hi];}
+  var FPT=[[0,0],[-1,-1],[1,-1],[-1,1],[1,1],[0,-1],[0,1],[-1,0],[1,0]];
+  function fp(x,z,w,d,rot,mg){var c=Math.cos(rot),sn=Math.sin(rot);for(var u=0;u<FPT.length;u++){var p=FPT[u],px=x+p[0]*(w/2+1)*c-p[1]*(d/2+1)*sn,pz=z+p[0]*(w/2+1)*sn+p[1]*(d/2+1)*c;if(!clr(px,pz,mg)||X.occ(px,pz))return false;}return true;}
+  var CLEAR=[];
+  function clearZone(s0,lat0,rs,rl){CLEAR.push({s:s0,lat:lat0,rs:rs,rl:rl});}
+  function inClear(x,z,j){for(var u=0;u<CLEAR.length;u++){var Zc=CLEAR[u];if(Zc.x!==undefined){if(Math.hypot(x-Zc.x,z-Zc.z)<Zc.r)return true;continue;}if(Math.abs(j*DS-Zc.s)>Zc.rs+30)continue;var ds=(j*DS-Zc.s)/Zc.rs,dl=(latOf(j,x,z)-Zc.lat)/Zc.rl;if(ds*ds+dl*dl<1)return true;}return false;}
+  function sweepVeg(){var Mx=new THREE.Matrix4(),M2=new THREE.Matrix4(),cc=new THREE.Color(),rm=0;G.updateMatrixWorld(true);
+    G.traverse(function(o){if(!o.isInstancedMesh)return;var m=o.material,key=(m.hasOwnProperty('customProgramCacheKey')?m.customProgramCacheKey():'')+'';if(!/^v10(w|cw|bb|g)/.test(key))return;
+      for(var n=0;n<o.count;n++){o.getMatrixAt(n,Mx);var e=Mx.elements,x=e[12],z=e[14],j=nearIdx(x,z,60);if(j<0||!CLEAR.length)continue;if(inClear(x,z,j)){var Lq=o.count-1;o.getMatrixAt(Lq,M2);o.setMatrixAt(n,M2);if(o.instanceColor){o.getColorAt(Lq,cc);o.setColorAt(n,cc);}o.count--;n--;rm++;}}
+      o.instanceMatrix.needsUpdate=true;if(o.instanceColor)o.instanceColor.needsUpdate=true;});return rm;}
+  // 找地點：沿著 lat 往外推，直到離路夠遠、坡度夠緩、沒跟別的建物重疊（成功就登記佔位＋清樹）
+  function place(s0,side,lat0,w,d,o){o=o||{};var sl=o.slope||5,mg=o.margin||3.2,ra=o.rotAdd||0;
+    for(var t=0;t<(o.tries||9);t++){var lat=side*(lat0+t*(o.stepOut||3)),dss=(t%2?1:-1)*Math.ceil(t/2)*(o.stepAlong||5),p=at(s0+dss,lat),rot=p.rot+ra;
+      if(!fp(p.x,p.z,w,d,rot,mg))continue;var g2=gmm(p.x,p.z,w,d,rot);if(g2[1]-g2[0]>sl)continue;if(o.ground!==undefined&&Math.abs(g2[1]-PY[p.i])>o.ground)continue;
+      X.occSet(p.x,p.z,w+2,d+2,rot);CLEAR.push({x:p.x,z:p.z,r:Math.hypot(w,d)/2+(o.clr===undefined?3:o.clr)});
+      return {x:p.x,z:p.z,rot:rot,lo:g2[0],hi:g2[1],i:p.i,lat:lat,w:w,d:d,side:side};}
+    return null;}
+  function found(K,x,z,w,d,rot,lo,top,col){if(lo<top-.15)K.box(x,lo-.8,z,w,top-lo+.8,d,rot,lc(col||'#8d8b86'),0,null,5,top,true);}   // 下坡側露出的基礎（箱形到地面以下）
+  function addMesh(g,mat,cast){if(!g)return null;var m=new THREE.Mesh(g,mat);m.castShadow=!!cast;m.receiveShadow=true;G.add(m);TRI.n+=(g.index?g.index.count:g.attributes.position.count)/3;return m;}
+  function glowPts(arr,size,color){if(!arr.length)return;var p=points(arr,size,color,false,G);p.visible=false;GLOWS.push(p);}
+  var WALLS=['#efe8d6','#e2d6bc','#d6c8a8','#f2ede0','#cfd8d0','#e8d2b8'],ROOFS=['#6d8f9f','#a8553c','#8e9aa4','#5b7a62','#9c3d2e','#4f6d8a'],GRN='#4f8a5a';
+  var nightGlowArr=[];   // 民宅窗戶／門燈光點（夜晚才顯示）
+
+  // ================= 0. 貼地色塊（菜田）、竹子 =================
+  var drM=new THREE.MeshLambertMaterial({vertexColors:true,transparent:true,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3});
+  function drape(s0,lat0,rs,rl,step,lift,fn,ml){var cols=Math.ceil(2*rl/step)+1,ds=Math.max(1,Math.round(step/DS)),rows=Math.ceil(2*rs/DS/ds)+1,pos=[],col=[],idx=[],ok=[],i0=Math.round((s0-rs)/DS);
+    for(var r2=0;r2<rows;r2++)for(var c2=0;c2<cols;c2++){var ii=clamp(i0+r2*ds,0,N-1),lt=lat0-rl+c2*step,o={r:1,g:1,b:1,a:0};P(ii,lt,0,q3);fn(ii*DS,lt,q3,o);
+      var good=o.a>.02&&Math.abs(lt)>=(ml||9);pos.push(q3.x,surfY(q3.x,q3.z)+lift,q3.z);col.push(o.r,o.g,o.b,o.a);ok.push(good);}
+    for(r2=0;r2<rows-1;r2++)for(c2=0;c2<cols-1;c2++){var a0=r2*cols+c2,b0=a0+1,c0=a0+cols,d0=c0+1;if(!(ok[a0]&&ok[b0]&&ok[c0]&&ok[d0]))continue;idx.push(a0,c0,b0,b0,c0,d0);}
+    if(!idx.length)return null;var g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,4));g.setIndex(idx);g.computeVertexNormals();g.computeBoundingSphere();return g;}
+  function field(s0,side,lat0,rs,rl){   // 菜田（橫條紋）
+    for(var t=0;t<9;t++){var lat=side*(lat0+t*4),dss=(t%2?1:-1)*Math.ceil(t/2)*6,sc=s0+dss,p=at(sc,lat),ok=true,mn=1e9,mx=-1e9;
+      for(var a2=-1;a2<=1;a2++)for(var b2=-1;b2<=1;b2++){var qq=at(sc+a2*rs*.9,lat+b2*rl*.9);if(!clr(qq.x,qq.z,6)||X.occ(qq.x,qq.z))ok=false;var yy=surfY(qq.x,qq.z);mn=Math.min(mn,yy);mx=Math.max(mx,yy);}
+      if(!ok||mx-mn>3.6)continue;
+      var g=drape(sc,lat,rs,rl,4,.28,function(s2,lt,pw,o){var edge=Math.min(1,Math.min(rs-Math.abs(s2-sc),rl-Math.abs(lt-lat))/1.6+.01),rim=edge<.8,rowv=Math.abs(((s2*.55)%1)-.5)<.28,n3=vnoise(pw.x/3,pw.z/3,92),mix=vnoise(pw.x/40,pw.z/40,93);
+          o.r=lin(rim?.34:(rowv?.2+.1*mix:.36));o.g=lin(rim?.28:(rowv?.46+.15*n3:.3));o.b=lin(rim?.15:(rowv?.16:.18));o.a=edge<=0?0:1;},9);
+      if(!g)continue;addMesh(g,drM,false);X.occSet(p.x,p.z,rs*2,rl*2,p.rot);CLEAR.push({s:sc,lat:lat,rs:rs+3,rl:rl+3});return true;}
+    return false;}
+  // 竹叢（精簡版：3 根竹竿三角柱＋6 簇葉片）
+  var bamG=(function(){var P2=[],C2=[];function tri(a2,b2,c2,col){[a2,b2,c2].forEach(function(v){P2.push(v[0],v[1],v[2]);C2.push(col[0],col[1],col[2]);});}
+    for(var u=0;u<3;u++){var an=u*2.1+.5,ox=Math.cos(an)*(.35+.18*(u%2)),oz=Math.sin(an)*(.35+.18*(u%2)),hh=7.5+((u*37)%5)*1.1,lean=.35*(u%2?1:-1),w=.12,tx=ox+lean,tz=oz+lean*.4;
+      var A=[[w,0],[-w*.5,w*.87],[-w*.5,-w*.87]];for(var e=0;e<3;e++){var o1=A[e],o2=A[(e+1)%3];tri([ox+o1[0],0,oz+o1[1]],[tx+o1[0],hh,tz+o1[1]],[ox+o2[0],0,oz+o2[1]],[.55,.62,.25]);tri([ox+o2[0],0,oz+o2[1]],[tx+o1[0],hh,tz+o1[1]],[tx+o2[0],hh,tz+o2[1]],[.5,.58,.22]);}
+      for(var lf=0;lf<2;lf++){var ly=hh-.5-lf*1.8,ang=u*1.3+lf*2.1,cx2=tx+Math.cos(ang)*.3,cz2=tz+Math.sin(ang)*.3,gg=lf?[.3,.56,.16]:[.38,.62,.19];
+        for(var k3=0;k3<4;k3++){var aa=k3/4*6.2832+u,ca=Math.cos(aa),sa=Math.sin(aa),tipx=cx2+ca*2.1,tipz=cz2+sa*2.1,wx=-sa*.35,wz=ca*.35;tri([cx2+wx,ly,cz2+wz],[cx2-wx,ly,cz2-wz],[tipx,ly-.7,tipz],gg);tri([cx2-wx,ly,cz2-wz],[cx2+wx,ly,cz2+wz],[tipx,ly-.7,tipz],[gg[0]*.8,gg[1]*.8,gg[2]*.8]);}}}
+    var g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P2,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C2,3));g.computeVertexNormals();return g;})();
+  var bamM=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}),BAMS=[];
+  function bamboo(s0,s1,cap,lmin,lmax,dens,salt){var bm=new THREE.InstancedMesh(bamG,bamM,cap);bm.count=0;bm.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(cap*3),3);
+    for(var kk=0;kk<cap*14&&bm.count<cap;kk++){var sb=s0+rr()*(s1-s0),sd2=rr()<.5?-1:1,lt=sd2*(lmin+rr()*(lmax-lmin));if(vnoise(sb/70,sd2*2.3+salt,94)<dens)continue;var p=at(sb,lt);if(X.occ(p.x,p.z)||!clr(p.x,p.z,4.6)||inClear(p.x,p.z,p.i))continue;
+      var sc3=.75+rr()*.6;dummy.position.set(p.x,surfY(p.x,p.z)-.1,p.z);dummy.rotation.set(0,rr()*6.28,0);dummy.scale.set(sc3,sc3*(.9+rr()*.3),sc3);dummy.updateMatrix();bm.setMatrixAt(bm.count,dummy.matrix);var cv=.85+rr()*.3;tmpC.setRGB(cv,cv,cv*.95);bm.setColorAt(bm.count++,tmpC);}
+    var ctr=at((s0+s1)/2,0);bm.geometry.boundingSphere=new THREE.Sphere(new THREE.Vector3(ctr.x,PY[Math.round((s0+s1)/2/DS)],ctr.z),(s1-s0)*.6+80);bm.frustumCulled=true;bm.receiveShadow=true;bm.userData.n0=bm.count;G.add(bm);BAMS.push(bm);TRI.n+=bm.count*bamG.attributes.position.count/3;}
+  yield .9;
+
+  // ================= 1. 平等國小（起跑處）：2～3 層白色校舍＋2 層側棟＋穿堂＋籃球場＋旗桿＋校名招牌 =================
+  var SCH=null,schSignM=null;
+  (function(){var best=null,bs=1e9;
+    [-1,1].forEach(function(sdd){var hw0=hwI(20),p=at(70,sdd*(hw0+22)),g2=gmm(p.x,p.z,58,36,p.rot),sc=g2[1]-g2[0]+Math.abs((g2[0]+g2[1])/2-PY[p.i])*.5;if(sc<bs){bs=sc;best=sdd;}});
+    var tryList=[[58,36],[44,32],[34,18]],B=null,mode=0;
+    for(var m=0;m<tryList.length&&!B;m++){[best,-best].forEach(function(sdd){if(B)return;var hw0=hwI(20),w=tryList[m][0],d=tryList[m][1];B=place(78,sdd,hw0+3.6+d/2,w,d,{slope:8.5,tries:10,stepOut:1.6,stepAlong:6,margin:3.4,ground:9});if(B)mode=m;});}
+    if(!B){window.__zsSchool='fail';return;}
+    SCH=B;var K=KS,sdd=B.side,fs=-sdd,base=(B.lo+B.hi)/2+.2,c=Math.cos(B.rot),sn=Math.sin(B.rot);
+    var full=mode===0,bw=full?34:(mode===1?30:24),bb=sdd*(B.d/2-(mode===2?B.d/2-6:6.4)),ax=full?-12:(mode===1?-4:0);   // 校舍中心：靠後側（離路遠）
+    if(mode===2)bb=0;
+    var P0=off(B,ax,bb);
+    found(K,B.x,B.z,B.w,B.d,B.rot,B.lo,base,'#9b988f');
+    K.box(B.x,base-.12,B.z,B.w,.14,B.d,B.rot,lc('#8f8d86'),0,lc('#9a978f'),5,base);   // 校園地坪
+    // 主棟 3 層
+    K.box(P0[0],base,P0[1],bw,10.2,11.6,B.rot,lc('#f4f1e7'),1,lc('#d8d4c9'),5,base);
+    K.box(P0[0],base+10.2,P0[1],bw+.5,.55,12.1,B.rot,lc('#dedad0'),0,lc('#cfcbc0'),5,base+10.2);   // 屋頂女兒牆
+    // 每層走廊（前側）：樓板＋欄杆＋藍色柱列
+    var fb=fs*(5.8+.95),fr=fs*(5.8+1.8);
+    for(var fl=0;fl<3;fl++){var yy=base+fl*3.4,cp=off(B,ax,bb+fb);K.box(cp[0],yy+3.2,cp[1],bw,.22,1.9,B.rot,lc('#e8e5da'),0,lc('#cdc9be'),5,yy+3.2);
+      var rp=off(B,ax,bb+fr);if(fl>0)K.box(rp[0],yy,rp[1],bw,1.05,.1,B.rot,lc('#7fa7bf'),0,lc('#7fa7bf'),5,yy);}
+    for(var pc=-bw/2+1.5;pc<=bw/2-1;pc+=4.2){var pp=off(B,ax+pc,bb+fr);K.box(pp[0],base,pp[1],.38,10.0,.38,B.rot,lc('#eae7dc'),0,lc('#d8d4c9'),5,base);}   // 柱
+    // 側棟 2 層（接在主棟側邊，轉 90 度）
+    var AN=null;if(full){var A1=off(B,ax+bw/2+7.5,bb);K.box(A1[0],base,A1[1],15,6.9,11.2,B.rot,lc('#f1eee3'),1,lc('#d6d2c7'),5,base);K.box(A1[0],base+6.9,A1[1],15.4,.5,11.6,B.rot,lc('#dedad0'),0,lc('#cfcbc0'),5,base+6.9);
+      var A2=off(B,ax+bw/2+7.5,bb+fb);K.box(A2[0],base+3.2,A2[1],15,.22,1.9,B.rot,lc('#e8e5da'),0,lc('#cdc9be'),5,base+3.2);
+      var A3=off(B,ax+bw/2+7.5,bb+fr);K.box(A3[0],base+3.4,A3[1],15,1.05,.1,B.rot,lc('#7fa7bf'),0,lc('#7fa7bf'),5,base+3.4);
+      var H1=off(B,ax+bw/2+1,bb+fs*3);K.box(H1[0],base,H1[1],3,3.4,5,B.rot,lc('#ece9de'),0,lc('#cfcbc0'),5,base);AN=A1;}   // 連接穿堂
+    // 屋頂水塔、樓梯間
+    var RT=off(B,ax-bw/2+5,bb);K.cyl(RT[0],base+10.75,RT[1],1.3,2.2,10,lc('#d7dadb'),0);
+    var SH=off(B,ax+6,bb-fs*1.5);K.box(SH[0],base+10.75,SH[1],5,2.6,4,B.rot,lc('#e6e3d8'),0,lc('#cfcbc0'),5,base+10.75);
+    // 校門（兩根門柱＋矮牆）與招牌（朝向道路）
+    [-1,1].forEach(function(e){var gp=off(B,ax+e*3.2,fs*(B.d/2-.6));K.box(gp[0],base,gp[1],.7,2.6,.7,B.rot,lc('#e8e2d0'),0,lc('#c4553c'),5,base);});
+    var fw=off(B,0,fs*(B.d/2-.6));K.box(fw[0],base,fw[1],B.w-1,.9,.25,B.rot,lc('#d9d2bd'),0,lc('#c9c2ad'),5,base);   // 前圍牆（矮牆）
+    for(var hx=-B.w/2+2;hx<B.w/2-1;hx+=2.2){if(Math.abs(hx-ax)<4)continue;var hp=off(B,hx,fs*(B.d/2-1.5));K.box(hp[0],base+.1,hp[1],1.8,1,1,B.rot,lc('#3f7a4a'),0,lc('#4f8a5a'),5,base);}   // 綠籬
+    // 旗桿
+    var FP=off(B,ax+6,fs*(B.d/2-3.2));K.cyl(FP[0],base,FP[1],.07,9,6,lc('#c9ccd0'),0);K.box(FP[0]+c*.65,base+7.4,FP[1]+sn*.65,1.3,.85,.05,B.rot,lc('#c0272d'),0,null,5,base+7.4);
+    // 籃球場（有地面線）＋兩座籃框
+    if(full||mode===1){var CP=off(B,ax+(full?bw/2+9:6),fs*(B.d/2-(full?14:10)));var cw=full?20:14,cd=full?11:8;
+      if(clr(CP[0],CP[1],hwI(B.i)+3.5)){K.box(CP[0],base-.02,CP[1],cw,.08,cd,B.rot,lc('#5b8f66'),0,lc('#5b8f66'),5,base);
+        var ln=lc('#f1f1ea');K.box(CP[0],base+.06,CP[1],cw-1,.02,.12,B.rot,ln,0,ln,5,base);K.box(CP[0],base+.06,CP[1],.12,.02,cd-1,B.rot,ln,0,ln,5,base);
+        K.box(CP[0],base+.06,CP[1]+0,cw-1,.02,.12,B.rot,ln,0,ln,5,base);
+        [-1,1].forEach(function(e){var hp2=off({x:CP[0],z:CP[1],rot:B.rot},e*(cw/2-1.2),0);K.cyl(hp2[0],base,hp2[1],.08,3.4,6,lc('#a3a8ad'),0);var bp=off({x:CP[0],z:CP[1],rot:B.rot},e*(cw/2-1.9),0);K.box(bp[0],base+3,bp[1],.06,1.0,1.5,B.rot,lc('#f2f2f2'),0,lc('#f2f2f2'),5,base+3);});}}
+    // 校名招牌（朝向道路、夜晚自發光）
+    var tex=cvs(512,96,function(g2){g2.fillStyle='#1d5e3a';g2.fillRect(0,0,512,96);g2.strokeStyle='#fff';g2.lineWidth=6;g2.strokeRect(6,6,500,84);g2.fillStyle='#fff';g2.font='bold 52px sans-serif';g2.textAlign='center';g2.textBaseline='middle';g2.fillText('臺北市立平等國小',256,52);});
+    schSignM=new THREE.MeshBasicMaterial({map:tex,side:THREE.DoubleSide,toneMapped:false});var sp=off(B,ax,bb+fs*(5.8+.12)),sm=new THREE.Mesh(new THREE.PlaneGeometry(9,1.7),schSignM);
+    sm.position.set(sp[0],base+9.1,sp[1]);sm.rotation.y=faceRot(fs*(-sn),fs*c);G.add(sm);
+    // 夜晚：教室窗光（shader 窗戶＋光點）
+    var gl2=[];for(var fl3=0;fl3<3;fl3++)for(var wx2=-bw/2+3;wx2<bw/2-2;wx2+=5.6){if(((fl3*7+Math.round(wx2))%3)===0)continue;var wq=off(B,ax+wx2,bb+fs*6.5);gl2.push(wq[0],base+fl3*3.4+1.9,wq[1]);}
+    glowPts(gl2,4.2,0xfff0c8);
+    window.__zsSchool={mode:mode,s:B.i*DS,lat:B.lat,hw:hwI(B.i),lo:+B.lo.toFixed(1),hi:+B.hi.toFixed(1)};
+    clearZone(B.i*DS,B.lat,B.w*.6+8,B.d*.6+8);})();
+  yield .91;
+
+  // ================= 2. 平等里農村（0～1900 m）：農舍、菜田、竹林 =================
+  var FARM=[];
+  function farmhouse(K,B,fl,r){var sdd=B.side,fs=-sdd,base=(B.lo+B.hi)/2+.1,hh=fl*3.0,wc=lc(WALLS[Math.floor(r*37)%WALLS.length]),tin=r>.35,rc=lc(ROOFS[Math.floor(r*53)%ROOFS.length]);
+    found(K,B.x,B.z,B.w,B.d,B.rot,B.lo,base);
+    K.box(B.x,base,B.z,B.w,hh,B.d,B.rot,wc,1,lc('#8f8c86'),5,base);
+    K.gable(B.x,base+hh,B.z,B.w*.98,B.d*.98,1.8+(fl>1?.3:0),B.rot,rc,tin?5:7,.55);
+    var cp=off(B,B.w*.2,fs*(B.d/2+.9));K.box(cp[0],base,cp[1],B.w*.55,.2,1.8,B.rot,lc('#b9b3a4'),0,lc('#b9b3a4'),5,base);   // 前庭水泥地
+    K.box(cp[0],base+2.6,cp[1],B.w*.55,.1,1.9,B.rot,lc(r<.5?'#6f8a9e':'#8e9aa4'),0,lc('#8e9aa4'),5,base+2.6);   // 遮雨棚
+    var wt=off(B,-B.w*.32,-fs*(B.d/2-1));K.cyl(wt[0],base+hh,wt[1],.62,1.2,8,lc('#d8d8d4'),0);   // 水塔
+    if(r>.4){var sh=off(B,B.w/2+3.4,-fs*1.2);if(clr(sh[0],sh[1],hwI(B.i)+3)){K.box(sh[0],base,sh[1],4.6,2.4,3.6,B.rot,lc('#a6a39a'),0,lc('#8a98a0'),5,base);}}   // 鐵皮倉庫
+    var gp=[];for(var u=0;u<fl;u++)for(var e=-1;e<=1;e+=2){var wp=off(B,e*B.w*.22,fs*(B.d/2+.25));gp.push(wp[0],base+u*3+1.8,wp[1]);}
+    var dp=off(B,-B.w*.1,fs*(B.d/2+1.8));gp.push(dp[0],base+2.5,dp[1]);nightGlowArr.push.apply(nightGlowArr,gp);}
+  [[160,1],[330,-1],[560,1],[820,-1],[1090,1],[1300,-1],[1620,1],[1840,-1]].forEach(function(f,n){var r=rr(),fl=r<.5?2:1,B=place(f[0],f[1],hwI(Math.round(f[0]/DS))+11,8.6+rr()*3,7+rr()*1.5,{slope:3.8,tries:10,stepOut:2.5,stepAlong:6,margin:3.4,ground:5});
+    if(B)farmhouse(f[0]<1000?KF1:KF2,B,fl,r);});
+  [[420,1,15],[610,-1,16],[740,-1,15],[960,1,16],[1180,1,16],[1440,-1,16],[1560,1,15],[1740,-1,17],[1900,1,16]].forEach(function(f){field(f[0],f[1],f[2]+8,11+rr()*7,7+rr()*4);});
+  bamboo(60,700,70,6,34,.42,0);bamboo(700,1400,70,6,34,.45,1.7);bamboo(1400,1990,60,6,34,.42,3.1);
+  yield .92;
+
+  // ================= 3. 反光鏡（凸面鏡，橘色桿）＋髮夾彎外側擋土石牆 =================
+  var mirTex=cvs(128,128,function(g2){var gr=g2.createRadialGradient(64,60,6,64,64,60);gr.addColorStop(0,'#eaf4fb');gr.addColorStop(.55,'#9fc2da');gr.addColorStop(1,'#5f7f98');g2.fillStyle='#e8651a';g2.fillRect(0,0,128,128);g2.beginPath();g2.arc(64,64,52,0,6.2832);g2.fillStyle=gr;g2.fill();
+    g2.fillStyle='rgba(60,60,64,.55)';g2.beginPath();g2.moveTo(10,86);g2.quadraticCurveTo(64,60,118,92);g2.lineTo(118,110);g2.lineTo(10,110);g2.fill();g2.strokeStyle='rgba(255,255,255,.8)';g2.lineWidth=3;g2.beginPath();g2.arc(64,64,52,3.6,5.1);g2.stroke();});
+  var mirM=new THREE.MeshBasicMaterial({map:mirTex,side:THREE.DoubleSide,toneMapped:false}),mirG=new THREE.CircleGeometry(.62,22),MIRS=[];
+  var mirAt=[];   // 已放反光鏡的里程
+  function mirror(ii){var sg=T[ii]>0?-1:1,hw=hwI(ii),lat=sg*(hw+1.35),pq=at(ii*DS,lat),y0=Math.min(surfY(pq.x,pq.z),PY[ii])-.25,ty=PY[ii]+2.95,cx=PX[ii]-pq.x,cz=PZ[ii]-pq.z;   // 鏡面朝向路中心線
+    if(!clr(pq.x,pq.z,hw+1.0-hw+0.0)||X.occ(pq.x,pq.z))return false;
+    var h=ty-y0;KM.cyl(pq.x,y0,pq.z,.06,h*.3,6,lc('#e8651a'),0);KM.cyl(pq.x,y0+h*.3,pq.z,.06,h*.12,6,lc('#f4f4ee'),0);KM.cyl(pq.x,y0+h*.42,pq.z,.06,h*.3,6,lc('#e8651a'),0);KM.cyl(pq.x,y0+h*.72,pq.z,.06,h*.12,6,lc('#f4f4ee'),0);KM.cyl(pq.x,y0+h*.84,pq.z,.06,h*.16,6,lc('#e8651a'),0);
+    var m=new THREE.Mesh(mirG,mirM),ang=faceRot(cx,cz);m.position.set(pq.x+Math.sin(ang)*.07,ty+.2,pq.z+Math.cos(ang)*.07);m.rotation.y=ang;m.scale.set(1.15,1.15,1.15);G.add(m);MIRS.push(m);TRI.n+=22;
+    KM.box(pq.x,ty-.22,pq.z,.14,.5,.14,0,lc('#e8651a'),0,lc('#e8651a'),5,ty-.22);mirAt.push(ii*DS);return true;}
+  (function(){var hp=ZS.HP,cnt=0;hp.forEach(function(h){var a2=Math.round(h[0]/DS),b2=Math.round(h[1]/DS),bi=a2,bm=0;for(var j=a2;j<=b2;j++)if(Math.abs(T[j])>bm){bm=Math.abs(T[j]);bi=j;}if(bi*DS<4700&&mirror(bi))cnt++;
+      var bj=Math.round((h[0]+4)/DS);});
+    // 其他明顯的彎（|曲率| > .035、離已放的鏡 ≥ 70 m）
+    for(var j2=Math.round(1900/DS);j2<Math.round(4680/DS);j2++){if(Math.abs(T[j2])<.04)continue;var bm2=Math.abs(T[j2]),bi2=j2;while(j2<N-1&&Math.abs(T[j2+1])>=.035){j2++;if(Math.abs(T[j2])>bm2){bm2=Math.abs(T[j2]);bi2=j2;}}
+      var ok=true;mirAt.forEach(function(m0){if(Math.abs(m0-bi2*DS)<70)ok=false;});if(ok&&cnt<16&&mirror(bi2))cnt++;}
+    window.__zsMirrors=mirAt.slice();})();
+  // 擋土石牆（外側落差 ≥ 1.2 m 的路段，石砌分塊上色）：從路外緣往下到地面
+  var stoneC=['#8c8678','#7f7a6d','#9a9384','#706c63','#a19a89','#86887f'].map(function(h){return lc(h);}),WALLN=0;
+  function stoneWall(i0,i1,sdd,hmax){var top=[],bot=[],hw,ok=[];for(var j=i0;j<=i1;j++){hw=hwI(j);P(j,sdd*(hw+.95),0,q3);var gx=q3.x,gz=q3.z;P(j,sdd*(hw+3.2),0,q4);var g=surfY(q4.x,q4.z),tp=PY[j]+.12;top.push([gx,tp,gz]);bot.push(Math.max(tp-hmax,Math.min(tp-.7,g-.35)));}
+    for(var u=0;u<top.length-1;u++){var t0=top[u],t1=top[u+1],b0=bot[u],b1=bot[u+1];if(t0[1]-b0<.8&&t1[1]-b1<.8)continue;var rows=Math.max(1,Math.round(((t0[1]-b0)+(t1[1]-b1))/2/1.1));
+      for(var r2=0;r2<rows;r2++){var f0=r2/rows,f1=(r2+1)/rows,ya0=t0[1]-(t0[1]-b0)*f1,ya1=t1[1]-(t1[1]-b1)*f1,yb0=t0[1]-(t0[1]-b0)*f0,yb1=t1[1]-(t1[1]-b1)*f0,bt=sdd*.4*f1,bt2=sdd*.4*f0;
+        var l0=[t0[0]-Math.sin(TH[i0+u])*bt,0,t0[2]+Math.cos(TH[i0+u])*bt],l1=[t1[0]-Math.sin(TH[i0+u+1])*bt,0,t1[2]+Math.cos(TH[i0+u+1])*bt],h0=[t0[0]-Math.sin(TH[i0+u])*bt2,0,t0[2]+Math.cos(TH[i0+u])*bt2],h1=[t1[0]-Math.sin(TH[i0+u+1])*bt2,0,t1[2]+Math.cos(TH[i0+u+1])*bt2];
+        var A=[l0[0],ya0,l0[2]],Bq=[l1[0],ya1,l1[2]],Cq=[h1[0],yb1,h1[2]],D=[h0[0],yb0,h0[2]],cc=stoneC[Math.floor(hash(u*7.1+r2*3.3+i0)*stoneC.length)],sh=.9+.2*hash(r2*5.7+u);
+        var col=[cc[0]*sh,cc[1]*sh,cc[2]*sh];if(sdd>0)KW.quad(A,Bq,Cq,D,col,0,b0);else KW.quad(Bq,A,D,Cq,col,0,b0);WALLN+=2;}}}
+  (function(){var runs=[];[-1,1].forEach(function(sdd){var st=-1;for(var j=Math.round(1900/DS);j<=Math.round(4690/DS)+1;j++){var hw=hwI(j);P(j,sdd*(hw+6),0,q3);var drop=PY[j]-surfY(q3.x,q3.z),okk=j<=Math.round(4690/DS)&&drop>2.0;
+      if(okk&&st<0)st=j;if(!okk&&st>=0){if(j-st>=6)runs.push([st,j-1,sdd]);st=-1;}}});
+    var tot=0;runs.sort(function(p,r){return (r[1]-r[0])-(p[1]-p[0]);});runs.forEach(function(r2){if(tot>1300/DS)return;stoneWall(r2[0],r2[1],r2[2],6.5);tot+=r2[1]-r2[0];});window.__zsWalls=runs.length;})();
+  yield .93;
+
+  // ================= 4. 溪山觀景台（溪山鐵馬驛站）：木棧平台＋欄杆＋涼亭＋小驛站＋腳踏車架＋望遠鏡＋夜燈 =================
+  var VP=null;
+  (function(){var DW=16,DD=6.4,cand=null,bsc=1e9,RJ=[0,0];window.__zsRJ=RJ;
+    for(var s1=2200;s1<=2460;s1+=6)[-1,1].forEach(function(sdd){var hw0=hwI(Math.round(s1/DS)),lat=sdd*(hw0+4.7+DD/2),p=at(s1,lat);var why='';if(!fp(p.x,p.z,DW,DD,p.rot,3.2)){RJ[0]++;var c0=Math.cos(p.rot),s0=Math.sin(p.rot);FPT.forEach(function(e,n3){var px=p.x+e[0]*(DW/2+1)*c0-e[1]*(DD/2+1)*s0,pz=p.z+e[0]*(DW/2+1)*s0+e[1]*(DD/2+1)*c0;if(!clr(px,pz,3.2))why+='c'+n3;if(X.occ(px,pz))why+='o'+n3;});(window.__zsDbg=window.__zsDbg||[]).push([s1,sdd,why]);return;}var g2=gmm(p.x,p.z,DW,DD,p.rot);if(g2[1]-PY[p.i]>2.4){RJ[1]++;return;}
+      var v=0;[22,40,70,110].forEach(function(l){var q5=at(s1,sdd*(hw0+l));v+=surfY(q5.x,q5.z)-PY[p.i];});v/=4;var sc=v+Math.abs(s1-2308)*.1+Math.max(0,g2[1]-g2[0]-3)*2+(PY[p.i]-g2[0]>6?3:0);if(sc<bsc){bsc=sc;cand={s:s1,sd:sdd,lat:lat,v:v};}});
+    if(!cand){window.__zsVP='fail';return;}
+    var sdd=cand.sd,p=at(cand.s,cand.lat),B={x:p.x,z:p.z,rot:p.rot,i:p.i,side:sdd};X.occSet(p.x,p.z,DW+3,DD+3,p.rot);var g2=gmm(p.x,p.z,DW,DD,p.rot),dy=Math.max(PY[p.i]-.3,g2[1]+.15),K=KV,fs=-sdd;   // fs＝朝向道路的方向（b 軸）
+    VP={s:cand.s,sd:sdd,y:dy,x:p.x,z:p.z,rot:p.rot,i:p.i};
+    // 木棧：16 條木板（深淺交錯）＋底部橫梁
+    var nP=14,pw=DD/nP;for(var u=0;u<nP;u++){var cp=off(B,0,-DD/2+pw*(u+.5));var tone=u%3===0?'#8a6444':(u%3===1?'#9a7550':'#a58058');K.box(cp[0],dy-.12,cp[1],DW,.14,pw-.03,B.rot,lc(tone),0,lc(tone),5,dy-.12);}
+    for(var jx=-DW/2+1;jx<=DW/2-.5;jx+=3.2){var jp=off(B,jx,0);K.box(jp[0],dy-.5,jp[1],.22,.38,DD-.2,B.rot,lc('#5e4630'),0,lc('#5e4630'),5,dy-.5);}
+    // 木樁（到地面）
+    for(var px2=-DW/2+1.2;px2<=DW/2;px2+=4.6)for(var pb=-1;pb<=1;pb+=1){var pp=off(B,px2,pb*(DD/2-.5)),gy=surfY(pp[0],pp[1]);if(dy-gy>.3)K.box(pp[0],gy-.4,pp[1],.3,dy-gy+.1,.3,B.rot,lc('#5a432e'),0,lc('#5a432e'),5,gy);}
+    // 欄杆（外側、兩端；道路側開口）
+    var rc=lc('#6b4e34'),outerB=-fs*(DD/2-.1);
+    for(var rx=-DW/2+.1;rx<=DW/2;rx+=2){var rp=off(B,rx,outerB);K.box(rp[0],dy,rp[1],.12,1.15,.12,B.rot,rc,0,rc,5,dy);}
+    var rb=off(B,0,outerB);K.box(rb[0],dy+1.08,rb[1],DW,.1,.16,B.rot,rc,0,rc,5,dy+1.08);K.box(rb[0],dy+.55,rb[1],DW,.07,.07,B.rot,rc,0,rc,5,dy+.55);K.box(rb[0],dy+.12,rb[1],DW,.07,.07,B.rot,rc,0,rc,5,dy+.12);
+    [-1,1].forEach(function(e){for(var rz=-DD/2+.6;rz<=DD/2-.5;rz+=1.9){var rp2=off(B,e*(DW/2-.1),rz);K.box(rp2[0],dy,rp2[1],.12,1.15,.12,B.rot,rc,0,rc,5,dy);}
+      var rb2=off(B,e*(DW/2-.1),0);K.box(rb2[0],dy+1.08,rb2[1],.16,.1,DD-.2,B.rot,rc,0,rc,5,dy+1.08);K.box(rb2[0],dy+.55,rb2[1],.07,.07,DD-.2,B.rot,rc,0,rc,5,dy+.55);});
+    // 涼亭（4 柱＋四坡屋頂＋長椅）
+    var GZ=off(B,5.2,-fs*.3);K.hip(GZ[0],dy+2.9,GZ[1],4.6,4.6,1.6,B.rot,lc('#8a3b2a'),7,.5);[[-1,-1],[1,-1],[-1,1],[1,1]].forEach(function(e){var cp=off({x:GZ[0],z:GZ[1],rot:B.rot},e[0]*2,e[1]*2);K.box(cp[0],dy,cp[1],.26,2.9,.26,B.rot,lc('#7a5236'),0,lc('#7a5236'),5,dy);});
+    K.box(GZ[0],dy+.45,GZ[1],3.2,.1,.6,B.rot,lc('#6b4e34'),0,lc('#6b4e34'),5,dy+.45);K.box(GZ[0],dy,GZ[1],3.2,.45,.4,B.rot,lc('#5e4630'),0,null,5,dy,true);
+    // 小驛站（驛站小屋＋招牌）
+    var KS2=off(B,-5.4,fs*.2);K.box(KS2[0],dy,KS2[1],5.4,3.0,4,B.rot,lc('#efe0be'),1,lc('#9a6a4a'),5,dy);K.hip(KS2[0],dy+3.0,KS2[1],5.4,4,1.3,B.rot,lc('#7c3a2a'),7,.55);
+    var kd=off({x:KS2[0],z:KS2[1],rot:B.rot},0,fs*2.04);K.box(kd[0],dy+.01,kd[1],1.1,2.1,.06,B.rot,lc('#5e4630'),0,lc('#5e4630'),5,dy);
+    var stex=cvs(512,96,function(g2){g2.fillStyle='#5a3a24';g2.fillRect(0,0,512,96);g2.strokeStyle='#e8d6a8';g2.lineWidth=5;g2.strokeRect(6,6,500,84);g2.fillStyle='#fff4d6';g2.font='bold 50px sans-serif';g2.textAlign='center';g2.textBaseline='middle';g2.fillText('溪山鐵馬驛站',256,52);});
+    var sM=new THREE.MeshBasicMaterial({map:stex,side:THREE.DoubleSide,toneMapped:false});schSignM=schSignM||sM;SKYF.push(function(n){sM.color.setScalar(n?.85:1);});
+    var sp=off({x:KS2[0],z:KS2[1],rot:B.rot},0,fs*2.14),sm=new THREE.Mesh(new THREE.PlaneGeometry(4.2,.8),sM);sm.position.set(sp[0],dy+2.55,sp[1]);sm.rotation.y=faceRot(fs*(-Math.sin(B.rot)),fs*Math.cos(B.rot));G.add(sm);
+    // 腳踏車架（兩排）＋腳踏車
+    var bikes=[],racks=[[1.0],[-0.4]];
+    for(var rk=0;rk<2;rk++){var rpz=-fs*(-.2)+fs*(rk?-.5:-1.5);var rp0=off(B,-1.4,fs*(rk?1.5:2.5));K.box(rp0[0],dy,rp0[1],5.4,.5,.08,B.rot,lc('#6f7478'),0,lc('#6f7478'),5,dy);K.box(rp0[0],dy+.42,rp0[1],5.4,.06,.2,B.rot,lc('#6f7478'),0,lc('#6f7478'),5,dy+.42);
+      for(var bk=0;bk<6;bk++){var bp=off(B,-1.4-2.5+bk*.95+.2,fs*(rk?1.5:2.5)+0);bikes.push([bp[0],dy,bp[1],B.rot+Math.PI/2+(bk%2?.12:-.1),bk+rk*6]);}}
+    // 望遠鏡（投幣式 2 座）、垃圾桶、說明牌
+    [-1,1].forEach(function(e){var tp=off(B,.6+e*1.6,outerB*.85);K.cyl(tp[0],dy,tp[1],.07,1.25,6,lc('#4a5a68'),0);K.box(tp[0],dy+1.25,tp[1],.9,.18,.18,B.rot+e*.5,lc('#2f3a44'),0,lc('#2f3a44'),5,dy+1.25);});
+    var tb=off(B,-1.2,-fs*2.6);K.cyl(tb[0],dy,tb[1],.28,.8,8,lc('#4f6a4f'),0);
+    // 四盞園燈（夜晚亮）
+    var lp=[];[[-DW/2+.5,-fs*(DD/2-.3)],[DW/2-.5,-fs*(DD/2-.3)],[-DW/2+.5,fs*(DD/2-.4)],[DW/2-.5,fs*(DD/2-.4)],[0,-fs*(DD/2-.3)]].forEach(function(e){var l2=off(B,e[0],e[1]);K.cyl(l2[0],dy,l2[1],.05,3.1,6,lc('#2f3438'),0);K.box(l2[0],dy+3.1,l2[1],.34,.3,.34,0,lc('#fff3cf'),0,lc('#fff3cf'),5,dy+3.1);lp.push(l2[0],dy+3.3,l2[1]);});
+    // 驛站小屋與涼亭屋簷燈
+    lp.push(KS2[0],dy+2.7,KS2[1]+0,GZ[0],dy+2.6,GZ[1]);
+    glowPts(lp,5.2,0xffe2a0);
+    // 腳踏車（InstancedMesh）
+    var bgeo=v10merge([{g:new THREE.TorusGeometry(.34,.03,4,10).translate(.62,.36,0),col:function(){return [.05,.05,.05];}},{g:new THREE.TorusGeometry(.34,.03,4,10).translate(-.62,.36,0),col:function(){return [.05,.05,.05];}},
+      {g:new THREE.BoxGeometry(1.2,.05,.05).translate(0,.62,0),col:function(){return [1,1,1];}},{g:new THREE.BoxGeometry(.05,.5,.05).translate(.4,.38,0),col:function(){return [1,1,1];}},{g:new THREE.BoxGeometry(.05,.55,.05).translate(-.4,.4,0),col:function(){return [1,1,1];}},
+      {g:new THREE.BoxGeometry(.05,.06,.5).translate(.62,.95,0),col:function(){return [.1,.1,.1];}},{g:new THREE.BoxGeometry(.28,.05,.12).translate(-.45,.82,0),col:function(){return [.08,.08,.08];}}]);
+    var bm=new THREE.InstancedMesh(bgeo,new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}),bikes.length);var bcol=['#d33a2c','#2f7fc1','#f0b429','#3aa65b','#e0e0dc','#8a3fb0'];
+    bikes.forEach(function(b3,n){dummy.position.set(b3[0],b3[1]+.02,b3[2]);dummy.rotation.set(0,b3[3],0);dummy.scale.set(1.15,1.15,1.15);dummy.updateMatrix();bm.setMatrixAt(n,dummy.matrix);var cc=new THREE.Color(bcol[b3[4]%6]).convertSRGBToLinear();bm.setColorAt(n,cc);});
+    bm.instanceMatrix.needsUpdate=true;bm.instanceColor.needsUpdate=true;bm.castShadow=true;bm.geometry.boundingSphere=new THREE.Sphere(new THREE.Vector3(p.x,dy,p.z),20);G.add(bm);TRI.n+=bikes.length*bgeo.attributes.position.count/3;
+    // 視野：往外（下坡側）清出一大片，不要被樹擋住
+    clearZone(cand.s,-fs*0+sdd*(hwI(p.i)+34),90,34);CLEAR.push({x:p.x,z:p.z,r:16});
+    window.__zsVP={s:cand.s,side:sdd,dy:+dy.toFixed(1),py:+PY[p.i].toFixed(1),view:+cand.v.toFixed(1),hw:hwI(p.i)};})();
+  yield .94;
+
+  // ================= 5. 71巷下山：民宅、土地公廟、竹林（2400～4700 m） =================
+  var HS_=[];
+  function house71(K,B,fl,r){var sdd=B.side,fs=-sdd,base=(B.lo+B.hi)/2+.1,hh=fl*3.0,wc=lc(WALLS[Math.floor(r*41)%WALLS.length]),tin=r>.4,rc=lc(ROOFS[Math.floor(r*59)%ROOFS.length]);
+    found(K,B.x,B.z,B.w,B.d,B.rot,B.lo,base,'#9a978d');K.box(B.x,base,B.z,B.w,hh,B.d,B.rot,wc,1,lc('#8f8c86'),5,base);K.gable(B.x,base+hh,B.z,B.w*.98,B.d*.98,1.7,B.rot,rc,tin?5:7,.5);
+    var cp=off(B,0,fs*(B.d/2+.9));K.box(cp[0],base-.05,cp[1],B.w*.8,.2,1.7,B.rot,lc('#b3ada0'),0,lc('#b3ada0'),5,base);
+    if(r>.3){var ca=off(B,B.w/2+2.6,fs*1.5);if(fp(ca[0],ca[1],4,3,B.rot,3.2)){K.box(ca[0],base,ca[1],4,2.5,3.4,B.rot,lc('#9aa09c'),0,lc('#6f8a9e'),5,base);}}   // 側邊鐵皮棚
+    var wt=off(B,B.w*.3,-fs*(B.d/2-1));K.cyl(wt[0],base+hh,wt[1],.6,1.2,8,lc('#d8d8d4'),0);
+    var gp=[];for(var u=0;u<fl;u++)for(var e=-1;e<=1;e+=2){var wp=off(B,e*B.w*.24,fs*(B.d/2+.25));gp.push(wp[0],base+u*3+1.8,wp[1]);}var dp=off(B,B.w*.0,fs*(B.d/2+2.4));gp.push(dp[0],base+2.6,dp[1]);nightGlowArr.push.apply(nightGlowArr,gp);}
+  [[2520,1,2],[2760,-1,1],[3010,1,2],[3490,-1,1],[3640,1,2],[3910,1,1],[4290,-1,2],[4590,1,1]].forEach(function(f,n){var ii=Math.round(f[0]/DS),r=rr(),B=place(f[0],f[1],hwI(ii)+7,8.4+rr()*2.5,7+rr()*1.2,{slope:4.5,tries:12,stepOut:2.4,stepAlong:7,margin:3.4,ground:6});if(B){house71(n<4?KH1:KH2,B,f[2],r);HS_.push(B.i*DS);}});
+  // 土地公廟（紅屋頂小廟＋香爐＋紅燈籠）
+  var TUDI=[];[[2670,-1],[3380,1],[4180,-1]].forEach(function(f){var ii=Math.round(f[0]/DS),B=place(f[0],f[1],hwI(ii)+4.6,2.6,2.2,{slope:2.2,tries:12,stepOut:1.2,stepAlong:6,margin:3.2,ground:3,clr:2});if(!B)return;var K=KH1,base=(B.lo+B.hi)/2+.05,fs=-B.side;
+    found(K,B.x,B.z,2.8,2.4,B.rot,B.lo,base,'#9a978d');K.box(B.x,base,B.z,2.2,1.6,1.7,B.rot,lc('#d9c9a4'),0,lc('#d9c9a4'),5,base);K.hip(B.x,base+1.6,B.z,2.2,1.7,.9,B.rot,lc('#b0402a'),7,.35);
+    var fp2=off(B,0,fs*1.5);K.box(fp2[0],base,fp2[1],.5,.5,.5,B.rot,lc('#6f6a62'),0,lc('#6f6a62'),5,base);var lp2=off(B,.9,fs*1.0);TUDI.push(lp2[0],base+1.4,lp2[1]);window.__zsTudi=(window.__zsTudi||[]).concat([f[0]]);});
+  glowPts(TUDI,5,0xff7a3a);
+  bamboo(2400,3050,70,6,38,.4,4.4);bamboo(3050,3700,70,6,38,.4,5.6);bamboo(3700,4250,70,6,38,.4,6.9);bamboo(4250,4720,60,6,38,.4,8.1);
+  glowPts(nightGlowArr,5,0xffb060);
+  yield .95;
+
+  // ================= 6. 外雙溪上游溪谷：水面＋大石頭（在路下方的谷地，依地形低處找一條連續水道） =================
+  var STR={segs:0,len:0};var rockI=null,rockN=0;
+  (function(){var SKs=[],C=[];for(s=2420;s<=4670;s+=26)SKs.push(s);
+    SKs.forEach(function(s2){var ii=Math.round(s2/DS),lst=[];[-1,1].forEach(function(sg){for(var lt=34;lt<=150;lt+=12){P(ii,sg*lt,0,q3);var x=q3.x,z=q3.z;if(distRoad(x,z,50)<20)continue;var y=surfY(x,z);lst.push({x:x,z:z,y:y,rel:y-PY[ii]});}});C.push(lst);});
+    var dp=[],pv=[];for(k=0;k<C.length;k++){var cur=[],cp=[];for(var j=0;j<C[k].length;j++){var cj=C[k][j],bst=1e9,bi=-1;
+        if(k>0)for(var m=0;m<C[k-1].length;m++){var cm=C[k-1][m];if(dp[k-1][m]>=1e8)continue;var dx=cj.x-cm.x,dz=cj.z-cm.z,dd=Math.hypot(dx,dz);if(dd>58)continue;if(distRoad((cj.x+cm.x)/2,(cj.z+cm.z)/2,40)<14)continue;
+          var cost=dp[k-1][m]+.05*(dd-26)*(dd-26)+3*Math.max(0,cj.y-cm.y)+.3*cj.rel;if(cost<bst){bst=cost;bi=m;}}
+        if(bi<0){bst=.3*cj.rel+8;}cur.push(bst);cp.push(bi);}dp.push(cur);pv.push(cp);}
+    var segs=[],kEnd=C.length-1;
+    while(kEnd>=0){if(!C[kEnd].length){kEnd--;continue;}var bj=-1,bv=1e18;for(var j2=0;j2<C[kEnd].length;j2++)if(dp[kEnd][j2]<bv){bv=dp[kEnd][j2];bj=j2;}
+      var path=[],kk=kEnd,jj=bj;while(kk>=0&&jj>=0){path.push(C[kk][jj]);var pj=pv[kk][jj];kk--;jj=pj;}path.reverse();if(path.length>=5)segs.push(path);kEnd=kk;}
+    // 平滑＋Chaikin
+    var waterG=[],rocks=[];
+    segs.forEach(function(path){var pts=path.map(function(p){return [p.x,p.z];});for(var it=0;it<2;it++){var np=[pts[0]];for(var u=1;u<pts.length-1;u++)np.push([(pts[u-1][0]+2*pts[u][0]+pts[u+1][0])/4,(pts[u-1][1]+2*pts[u][1]+pts[u+1][1])/4]);np.push(pts[pts.length-1]);pts=np;}
+      var ch=[];for(var u2=0;u2<pts.length-1;u2++){ch.push([pts[u2][0]*.75+pts[u2+1][0]*.25,pts[u2][1]*.75+pts[u2+1][1]*.25],[pts[u2][0]*.25+pts[u2+1][0]*.75,pts[u2][1]*.25+pts[u2+1][1]*.75]);}pts=ch;
+      var pos=[],col=[],idx=[],ok=[];
+      for(var u3=0;u3<pts.length;u3++){var pa=pts[Math.max(0,u3-1)],pb=pts[Math.min(pts.length-1,u3+1)],dx=pb[0]-pa[0],dz=pb[1]-pa[1],dl=Math.hypot(dx,dz)||1,nx=-dz/dl,nz=dx/dl,w=3.2+1.6*vnoise(u3*.4,7.7,95);
+        var good=distRoad(pts[u3][0],pts[u3][1],40)>14;ok.push(good);
+        [[-1,0],[0,.18],[1,0]].forEach(function(e,n2){var x=pts[u3][0]+nx*w*e[0],z=pts[u3][1]+nz*w*e[0];pos.push(x,surfY(x,z)+.14+e[1]*.0,z);var sh=n2===1?1:0;col.push(sh?lin(.1):lin(.3),sh?lin(.38):lin(.52),sh?lin(.46):lin(.5));});
+        if(u3>0&&ok[u3]&&ok[u3-1]){var b0=(u3-1)*3,b1=u3*3;idx.push(b0,b0+1,b1,b0+1,b1+1,b1,b0+1,b0+2,b1+1,b0+2,b1+2,b1+1);}
+        if(u3%2===0&&good){var nr=1+Math.floor(rr()*3);for(var rk=0;rk<nr;rk++){var e2=(rr()<.5?-1:1),lat2=e2*(w*(rr()<.4?rr()*.8:1.05)+rr()*2.2),rx=pts[u3][0]+nx*lat2,rz=pts[u3][1]+nz*lat2;if(distRoad(rx,rz,40)<9)continue;rocks.push([rx,surfY(rx,rz),rz,.5+Math.pow(rr(),2)*2.0,rr()*6.28]);}}
+        if(u3%5===0&&good)CLEAR.push({x:pts[u3][0],z:pts[u3][1],r:w+5});}
+      if(idx.length){var g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setIndex(idx);g.computeVertexNormals();g.computeBoundingSphere();waterG.push(g);STR.len+=pts.length*6;}});
+    STR.segs=segs.length;
+    var wM=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.22,metalness:.15,transparent:true,opacity:.9,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
+    SKYF.push(function(n){wM.color.setScalar(n?.3:1);});
+    waterG.forEach(function(g){var m=new THREE.Mesh(g,wM);m.receiveShadow=true;G.add(m);TRI.n+=g.index.count/3;});
+    if(rocks.length){var rg=new THREE.IcosahedronGeometry(1,0);rg.scale(1,.7,1);rockI=new THREE.InstancedMesh(rg,new THREE.MeshLambertMaterial({flatShading:true,color:0xffffff}),rocks.length);rockI.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(rocks.length*3),3);
+      rocks.forEach(function(r2,n2){var sc=r2[3];dummy.position.set(r2[0],r2[1]+sc*.25,r2[2]);dummy.rotation.set(rr()*.5,r2[4],rr()*.5);dummy.scale.set(sc*(1+rr()*.5),sc*(.7+rr()*.4),sc*(1+rr()*.5));dummy.updateMatrix();rockI.setMatrixAt(n2,dummy.matrix);var cv=.5+rr()*.3;tmpC.setRGB(cv*.95,cv*.93,cv*.88);rockI.setColorAt(n2,tmpC);});
+      rockI.castShadow=true;rockI.receiveShadow=true;rockI.frustumCulled=false;rockN=rocks.length;G.add(rockI);TRI.n+=rocks.length*20;}
+    window.__zsStream={segs:segs.length,pts:segs.map(function(p){var j0=nearIdx(p[0].x,p[0].z,200),j1=nearIdx(p[p.length-1].x,p[p.length-1].z,200);return [p.length,j0*DS,j1*DS,Math.round(latOf(j0,p[0].x,p[0].z)),Math.round(p[0].y-PY[j0])];}),rocks:rocks.length};})();
+  QF.push(function(q2){if(rockI)rockI.count=Math.floor(rockN*(q2==='low'?.5:q2==='mid'?.75:1));});
+  yield .96;
+
+  // ================= 收尾：合併建築網格、清樹、夜晚／畫質 =================
+  [KS,KF1,KF2,KV,KH1,KH2,KM,KW].forEach(function(Kx,n){var kg=Kx.geo();if(kg){var km=new THREE.Mesh(kg,BM);km.castShadow=n!==7&&n!==6;km.receiveShadow=true;G.add(km);TRI.n+=kg.attributes.position.count/3;}});
+  var swept=sweepVeg();
+  QF.push(function(q2){var f=q2==='low'?.4:q2==='mid'?.75:1;BAMS.forEach(function(bm){bm.count=Math.floor(bm.userData.n0*f);});});
+  SKYF.push(function(n){bamM.color.setScalar(n?.5:1);mirM.color.setScalar(n?.55:1);if(schSignM)schSignM.color.setScalar(n?.85:1);GLOWS.forEach(function(p){p.visible=!!n;});});
+  var bamTri=bamG.attributes.position.count/3,bamAll=0,bamLow=0;BAMS.forEach(function(b3){bamAll+=b3.userData.n0;bamLow+=Math.floor(b3.userData.n0*.4);});var lowTri=Math.round(TRI.n-(bamAll-bamLow)*bamTri-(rockN-Math.floor(rockN*.5))*20);
+  window.__lmZS={tri:Math.round(TRI.n),lowTri:lowTri,bamTri:bamTri,swept:swept,ms:Math.round(performance.now()-T0),bamboo:BAMS.map(function(b){return b.count;}),mir:MIRS.length,wall:WALLN,glow:nightGlowArr.length/3,stoneTri:WALLN};
+  yield .97;
+  return {
+    sky:function(n){for(var q2=0;q2<SKYF.length;q2++)SKYF[q2](n);},
+    quality:function(q2){for(var n=0;n<QF.length;n++)QF[n](q2);}};
+}
+/* v17e-zb：第六章 4700 m～終點：外雙溪溪谷（溪水、石頭、小橋）、至善路沿街店家、故宮博物院正館＋牌坊（夜晚打燈）、台北盆地燈海＋101（大景點）
+   本檔所有輔助函式／變數都寫在 lmZSb 裡面（共用作用域，避免跟別的小幫手撞名）。自己用 hash()，不動共用亂數。
+   座標：遊戲 x＝東、z＝−北；左＝負 lat、右＝正 lat（路向西南，所以左＝南＝外雙溪，右＝北＝店家與故宮）。近景用「里程＋離路距離」，遠景用終點對齊的真實經緯度。 */
+function* lmZSb(G,X){
+  var HF=X.hf,surfY=X.surfY,hb=X.hb,distRoad=X.distRoad,L=(N-1)*DS,i,k,q,a,b;
+  var sd=0;function rr(){return hash(++sd*2.399+.317);}
+  var T0=performance.now(),MS_={};
+  var SKYF=[],QF=[],FRM=[],MYM=[];   // MYM＝本檔建立的所有網格（統計面數用）
+  var q3={},q4={},EX=PX[N-1],EZ=PZ[N-1];
+  function ll(la,lo){return [(lo-121.549844)*111320*Math.cos(25.1*Math.PI/180)+EX,-((la-25.09995)*110574)+EZ];}   // 真實經緯度 → 遊戲 x,z（以第六章終點對齊；實測 s=2000～7000 吻合 ≤ 25 m）
+  function at(s,lat,yo){var ii=Math.round(clamp(s,0,L)/DS);P(ii,lat,yo||0,q4);return {x:q4.x,z:q4.z,y:q4.y,rot:TH[ii],i:ii};}
+  var KS=v10cKit(),KG=v10cKit(),KR=v10cKit(),KB=v10cKit(),BM=v10cBldMat(),lc=KS.lc;   // KS＝沿街店家、KG＝故宮牆身與基座、KR＝故宮／牌坊屋頂（夜晚另疊一層青綠泛光）、KB＝橋與護岸
+  var HSH={},CSZ=40;for(i=0;i<N;i++){var hk=Math.floor(PX[i]/CSZ)+','+Math.floor(PZ[i]/CSZ);(HSH[hk]||(HSH[hk]=[])).push(i);}
+  function nearIdx(x,z,rad){var c0=Math.floor(x/CSZ),c1=Math.floor(z/CSZ),rc=Math.ceil((rad||40)/CSZ),bd=1e18,bj=-1;for(var a2=-rc;a2<=rc;a2++)for(var b2=-rc;b2<=rc;b2++){var arr=HSH[(c0+a2)+','+(c1+b2)];if(arr)for(var u=0;u<arr.length;u++){var j=arr[u],dx=x-PX[j],dz=z-PZ[j],d=dx*dx+dz*dz;if(d<bd){bd=d;bj=j;}}}return bj;}
+  function latOf(j,x,z){return -(x-PX[j])*Math.sin(TH[j])+(z-PZ[j])*Math.cos(TH[j]);}
+  var OCC={};function occK(x,z){return Math.floor(x/4)+','+Math.floor(z/4);}
+  function occSet(x,z,w,d,rot){var c=Math.cos(rot),sn=Math.sin(rot);for(var a2=-w/2;a2<=w/2+2;a2+=2)for(var b2=-d/2;b2<=d/2+2;b2+=2)OCC[occK(x+a2*c-b2*sn,z+a2*sn+b2*c)]=1;}
+  function occ(x,z,w,d,rot){var c=Math.cos(rot),sn=Math.sin(rot);for(var a2=-w/2;a2<=w/2+2;a2+=2)for(var b2=-d/2;b2<=d/2+2;b2+=2)if(OCC[occK(x+a2*c-b2*sn,z+a2*sn+b2*c)])return true;return false;}
+  function gmm(x,z,w,d,rot){var c=Math.cos(rot),sn=Math.sin(rot),lo=1e9,hi=-1e9;[[-1,-1],[1,-1],[-1,1],[1,1],[0,0]].forEach(function(p){var Xq=x+p[0]*w/2*c-p[1]*d/2*sn,Zq=z+p[0]*w/2*sn+p[1]*d/2*c,h=surfY(Xq,Zq);lo=Math.min(lo,h);hi=Math.max(hi,h);});return [lo,hi];}
+  function farFromRoad(x,z,w,d,rot,m){var c=Math.cos(rot),sn=Math.sin(rot);var r=Math.hypot(w,d)/2;if(distRoad(x,z,r+m+8)<r+m)  {var ok=true;[[-1,-1],[1,-1],[-1,1],[1,1],[0,-1],[0,1],[-1,0],[1,0]].forEach(function(p){if(distRoad(x+p[0]*w/2*c-p[1]*d/2*sn,z+p[0]*w/2*sn+p[1]*d/2*c,m+6)<m)ok=false;});return ok;}return true;}
+  var CLEAR=[];   // 清樹區：{s,lat,rs,rl}（里程中心、側向中心、里程半徑、側向半徑；橢圓）或 {x,z,r}
+  function clearZone(s0,lat0,rs,rl){CLEAR.push({s:s0,lat:lat0,rs:rs,rl:rl});}
+  function inClear(x,z,j){for(var u=0;u<CLEAR.length;u++){var Zc=CLEAR[u];if(Zc.x!==undefined){if(Math.hypot(x-Zc.x,z-Zc.z)<Zc.r)return true;continue;}if(Math.abs(j*DS-Zc.s)>Zc.rs+30)continue;var ds=(j*DS-Zc.s)/Zc.rs,dl=(latOf(j,x,z)-Zc.lat)/Zc.rl;if(ds*ds+dl*dl<1)return true;}return false;}
+  function sweepVeg(){var Mx=new THREE.Matrix4(),M2=new THREE.Matrix4(),cc=new THREE.Color(),rm=0;G.updateMatrixWorld(true);
+    G.traverse(function(o){if(!o.isInstancedMesh)return;var m=o.material,key=(m.hasOwnProperty('customProgramCacheKey')?m.customProgramCacheKey():'')+'';if(!/^v10(w|cw|bb|g)/.test(key))return;
+      for(var n=0;n<o.count;n++){o.getMatrixAt(n,Mx);var e=Mx.elements,x=e[12],z=e[14],j=nearIdx(x,z,60);if(j<0||!CLEAR.length)continue;if(inClear(x,z,j)){var Lq=o.count-1;o.getMatrixAt(Lq,M2);o.setMatrixAt(n,M2);if(o.instanceColor){o.getColorAt(Lq,cc);o.setColorAt(n,cc);}o.count--;n--;rm++;}}
+      o.instanceMatrix.needsUpdate=true;if(o.instanceColor)o.instanceColor.needsUpdate=true;});return rm;}
+  function drape(s0,lat0,rs,rl,step,lift,fn,ml,rect){var cols=Math.ceil(2*rl/step)+1,rows=Math.ceil(2*rs/DS/Math.max(1,Math.round(step/DS)))+1,ds=Math.max(1,Math.round(step/DS)),pos=[],col=[],idx=[],ok=[],i0=Math.round((s0-rs)/DS);
+    for(var r2=0;r2<rows;r2++)for(var c2=0;c2<cols;c2++){var ii=clamp(i0+r2*ds,0,N-1),lt=lat0-rl+c2*step,o={r:1,g:1,b:1,a:0};P(ii,lt,0,q3);var nrm=Math.hypot((ii*DS-s0)/rs,(lt-lat0)/rl);fn(ii*DS,lt,nrm,q3,o);
+      var good=o.a>.02&&Math.abs(lt)>=(ml||9)&&(rect||nrm<1.05);pos.push(q3.x,surfY(q3.x,q3.z)+lift,q3.z);col.push(o.r,o.g,o.b,o.a);ok.push(good);}
+    for(r2=0;r2<rows-1;r2++)for(c2=0;c2<cols-1;c2++){var a0=r2*cols+c2,b0=a0+1,c0=a0+cols,d0=c0+1;if(!(ok[a0]||ok[b0]||ok[c0]||ok[d0]))continue;
+      var sg=(lat0-rl+c2*step)>=0;if(sg)idx.push(a0,c0,b0,b0,c0,d0);else idx.push(a0,c0,b0,b0,c0,d0);}
+    if(!idx.length)return null;var g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,4));g.setIndex(idx);g.computeVertexNormals();
+    var ia=g.index.array,t0=ia[0],t1=ia[1],t2=ia[2],ux=pos[t1*3]-pos[t0*3],uz=pos[t1*3+2]-pos[t0*3+2],vx=pos[t2*3]-pos[t0*3],vz=pos[t2*3+2]-pos[t0*3+2];
+    if(uz*vx-ux*vz<0){for(var u=0;u<ia.length;u+=3){var tq=ia[u+1];ia[u+1]=ia[u+2];ia[u+2]=tq;}}g.computeVertexNormals();
+    g.computeBoundingSphere();return g;}
+  var TRI={n:0},TRC={n:0};   // TRI＝近景新增面數（含店家、溪、故宮…）、TRC＝遠景盆地（燈海／方塊）另計
+  function addMesh(g,mat,cast,ro){if(!g)return null;var m=new THREE.Mesh(g,mat);m.castShadow=!!cast;m.receiveShadow=true;if(ro)m.renderOrder=ro;G.add(m);MYM.push(m);TRI.n+=(g.index?g.index.count:g.attributes.position.count)/3;return m;}
+  function occAll(x,z,w,d,rot){if(occ(x,z,w,d,rot))return true;var c=Math.cos(rot),sn=Math.sin(rot);for(var a2=-w/2;a2<=w/2+1;a2+=3)for(var b2=-d/2;b2<=d/2+1;b2+=3)if(X.occ(x+a2*c-b2*sn,z+a2*sn+b2*c))return true;return false;}
+  // 找地點：沿著 lat 往外推，直到離路夠遠、坡度夠緩、沒跟別的建物重疊（比照 05d）
+  function spot(s0,side,lat0,w,d,o){o=o||{};var sl=o.slope||5,mg=o.margin||8.6;
+    for(var t=0;t<(o.tries||8);t++){var lat=side*(lat0+t*(o.stepOut||3)),dss=(t%2?1:-1)*Math.ceil(t/2)*(o.stepAlong||5),p=at(s0+dss,lat),rot=p.rot;
+      if(occAll(p.x,p.z,w+3,d+3,rot))continue;var cs=Math.cos(rot),sn=Math.sin(rot),ok=true;
+      [[-1,-1],[1,-1],[-1,1],[1,1],[0,-1],[0,1],[-1,0],[1,0]].forEach(function(q){if(distRoad(p.x+q[0]*w/2*cs-q[1]*d/2*sn,p.z+q[0]*w/2*sn+q[1]*d/2*cs,mg+6)<mg)ok=false;});if(!ok)continue;
+      var g2=gmm(p.x,p.z,w,d,rot);if(g2[1]-g2[0]>sl)continue;
+      occSet(p.x,p.z,w+3,d+3,rot);CLEAR.push({x:p.x,z:p.z,r:Math.hypot(w,d)/2+2.5});return {x:p.x,z:p.z,rot:rot,lo:g2[0],hi:g2[1],i:p.i,lat:lat,w:w,d:d};}
+    return null;}
+  function found(Kx,B,col){if(B.lo<B.hi-.15)Kx.box(B.x,B.lo-.7,B.z,B.w,B.hi-B.lo+.8,B.d,B.rot,lc(col||'#8d8b86'),0,null,5,B.hi,true);}   // 下坡側露出的基礎
+  function loc(B,a2,b2){var c=Math.cos(B.rot),s=Math.sin(B.rot);return [B.x+a2*c-b2*s,B.z+a2*s+b2*c];}   // 建物局部（a 沿路、b 向右）→ 世界
+  // 招牌：貼圖畫字、MeshBasic（夜晚提亮）；夜晚再加暖色光暈點
+  var SIGNM=[],SGL=[];
+  function signTex(text,bg,fg,w,h,vert){return cvs(w,h,function(g,W,H){g.fillStyle=bg;g.fillRect(0,0,W,H);g.strokeStyle=fg;g.lineWidth=Math.max(3,Math.min(W,H)*.05);g.strokeRect(g.lineWidth*1.2,g.lineWidth*1.2,W-g.lineWidth*2.4,H-g.lineWidth*2.4);g.fillStyle=fg;g.textAlign='center';g.textBaseline='middle';
+    if(vert){var fs=Math.floor(W*.62);g.font='bold '+fs+'px "Noto Sans TC","Microsoft JhengHei",sans-serif';var n2=text.length,st=(H-W*.2)/n2;for(var u=0;u<n2;u++)g.fillText(text[u],W/2,W*.1+st*(u+.5));}
+    else{g.font='bold '+Math.floor(H*.58)+'px "Noto Sans TC","Microsoft JhengHei",sans-serif';g.fillText(text,W/2,H/2+H*.03,W*.9);}});}
+  function signMesh(tex,x,y,z,rot,w,h,glow){var m=new THREE.MeshBasicMaterial({map:tex,side:THREE.DoubleSide,toneMapped:false});SIGNM.push(m);var pl=new THREE.Mesh(new THREE.PlaneGeometry(w,h),m);pl.position.set(x,y,z);pl.rotation.y=Math.PI-rot;G.add(pl);MYM.push(pl);TRI.n+=2;
+    if(glow!==false){var sn=Math.sin(rot),cn=Math.cos(rot);SGL.push(x+sn*.8,y,z-cn*.8);}return pl;}
+  function signOn(B,text,bg,fg,w,h,y,out,vert,ao){var p=loc(B,ao||0,-(B.d/2+(out||.1)));return signMesh(signTex(text,bg,fg,Math.round(w*64),Math.round(h*64),vert),p[0],y,p[1],B.rot,w,h);}
+  var LANT=[];   // 紅燈籠（含高度）
+  var WALLS=['#e6dcc6','#d8cdb4','#cfc3a6','#efe6d6','#dcd2bc','#c9d3d0','#e2c9a8','#d6c2a0'],ROOFS=['#9a4a36','#566069','#7a4a3a','#4a5058','#6b3f33'];
+  var NAMES=[['溪畔小館','#7a1f1a','#ffe9b0'],['山水茶坊','#1d4a3a','#f4e7b8'],['雙溪客棧','#3a2a1e','#f2d9a0'],['至善食堂','#a8321e','#fff2cf'],['晨光便利店','#1f5aa8','#ffffff'],['楓林餐廳','#5a1e1e','#ffd9a0'],['外雙溪活魚','#12466b','#fff2c8'],['竹影民宿','#2e4a2a','#f6edc0'],['聽濤咖啡','#33261c','#f0d8b0'],['溪口小吃','#8a2a14','#ffeec0'],['雲嶺茶莊','#24402e','#f2e8b8'],['故宮紀念品','#6b1f2a','#f6e2a8'],['山城雜貨','#244a6b','#ffffff'],['青山民宿','#3a4a2a','#f4ecc0']];
+  var nameI=0;
+  // 店家 2～4 層（一樓店面＋樓上窗、騎樓雨遮、屋頂水塔）
+  function shop(B,fl,wc,nm){var K=KCUR,hh=fl*3.1+.4,c=Math.cos(B.rot),s=Math.sin(B.rot);found(K,B);K.box(B.x,B.hi,B.z,B.w,hh,B.d,B.rot,lc(wc),2,lc('#8f8c86'),5,B.hi);K.box(B.x,B.hi+hh,B.z,B.w+.2,.9,B.d+.2,B.rot,lc(wc),0,lc('#77756f'),5,B.hi+hh);
+    var p=loc(B,0,-(B.d/2+.9));K.box(p[0],B.hi+3.45,p[1],B.w+.4,.22,2.0,B.rot,lc(['#b3261e','#2f6f4a','#caa23a','#2d5a8e'][nameI%4]),0,null,5,B.hi);   // 騎樓雨遮
+    p=loc(B,-B.w*.25,B.d*.15);K.cyl(p[0],B.hi+hh+.9,p[1],1.05,1.9,8,lc('#a9aeb0'),5);   // 水塔
+    p=loc(B,B.w*.22,B.d*.1);K.box(p[0],B.hi+hh+.9,p[1],2.6,2.2,2.4,B.rot,lc('#9aa2a6'),0,lc('#9aa2a6'),5,B.hi);   // 頂樓加蓋
+    var n=NAMES[(nameI++)%NAMES.length];signOn(B,n[0],n[1],n[2],Math.min(7.5,B.w*.62),1.5,B.hi+3.45+.22+1.35,.35);
+    if(B.w>11)signOn(B,n[0],n[1],n[2],1.4,3.4,B.hi+hh-2.2,.9,true,B.w*.4);
+    ALL_B++;}
+  // 民宅 2～3 層（二丁掛／洗石子外牆、瓦屋頂、陽台）
+  function house(B,fl,wc,rc){var K=KCUR,hh=fl*3.0,c=Math.cos(B.rot),s=Math.sin(B.rot);found(K,B);K.box(B.x,B.hi,B.z,B.w,hh,B.d,B.rot,lc(wc),1,lc('#8f8c86'),5,B.hi);
+    if(B.w>B.d*1.05)K.gable(B.x,B.hi+hh,B.z,B.w,B.d,2.2,B.rot,lc(rc),7,.7);else K.hip(B.x,B.hi+hh,B.z,B.w,B.d,2.1,B.rot,lc(rc),7,.7);
+    var p=loc(B,B.w*.18,-(B.d/2+.7));K.box(p[0],B.hi+3.0,p[1],B.w*.42,.2,1.5,B.rot,lc('#d8d2c4'),0,null,5,B.hi+3.0);   // 二樓陽台
+    p=loc(B,B.w*.18,-(B.d/2+1.4));K.box(p[0],B.hi+3.2,p[1],B.w*.42,.9,.1,B.rot,lc('#6b6a66'),0,null,5,B.hi+3.2);
+    ALL_B++;}
+  // 餐廳：二層、一樓大門面＋二樓挑簷（灰瓦）、燈籠一排、大招牌
+  function restaurant(B,wc,nm){var K=KCUR,hh=3.6;found(K,B);K.box(B.x,B.hi,B.z,B.w,hh,B.d,B.rot,lc(wc),2,lc('#8b7d66'),5,B.hi);K.hip(B.x,B.hi+hh,B.z,B.w,B.d,1.0,B.rot,lc('#4a4f58'),7,1.6);
+    var w2=B.w*.84,d2=B.d*.8,p=loc(B,0,0);K.box(p[0],B.hi+hh+.5,p[1],w2,3.0,d2,B.rot,lc(wc),3,lc('#8b7d66'),5,B.hi+hh+.5);K.hip(p[0],B.hi+hh+3.5,p[1],w2,d2,2.5,B.rot,lc('#3d4a52'),7,1.4);
+    for(var u=-3;u<=3;u++){var pl=loc(B,u*B.w*.13,-(B.d/2+1.0));LANT.push([pl[0],B.hi+3.3,pl[1]]);}
+    signOn(B,nm[0],nm[1],nm[2],Math.min(8,B.w*.5),1.7,B.hi+hh+.5+1.6,1.1);ALL_B++;}
+  var ALL_B=0,HOT=[],KCUR=KS,KS2=v10cKit();
+  yield .55;
+  // ================= A. 外雙溪（路左＝南側）：礫石溪床＋淺溪水（流動的反光水面）＋大石頭＋石砌護岸＋固床工 =================
+  // 溪中心線：在 5 個候選側向距離裡挑「離路面最低」的（溪谷自然落在窪地），再平滑、加彎曲；左側是小丘（約 5880～6140 m）時溪水淡出（像轉進山後）
+  var SW=4730,SE=L-6,NR=Math.floor((SE-SW)/(2*DS)),rows=[],cand=[-15,-16.5,-18.5,-21,-25],raw=[],AVX=10;
+  for(var j=0;j<=NR;j++){var ii=Math.round(SW/DS)+j*2,best=-16.5,bs=1e9;for(var ci=0;ci<cand.length;ci++){P(ii,cand[ci],0,q3);var gq=surfY(q3.x,q3.z)-PY[ii],sc=gq+.07*Math.abs(cand[ci]+16.5);if(sc<bs){bs=sc;best=cand[ci];}}raw.push(best);}
+  for(j=0;j<=NR;j++){var sm=0,cn=0;for(var u=-AVX;u<=AVX;u++){var jj=j+u;if(jj<0||jj>NR)continue;sm+=raw[jj];cn++;}
+    var ii2=Math.round(SW/DS)+j*2,lat=sm/cn+1.5*Math.sin(j*.075)+.8*Math.sin(j*.21+1);P(ii2,lat,0,q3);var gc=surfY(q3.x,q3.z)-PY[ii2];
+    rows.push({i:ii2,s:ii2*DS,lat:lat,wb:8.4+1.2*Math.sin(j*.06+.7),ww:4.8+.9*Math.sin(j*.09+1.9),wob:1.1*Math.sin(j*.13),vis:smoothstep(1.5,.5,gc)});}
+  function rowAt(s){return rows[clamp(Math.round((s-SW)/(2*DS)),0,NR)];}
+  function ribbon(nc,fn,lift){var pos=[],col=[],uv=[],idx=[],ok=[];
+    for(var j2=0;j2<=NR;j2++){var R=rows[j2];for(var c2=0;c2<=nc;c2++){var v=-1+2*c2/nc,o={lat:0,r:1,g:1,b:1,a:1};fn(R,v,j2,o);P(R.i,o.lat,0,q3);pos.push(q3.x,surfY(q3.x,q3.z)+lift,q3.z);col.push(o.r,o.g,o.b,o.a);uv.push(c2/nc,j2*.42);ok.push(o.a>.02);}}
+    for(j2=0;j2<NR;j2++)for(c2=0;c2<nc;c2++){var a0=j2*(nc+1)+c2,b0=a0+1,c0=a0+nc+1,d0=c0+1;if(!(ok[a0]||ok[b0]||ok[c0]||ok[d0]))continue;idx.push(a0,b0,c0,b0,d0,c0);}
+    var g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,4));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();g.computeBoundingSphere();return g;}
+  var bedM=new THREE.MeshLambertMaterial({vertexColors:true,transparent:true,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4});
+  var bedG=ribbon(8,function(R,v,j2,o){var av=Math.abs(v);o.lat=Math.min(-7.4,R.lat+v*R.wb);var P0=null;P(R.i,o.lat,0,q3);var n1=vnoise(q3.x/5,q3.z/5,201),n2=vnoise(q3.x/1.6,q3.z/1.6,202),n3=vnoise(q3.x/22,q3.z/22,203);
+      var lt=.5+.22*n1+.12*n2,wetter=smoothstep(.85,.2,av);var r2=lt*(.96-.12*wetter),g2=lt*(.93-.1*wetter),b2=lt*(.84-.06*wetter);if(n3>.62){r2*=.85;g2*=.9;b2*=.88;}   // 灰褐礫石，近水處較暗
+      o.r=lin(r2);o.g=lin(g2);o.b=lin(b2);o.a=R.vis*smoothstep(1.0,.72,av);},.32);
+  var bedMesh=addMesh(bedG,bedM,false);QF.push(function(q2){bedMesh.visible=q2!=='low';});
+  // 水面：貼圖（流動的細紋與天光反射）＋邊緣淡出（淺灘）
+  var wtex=cvs(256,256,function(g,W,H){var gr=g.createLinearGradient(0,0,W,0);gr.addColorStop(0,'#4f9aa0');gr.addColorStop(.5,'#6bb0b2');gr.addColorStop(1,'#4a929a');g.fillStyle=gr;g.fillRect(0,0,W,H);
+    for(var q2=0;q2<340;q2++){var x=hash(q2*3.17)*W,y=hash(q2*7.71)*H,l=14+hash(q2*1.37)*50,lg=hash(q2*5.13)>.35;g.strokeStyle=lg?'rgba(235,250,255,'+(.1+hash(q2*2.3)*.34)+')':'rgba(20,60,70,'+(.1+hash(q2*4.1)*.22)+')';g.lineWidth=1+hash(q2*2.91)*2.2;
+      for(var wy=-1;wy<=1;wy++){g.beginPath();g.moveTo(x,y+wy*H);g.quadraticCurveTo(x+(hash(q2*9.1)-.5)*14,y+l*.5+wy*H,x+(hash(q2*6.7)-.5)*8,y+l+wy*H);g.stroke();}}});
+  wtex.wrapS=wtex.wrapT=THREE.RepeatWrapping;
+  var watM=new THREE.MeshBasicMaterial({map:wtex,vertexColors:true,transparent:true,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-6,polygonOffsetUnits:-6});
+  var watG=ribbon(6,function(R,v,j2,o){var av=Math.abs(v);o.lat=Math.min(-8.2,R.lat+R.wob+v*R.ww);var sh=.88+.12*Math.sin(j2*.4+v*3);o.r=sh;o.g=sh;o.b=sh;o.a=R.vis*.92*smoothstep(1.0,.6,av);},.42);
+  addMesh(watG,watM,false);
+  FRM.push(function(){wtex.offset.y=-(performance.now()/1000*.2)%1;});   // 水往前（西南）流
+  SKYF.push(function(n){watM.color.setRGB(n?.2:1,n?.3:1,n?.42:1);bedM.color.setScalar(n?.5:1);});
+  // 石砌護岸（路側，低矮石牆，磚紋貼圖當作石塊縫）＋固床工（橫過溪的低矮石堰）＋大石頭
+  (function(){var K=KB,gr=lc('#9a968c'),gr2=lc('#8a867c');
+    [[4980],[5560],[6420],[6860]].forEach(function(w){var R=rowAt(w[0]);if(R.vis<.5)return;var p=at(w[0],R.lat+R.wob),gy=surfY(p.x,p.z);K.box(p.x,gy-.3,p.z,1.6,.7,2*(R.wb+.8),p.rot,lc('#b3b0a6'),8,lc('#c3c0b6'),5,gy);});})();
+  var rockG=new THREE.IcosahedronGeometry(1,0);rockG.scale(1,.62,.85);var rockMt=new THREE.MeshLambertMaterial({color:0xffffff}),RCAP=1250,rockI=new THREE.InstancedMesh(rockG,rockMt,RCAP);rockI.count=0;rockI.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(RCAP*3),3);
+  var ROCKC=['#8d8a82','#a09a8c','#76736c','#b0a898','#6f6a60','#938a78','#c2bcae'];
+  for(j=1;j<NR&&rockI.count<RCAP;j+=1){var R2=rows[j];if(R2.vis<.35)continue;var nr=(rr()<.8?1:0)+(rr()<.6?1:0)+(rr()<.25?1:0);
+    for(k=0;k<nr&&rockI.count<RCAP;k++){var v2=(rr()*2-1),av2=Math.abs(v2);if(av2<.25&&rr()<.4)continue;var lat2=R2.lat+v2*R2.wb*.97;P(R2.i,lat2,0,q3);var big=rr()<.07,sz=big?1.6+rr()*1.6:.3+Math.pow(rr(),2.2)*1.25;if(av2>.8)sz*=1.15;
+      var gy2=surfY(q3.x,q3.z);dummy.position.set(q3.x,gy2+.3+sz*.12,q3.z);dummy.rotation.set(rr()*.6,rr()*6.28,rr()*.6);dummy.scale.set(sz*(1+rr()*.5),sz,sz*(1+rr()*.4));dummy.updateMatrix();rockI.setMatrixAt(rockI.count,dummy.matrix);
+      var cc=new THREE.Color(ROCKC[Math.floor(rr()*ROCKC.length)]).convertSRGBToLinear(),vv=.85+rr()*.3;tmpC.setRGB(cc.r*vv,cc.g*vv,cc.b*vv);rockI.setColorAt(rockI.count++,tmpC);}}
+  var rockN=rockI.count;rockI.instanceMatrix.needsUpdate=true;rockI.instanceColor.needsUpdate=true;rockI.geometry.boundingSphere=new THREE.Sphere(new THREE.Vector3((PX[Math.round(SW/DS)]+EX)/2,50,(PZ[Math.round(SW/DS)]+EZ)/2),3200);rockI.frustumCulled=false;rockI.receiveShadow=true;G.add(rockI);MYM.push(rockI);TRI.n+=rockN*20;
+  SKYF.push(function(n){rockMt.color.setScalar(n?.4:1);});
+  QF.push(function(q2){rockI.count=q2==='low'?Math.floor(rockN*.45):q2==='mid'?Math.floor(rockN*.75):rockN;});
+  // 清掉溪床上的樹（每 50 m 一個橢圓）
+  for(j=0;j<=NR;j+=12){var R3=rows[j];if(R3.vis>.3)clearZone(R3.s,R3.lat,34,R3.wb+3);}
+  // 夜晚路燈映在水面的光點
+  var glint=[];for(j=3;j<NR;j+=7){var R4=rows[j];if(R4.vis<.5)continue;P(R4.i,R4.lat+R4.wob+(rr()-.5)*R4.ww,0,q3);glint.push(q3.x,surfY(q3.x,q3.z)+.3,q3.z);}
+  var glintP=points(glint,2.6,0xffb868,false,G);glintP.visible=false;SKYF.push(function(n){glintP.visible=!!n;});
+  yield .62;
+  // ================= B. 兩座小橋（人行橋：紅色拱橋、白色雙拱橋；橋頭在護欄外，不進路面） =================
+  function bridge(s0,kind){var R=rowAt(s0);if(R.vis<.5)return;var K=KB,i0=Math.round(s0/DS),rot=TH[i0],latN=-8.6,latF=R.lat-R.wb-2.2,len=latN-latF,mid=(latN+latF)/2,pm=at(s0,mid),pN=at(s0,latN),pF=at(s0,latF),c=Math.cos(rot),s=Math.sin(rot);
+    var gN=surfY(pN.x,pN.z),gF=surfY(pF.x,pF.z),yd=Math.max(gN,gF)+.55,wd=kind===0?3.0:3.6,col=kind===0?lc('#b3261e'):lc('#f1eee6'),stone=lc('#a6a298'),dk=lc('#5c5a56');
+    K.box(pm.x,yd-.45,pm.z,wd,.45,len,rot,lc('#9d9a92'),0,lc('#b3b0a6'),5,yd);   // 橋面
+    [-1,1].forEach(function(sg){var ax=sg*(wd/2-.1);function wp(b2){return [pm.x+ax*c-b2*s,pm.z+ax*s+b2*c];}var pr=wp(0);K.box(pr[0],yd,pr[1],.16,1.05,len,rot,col,0,col,5,yd);   // 欄杆
+      for(var u=-4;u<=4;u++){var pp=wp(u*len/9);K.box(pp[0],yd-.1,pp[1],.2,1.25,.2,rot,dk,0,null,5,yd);}
+      if(kind===0){for(u=-12;u<=12;u++){var t=u/12,hh=3.6*(1-t*t),dy=Math.abs(7.2*t/12),pp2=wp(t*len/2);K.box(pp2[0],yd+1.0+hh-.15,pp2[1],.3,.3+dy,len/24+.3,rot,col,0,col,5,yd);if(u%3===0&&Math.abs(u)<12)K.box(pp2[0],yd+1.0,pp2[1],.1,hh-.1,.1,rot,col,0,null,5,yd);}}   // 拱肋（細分段階梯）＋吊桿
+      else{for(var h2=0;h2<2;h2++)for(u=-10;u<=10;u++){var t2=u/10,hh2=(h2?2.4:3.2)*(1-t2*t2),dy2=Math.abs((h2?4.8:6.4)*t2/10),pp3=wp(t2*len/2);K.box(pp3[0],yd+1.0+hh2-.12,pp3[1],.2,.26+dy2,len/20+.25,rot,col,0,col,5,yd);}}});
+    // 橋頭／橋墩（石砌）：兩端與溪心墩，一路砌到地面
+    [[pN,gN],[pF,gF]].forEach(function(e){K.box(e[0].x,e[1]-1.2,e[0].z,wd+.8,yd-e[1]+1.2-.45,1.6,rot,stone,8,lc('#b0aca2'),5,e[1]-1.2,true);});
+    var pc=at(s0,R.lat+R.wob),gc=surfY(pc.x,pc.z);if(len>16)K.box(pc.x,gc-1,pc.z,wd-.6,yd-gc+1-.45,1.4,rot,stone,8,null,5,gc-1,true);
+    // 遠岸台階（橋面比河岸高，往下 5 階）
+    var rise=yd-.45-gF;if(rise>.3){var ns=Math.max(2,Math.round(rise/.3));for(var u2=0;u2<ns;u2++){var pq=at(s0,latF-.8-u2*.6);K.box(pq.x,gF-.6,pq.z,wd-.2,(yd-.45)-gF+.6-(u2+1)*rise/(ns+0)+.0,.6,rot,lc('#b3b0a6'),0,lc('#c3c0b6'),5,gF,true);}}
+    // 橋頭路燈（夜晚亮）
+    [pN,pF].forEach(function(e,n){BRL.push(e.x+c*(wd/2+.2),yd+2.6,e.z+s*(wd/2+.2));BRL.push(e.x-c*(wd/2+.2),yd+2.6,e.z-s*(wd/2+.2));K.box(e.x+c*(wd/2+.2),yd,e.z+s*(wd/2+.2),.14,2.6,.14,rot,dk,0,null,5,yd);K.box(e.x-c*(wd/2+.2),yd,e.z-s*(wd/2+.2),.14,2.6,.14,rot,dk,0,null,5,yd);});
+    clearZone(s0,mid,12,len/2+4);}
+  var BRL=[];
+  bridge(5180,0);bridge(6520,1);bridge(5760,0);
+  var brGlow=points(BRL,4,0xffc880,false,G);brGlow.visible=false;SKYF.push(function(n){brGlow.visible=!!n;});
+  yield .7;
+  // ================= C. 沿街店家（路右＝北側，離路中心 ≥ 11.5 m）：餐廳、商店、民宅；溪對岸幾間餐廳 =================
+  (function(){var s=4748,cnt=0;
+    while(s<6930&&cnt<90){var t=rr(),kind=t<.34?'shop':(t<.62?'house':(t<.82?'rest':'house')),w,d,fl,B;
+      if(kind==='shop'){w=9+rr()*5;d=8+rr()*2.5;fl=3+(rr()<.45?1:0);}else if(kind==='rest'){w=16+rr()*6;d=11+rr()*2;fl=2;}else{w=8+rr()*4;d=7.5+rr()*2.5;fl=2+(rr()<.35?1:0);}
+      B=spot(s,1,11.8+d/2+rr()*3,w,d,{slope:5,tries:9,stepOut:2.6});
+      if(B){if(kind==='shop')shop(B,fl,WALLS[cnt%WALLS.length]);else if(kind==='rest')restaurant(B,WALLS[(cnt+2)%WALLS.length],NAMES[(nameI++)%NAMES.length]);else house(B,fl,WALLS[(cnt+3)%WALLS.length],ROOFS[cnt%ROOFS.length]);HOT.push(B);cnt++;}
+      s+=w+5+rr()*14;}
+    // 第二排（較遠、較小的民宅，爬上山坡）
+    KCUR=KS2;s=4770;while(s<6900){var w2=8+rr()*5,d2=7+rr()*3,B2=spot(s,1,27+d2/2+rr()*6,w2,d2,{slope:6,tries:8,stepOut:3});if(B2){house(B2,2+(rr()<.4?1:0),WALLS[Math.floor(rr()*WALLS.length)],ROOFS[Math.floor(rr()*ROOFS.length)]);HOT.push(B2);}s+=26+rr()*34;}
+    // 溪對岸（左側遠岸）：餐廳與民宿
+    s=4830;while(s<6850){var R=rowAt(s);if(R.vis>.5){var w3=12+rr()*8,d3=9+rr()*3,B3=spot(s,-1,Math.abs(R.lat)+R.wb+5+d3/2,w3,d3,{slope:5,tries:6,stepOut:3});if(B3){B3.rot+=Math.PI;if(rr()<.55)restaurant(B3,WALLS[Math.floor(rr()*WALLS.length)],NAMES[(nameI++)%NAMES.length]);else house(B3,2,WALLS[Math.floor(rr()*WALLS.length)],ROOFS[Math.floor(rr()*ROOFS.length)]);HOT.push(B3);}}s+=70+rr()*60;}
+  })();
+  // 餐廳屋簷燈籠（紅色）
+  var lanM=new THREE.MeshBasicMaterial({color:0xb3261e,toneMapped:false}),lanG=new THREE.IcosahedronGeometry(.2,0);lanG.scale(1,1.3,1);var lanI=new THREE.InstancedMesh(lanG,lanM,Math.max(1,LANT.length));
+  LANT.forEach(function(l,n){dummy.position.set(l[0],l[1],l[2]);dummy.rotation.set(0,0,0);dummy.scale.set(1,1,1);dummy.updateMatrix();lanI.setMatrixAt(n,dummy.matrix);});lanI.count=LANT.length;lanI.instanceMatrix.needsUpdate=true;lanI.geometry.boundingSphere=new THREE.Sphere(new THREE.Vector3((PX[0]+EX)/2,50,(PZ[0]+EZ)/2),4000);lanI.frustumCulled=false;G.add(lanI);MYM.push(lanI);TRI.n+=LANT.length*20;
+  var lanPts=[];LANT.forEach(function(l){lanPts.push(l[0],l[1],l[2]);});var lanGlow=points(lanPts,2.8,0xff5a22,false,G);lanGlow.visible=false;
+  SKYF.push(function(n){lanM.color.setRGB(n?2.4:.42,n?.26:.05,n?.08:.04);lanGlow.visible=!!n;});
+  // 招牌／店面夜晚暖色光暈
+  var sgGlow=points(SGL,7,0xffb868,false,G);sgGlow.visible=false;
+  SKYF.push(function(n){SIGNM.forEach(function(m){m.color.setScalar(n?1.45:1);});sgGlow.visible=!!n;});
+  // 店家窗光點（遠處也看得到）：每棟 2～3 顆
+  var winPts=[];HOT.forEach(function(B,n){for(var u=0;u<3;u++){var p=loc(B,(u-1)*B.w*.28,-(B.d/2)*.9);winPts.push(p[0],B.hi+2+u%2*3.2,p[1]);}});
+  var winGlow=points(winPts,4.5,0xffb060,false,G);winGlow.visible=false;SKYF.push(function(n){winGlow.visible=!!n;});
+  yield .78;
+  // ================= D. 故宮博物院（中式宮殿風：米白牆、青綠琉璃瓦多層屋頂、屋脊翹角、三層白石台階）＋「天下為公」牌坊＋廣場 =================
+  var SC=7165,PA=at(SC,0),RT=PA.rot,BSH=0;
+  function gl(a2,b2){b2+=BSH;var c=Math.cos(RT),s=Math.sin(RT);return [PA.x+a2*c-b2*s,PA.z+a2*s+b2*c];}   // 局部（以 SC 的路中心為原點，a 沿路、b 向右）→ 世界
+  function lbox(K,a0,a1,b0,b1,y0,y1,cw,ft,ct,ftt,by,nb){var p=gl((a0+a1)/2,(b0+b1)/2);K.box(p[0],y0,p[1],a1-a0,y1-y0,b1-b0,RT,lc(cw),ft,lc(ct||cw),ftt===undefined?5:ftt,by===undefined?y0:by,nb);}
+  var gmx=-1e9,gmn=1e9,gsum=0,gn=0;for(a=-68;a<=68;a+=8)for(b=16;b<=104;b+=8){var pg=gl(a,b),gy=surfY(pg[0],pg[1]);if(gy>gmx)gmx=gy;if(gy<gmn)gmn=gy;if(b>=28&&b<=56){gsum+=gy;gn++;}}
+  var Y0=PY[Math.round(SC/DS)]-1.3,YA=Y0+1.5,YB=Y0+3.0,YC=Y0+4.5,LO=gmn-1.2;
+  var STN='#dcd7c8',STD='#c9c4b5',WALL='#e8dcc0',PIL='#f0e8d4',BAND='#7a2f26',TEAL='#31aa9a',CAP='#1d6e6a',GOLD='#d9b24a';
+  // 屋頂：廡殿頂、屋簷四角上翹、中間下凹（w 沿 a、d 沿 b；w<d 時自動轉 90°）
+  function hipUp(K,x,y0,z,w,d,h,rot,col,ty,ov,up,cap){if(w<d){var t=w;w=d;d=t;rot+=Math.PI/2;}
+    var c=Math.cos(rot),s=Math.sin(rot),hw=w/2+ov,hd=d/2+ov,r=Math.max(.06,hw-hd);function p(a2,b2,y){return [x+a2*c-b2*s,y,z+a2*s+b2*c];}
+    var EA=p(-hw,-hd,y0+up),EB=p(hw,-hd,y0+up),EC=p(hw,hd,y0+up),ED=p(-hw,hd,y0+up),M1=p(0,-hd,y0),M2=p(hw,0,y0),M3=p(0,hd,y0),M4=p(-hw,0,y0),R1=p(-r,0,y0+h),R2=p(r,0,y0+h),RM=p(0,0,y0+h);
+    K.quad(EA,R1,RM,M1,col,ty,y0);K.quad(M1,RM,R2,EB,col,ty,y0);K.quad(EC,R2,RM,M3,col,ty,y0);K.quad(M3,RM,R1,ED,col,ty,y0);
+    K.tri(ED,M4,R1,col,ty,y0);K.tri(M4,EA,R1,col,ty,y0);K.tri(EB,R2,M2,col,ty,y0);K.tri(M2,R2,EC,col,ty,y0);K.quad(EA,EB,EC,ED,col,5,y0);
+    if(cap){var cc=lc(CAP),gd=lc(GOLD);K.box(x,y0+h-.15,z,2*r+.8,.6,.6,rot,cc,0,null,5,y0);   // 屋脊
+      [-1,1].forEach(function(sg){var q=p(sg*(r+.2),0,y0+h-.15),q2=p(sg*(r+.75),0,y0+h+1.1);K.box(q[0],q[1],q[2],.8,1.5,.8,rot,gd,0,null,5,y0);K.box(q2[0],q2[1],q2[2],.6,.9,.6,rot,gd,0,null,5,y0);   // 鴟吻（站在脊端、向外上翹）
+        });
+      [EA,EB,EC,ED].forEach(function(e,n){var cx=e[0]+(n===0||n===3?-1:1)*0,sgx=(n===0||n===3)?-1:1,sgz=(n<2)?-1:1,q=p(sgx*(hw+.1),sgz*(hd+.1),y0+up+.3);K.box(q[0],q[1]-.3,q[2],.5,.7,.5,rot,cc,0,null,5,y0);});}   // 翹角
+    return {r:r};}
+  function lhip(K,ac,bc,y0,w,d,h,ov,up,cap){var p=gl(ac,bc);return hipUp(K,p[0],y0,p[1],w,d,h,RT,lc(TEAL),7,ov,up,cap);}
+  var GLOW=[],LAMPG=[];
+  BSH=-9;   // 石台以後的建築群往路邊拉近 9 m（追車視角看得更完整）
+  // ---- 三層石台＋正階（中央 26 m 寬）＋欄杆 ----
+  var TIER=[[72,38,YA],[67,49,YB],[62,60,YC]];
+  TIER.forEach(function(T,n){var hw=T[0],bf=T[1],yt=T[2],yl=n?TIER[n-1][2]:Y0;
+    lbox(KG,-hw,hw,bf,104,LO,yt,STN,0,STN,5,yt,true);
+    lbox(KG,-hw-.4,hw+.4,bf-.35,104.4,yt-.3,yt+.12,STD,0,STD,5,yt);   // 台緣
+    for(var k2=1;k2<=5;k2++){var tp=yl+k2*(yt-yl)/5;lbox(KG,-13,13,bf-6+(k2-1)*1.2,bf+.2,LO,tp,STD,0,STN,5,tp,true);}   // 正階
+    for(var a2=-hw+1;a2<=hw-.9;a2+=3.2){if(Math.abs(a2)<14.5)continue;lbox(KG,a2-.18,a2+.18,bf+.3,bf+.7,yt,yt+.95,STN,0,STN,5,yt);}   // 欄杆柱
+    [[-hw+.6,-14.5],[14.5,hw-.6]].forEach(function(r2){lbox(KG,r2[0],r2[1],bf+.34,bf+.66,yt+.62,yt+.8,STN,0,STN,5,yt);});
+    [-14,14,-hw+1,hw-1].forEach(function(a2){var p=gl(a2,bf+.5);LAMPG.push(p[0],yt+1.5,p[1]);});
+    for(var a3=-hw+8;a3<hw;a3+=8){if(Math.abs(a3)<14)continue;var p3=gl(a3,bf-.15);GLOW.push(p3[0],yt-.4,p3[1]);}   // 台緣打光
+    for(var k3=1;k3<=5;k3+=2){var pl=gl(-14,bf-6+(k3-1)*1.2+.6),pr=gl(14,bf-6+(k3-1)*1.2+.6);LAMPG.push(pl[0],yl+k3*(yt-yl)/5+.5,pl[1],pr[0],yl+k3*(yt-yl)/5+.5,pr[1]);}});   // 階梯燈
+  // ---- 正館中央大殿：寬 44、深 24、高 10.5；前廊 9 根柱；重簷（下層廡殿＋上層小殿） ----
+  lbox(KG,-22,22,66,90,YC,YC+10.5,WALL,2,'#cfc3a6',5,YC);
+  lbox(KG,-23,23,60.5,66.2,YC,YC+.35,STN,0,STN,5,YC);   // 前廊地坪
+  for(a=-20;a<=20;a+=5)lbox(KG,a-.55,a+.55,64.4,65.5,YC+.35,YC+9.5,PIL,0,PIL,5,YC);
+  lbox(KG,-22.8,22.8,64,90.8,YC+9.4,YC+10.5,BAND,0,BAND,5,YC);
+  lhip(KR,0,78.4,YC+10.5,44,24,3.6,3.2,1.8,true);
+  lbox(KG,-14,14,70,86,YC+10.2,YC+16.0,WALL,1,'#cfc3a6',5,YC+10.2);
+  lbox(KG,-14.8,14.8,69.3,86.7,YC+15.2,YC+16.0,BAND,0,BAND,5,YC+10.2);
+  lhip(KR,0,78,YC+16.0,28,16,4.2,3.0,2.3,true);
+  (function(){var p=gl(0,78);KR.cyl(p[0],YC+19.8,p[1],.42,2.6,8,lc(GOLD),0);KR.cyl(p[0],YC+19.2,p[1],.8,.5,8,lc(GOLD),0);})();
+  // ---- 兩側連廊＋側殿（a＝±45，寬 26、深 22、高 8.6，廡殿頂） ----
+  [-1,1].forEach(function(sg){var a0=sg>0?22:-32;lbox(KG,a0,a0+10,68,88,YC,YC+6.2,WALL,1,'#cfc3a6',5,YC);lbox(KG,a0-.6,a0+10.6,67.4,88.6,YC+6.2,YC+6.8,TEAL,0,TEAL,5,YC+6.2);lbox(KG,a0-.2,a0+10.2,67.2,88.8,YC+5.6,YC+6.25,BAND,0,BAND,5,YC);
+    var ac=sg*45;lbox(KG,ac-13,ac+13,67,89,YC,YC+8.6,WALL,1,'#cfc3a6',5,YC);lbox(KG,ac-13.8,ac+13.8,66.2,89.8,YC+7.7,YC+8.6,BAND,0,BAND,5,YC);
+    lhip(KR,ac,78,YC+8.6,26,22,3.8,2.8,1.8,true);var p=gl(ac,78);KR.cyl(p[0],YC+12.2,p[1],.38,2.2,8,lc(GOLD),0);
+    for(var a2=ac-10;a2<=ac+10;a2+=5)lbox(KG,a2-.45,a2+.45,65.5,66.4,YC,YC+7.7,PIL,0,PIL,5,YC);});   // 側殿前柱
+  // ---- 夜晚打燈：暖白色洗牆光（疊在牆面前 0.3 m 的漸層片）＋屋頂青綠泛光 ----
+  var wgTex=cvs(8,64,function(g,W,H){var gr=g.createLinearGradient(0,0,0,H);gr.addColorStop(0,'rgba(255,230,180,.28)');gr.addColorStop(.6,'rgba(255,225,170,.7)');gr.addColorStop(1,'rgba(255,235,190,.95)');g.fillStyle=gr;g.fillRect(0,0,W,H);});
+  var wgM=new THREE.MeshBasicMaterial({map:wgTex,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,fog:false,toneMapped:false,side:THREE.DoubleSide,color:0xffffff}),WASH=[];
+  function wash(a0,a1,b2,y0,y1){var p=gl((a0+a1)/2,b2),m=new THREE.Mesh(new THREE.PlaneGeometry(a1-a0,y1-y0),wgM);m.position.set(p[0],(y0+y1)/2,p[1]);m.rotation.y=Math.PI-RT;m.visible=false;G.add(m);MYM.push(m);WASH.push(m);TRI.n+=2;}
+  wash(-22,22,65.75,YC,YC+9.4);wash(-14,14,69.7,YC+10.4,YC+15.2);[-1,1].forEach(function(sg){wash(sg*45-13,sg*45+13,66.8,YC,YC+7.7);wash(sg>0?22:-32,sg>0?32:-22,67.8,YC,YC+5.6);});
+  SKYF.push(function(n){WASH.forEach(function(m){m.visible=!!n;});});
+  for(a=-20;a<=20;a+=5){var pw=gl(a,63.6);GLOW.push(pw[0],YC+.6,pw[1]);}   // 前廊柱腳上射燈
+  [-1,1].forEach(function(sg){for(var a2=sg*45-10;a2<=sg*45+10;a2+=5){var pw=gl(a2,65);GLOW.push(pw[0],YC+.6,pw[1]);}});
+  BSH=0;
+  // ---- 「天下為公」牌坊：白石、五門（5 個門洞）六柱、青綠瓦頂；面對公路、離路中心 14.5 m 以外 ----
+  var PFB=17,PFA=[-13.4,-9.2,-3.6,3.6,9.2,13.4],PFH=[6.8,8.8,10.4,10.4,8.8,6.8],PFL=[5.0,6.4,6.8,6.4,5.0];
+  (function(){var y=Y0;for(var n2=0;n2<6;n2++){lbox(KG,PFA[n2]-.8,PFA[n2]+.8,PFB-1.1,PFB+1.1,LO,y+PFH[n2],STN,0,STN,5,y,true);lbox(KG,PFA[n2]-1.05,PFA[n2]+1.05,PFB-1.35,PFB+1.35,LO,y+.9,STD,0,STD,5,y,true);}   // 柱＋柱礎
+    [0,1,2,3,4].forEach(function(n2){var a0=PFA[n2]+.8,a1=PFA[n2+1]-.8,yy=y+PFL[n2];lbox(KG,a0,a1,PFB-.9,PFB+.9,yy,yy+1.1,STN,0,STN,5,y);lbox(KG,a0,a1,PFB-.95,PFB+.95,yy+1.1,yy+1.3,'#c3bfb2',0,'#c3bfb2',5,y);});
+    // 屋頂：中央大（寬 11）、次間（8）、梢間（6.4）
+    var gp=function(ac,w,yy,h,up){var p=gl(ac,PFB);hipUp(KR,p[0],yy,p[1],w,3.2,h,RT,lc('#2f93a0'),7,.7,up,true);};
+    gp(0,9.4,y+PFH[2]+.2,2.0,1.1);gp(-6.4,6.4,y+PFH[1]+.2,1.6,.9);gp(6.4,6.4,y+PFH[1]+.2,1.6,.9);gp(-11.3,4.8,y+PFH[0]+.2,1.3,.8);gp(11.3,4.8,y+PFH[0]+.2,1.3,.8);
+    // 匾額（中央門洞上方，兩面）：天下為公
+    var tex=cvs(512,160,function(g,W,H){g.fillStyle='#17404a';g.fillRect(0,0,W,H);g.strokeStyle='#d9b24a';g.lineWidth=7;g.strokeRect(9,9,W-18,H-18);g.fillStyle='#f0cf72';g.font='bold 104px "Noto Sans TC","Microsoft JhengHei",serif';g.textAlign='center';g.textBaseline='middle';g.fillText('天下為公',W/2,H/2+6,W*.86);});
+    var pm=new THREE.MeshBasicMaterial({map:tex,toneMapped:false}),pl=gl(0,PFB-1.0),pl2=gl(0,PFB+1.0);SIGNM.push(pm);
+    var m1=new THREE.Mesh(new THREE.PlaneGeometry(6.2,1.94),pm);m1.position.set(pl[0],y+9.0,pl[1]);m1.rotation.y=Math.PI-RT;G.add(m1);MYM.push(m1);
+    var m2=new THREE.Mesh(new THREE.PlaneGeometry(6.2,1.94),pm);m2.position.set(pl2[0],y+9.0,pl2[1]);m2.rotation.y=-RT;G.add(m2);MYM.push(m2);TRI.n+=4;
+    lbox(KG,-3.3,3.3,PFB-.88,PFB+.88,y+7.9,y+10.1,'#17404a',0,'#17404a',5,y);   // 匾額底板
+    for(n2=0;n2<6;n2++){var pq=gl(PFA[n2],PFB-1.7);LAMPG.push(pq[0],y+.6,pq[1]);GLOW.push(pq[0],y+2.2,pq[1]);}
+    for(n2=0;n2<5;n2++){var pm2=gl((PFA[n2]+PFA[n2+1])/2,PFB-1.1);GLOW.push(pm2[0],y+PFH[Math.min(n2,4)]+.3,pm2[1]);}})();
+  // ---- 廣場（與路面同高的石砌平台，前緣是石塊擋土牆、淺灰鋪面、中軸較淺）＋廣場路燈 ----
+  lbox(KG,-80,80,13.8,29.3,LO,Y0,'#a9a396',8,'#b4aea0',5,Y0,true);
+  lbox(KG,-12,12,14.2,23.2,Y0,Y0+.06,'#c9c3b4',0,'#c9c3b4',5,Y0,true);
+  for(a=-76;a<=76;a+=4){if(Math.abs(a)<14)continue;lbox(KG,a-.12,a+.12,14.2,29.1,Y0,Y0+.03,'#928c80',0,'#928c80',5,Y0,true);}
+  for(a=-84;a<=84;a+=14){if(Math.abs(a)<12)continue;var pp=gl(a,22);KS.box(pp[0],Y0,pp[1],.16,4.6,.16,RT,lc('#4a4a48'),0,null,5,Y0);LAMPG.push(pp[0],Y0+4.4,pp[1]);}
+  // 清掉廣場／石台／大殿範圍的樹（不擋追車視線），後方山坡保留
+  clearZone(SC-70,58,215,52);clearZone(SC-60,14,215,7.5);
+  // ---- 後山（故宮背後的綠色山坡：低面數圓頂＋樹叢），貼著真實地面往上堆 ----
+  (function(){var c0=gl(0,270),R=170,hh=46,SGm=40,U=[0,.12,.26,.42,.58,.72,.84,.93,1],pos=[],col=[],idx=[];
+    for(var r=0;r<U.length;r++)for(var sg=0;sg<SGm;sg++){var an=sg/SGm*6.2832,nz=vnoise(Math.cos(an)*2.1+3,Math.sin(an)*2.1,221),u=U[r],ri=u*R*(.9+.2*nz),x=c0[0]+Math.cos(an)*ri,z=c0[1]+Math.sin(an)*ri,gh=surfY(x,z),pr=hh*Math.pow(Math.max(0,1-u),1.3)*(.75+.5*vnoise(Math.cos(an)*3+1,Math.sin(an)*3,222));
+      var y=r===U.length-1?gh-4:gh+pr;pos.push(x,y,z);var n3=vnoise(x/40,z/40,223),hf=Math.min(1,pr/hh);var n4=vnoise(x/9,z/9,224),fk=.62+.38*n4;col.push(lin((.09+.08*n3+.05*hf)*fk),lin((.22+.1*n3+.05*hf)*fk),lin((.09+.04*n3)*fk));}
+    for(r=0;r<U.length-1;r++)for(sg=0;sg<SGm;sg++){var a0=r*SGm+sg,a1=r*SGm+(sg+1)%SGm,b0=(r+1)*SGm+sg,b1=(r+1)*SGm+(sg+1)%SGm;idx.push(a0,a1,b0,a1,b1,b0);}
+    var g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setIndex(idx);g.computeVertexNormals();
+    var ny=0,na=g.attributes.normal;for(var q2=0;q2<na.count;q2+=7)ny+=na.getY(q2);if(ny<0){var ia=g.index.array;for(var u2=0;u2<ia.length;u2+=3){var tq=ia[u2+1];ia[u2+1]=ia[u2+2];ia[u2+2]=tq;}g.computeVertexNormals();}g.computeBoundingSphere();
+    var mm=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});addMesh(g,mm,false);SKYF.push(function(n){mm.color.setScalar(n?.55:1);});
+    // 山坡樹叢（低面數團塊，沿著山坡頂點散布）
+    var bg=new THREE.IcosahedronGeometry(1,0),bmt=new THREE.MeshLambertMaterial({color:0xffffff}),BC=170,bi=new THREE.InstancedMesh(bg,bmt,BC);bi.count=0;bi.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(BC*3),3);
+    for(var vi=SGm;vi<SGm*(U.length-1)&&bi.count<BC;vi++){if(rr()>.5)continue;var bs2=5.5+rr()*6;dummy.position.set(pos[vi*3]+(rr()-.5)*5,pos[vi*3+1]+bs2*.35,pos[vi*3+2]+(rr()-.5)*5);dummy.rotation.set(0,rr()*6.28,0);dummy.scale.set(bs2,bs2*.85,bs2);dummy.updateMatrix();bi.setMatrixAt(bi.count,dummy.matrix);
+      var cg=.55+rr()*.45;tmpC.setRGB(lin(.1*cg),lin(.28*cg),lin(.1*cg));bi.setColorAt(bi.count++,tmpC);}
+    bi.instanceMatrix.needsUpdate=true;bi.instanceColor.needsUpdate=true;bi.geometry.boundingSphere=new THREE.Sphere(new THREE.Vector3(c0[0],PY[Math.round(SC/DS)],c0[1]),400);bi.frustumCulled=true;G.add(bi);MYM.push(bi);TRI.n+=bi.count*20;SKYF.push(function(n){bmt.color.setScalar(n?.5:1);});QF.push(function(q2){bi.count=q2==='low'?Math.floor(bi.userData.n0*.4):bi.userData.n0;});bi.userData.n0=bi.count;})();
+  yield .86;
+  // ================= 1. 台北盆地（遠景）：城市燈海、101、關渡平原、淡水河、觀音山、遠山。整組以相機為中心等比縮小（看起來一樣大、不超出視距），不寫深度、最先畫 =================
+  var CITY=new THREE.Group();CITY.name='basin';G.add(CITY);var OF={fog:false,depthTest:false,depthWrite:false};
+  function ofm(Mt,o){return new Mt(Object.assign({},OF,o||{}));}
+  var VEX=4;   // 垂直誇張：從 100～200 m 高處看 10 km 外的盆地，真實比例只是一條細帶；城市高度誇張 4 倍才有「燈海」的份量
+  var CEN=ll(25.045,121.512),T101=ll(25.0340,121.5645),BY=6;   // 盆地中心、101、盆地地面高度（真實約 5～10 m）
+  var flM=ofm(THREE.MeshBasicMaterial,{color:C(0x8a979a),toneMapped:false}),fl=new THREE.Mesh(new THREE.PlaneGeometry(60000,60000),flM);fl.rotation.x=-Math.PI/2;fl.position.set(CEN[0],BY-3,CEN[1]);fl.renderOrder=-9.6;fl.frustumCulled=false;CITY.add(fl);
+  // 遠山（剪影錐）：[經緯度, 高 m, 底半徑 m, 顏色係數]；觀音山在西南；盆地東側（內湖南港）、南側（新店）山脈
+  var MTS=[[[25.135,121.420],616,3400,0],[[25.085,121.650],420,4200,.3],[[25.020,121.620],520,4800,.3],[[24.960,121.560],700,5200,.5],[[24.930,121.500],620,5600,.6],[[25.000,121.420],160,3000,.5],[[25.070,121.400],300,4000,.4],[[25.240,121.560],800,7000,.7],[[25.19,121.38],300,5000,.5]];
+  var mtMs=[];MTS.sort(function(p,r){var A=ll(p[0][0],p[0][1]),Bq=ll(r[0][0],r[0][1]);return Math.hypot(Bq[0]-EX,Bq[1]-EZ)-Math.hypot(A[0]-EX,A[1]-EZ);});
+  function mtnGeo(R,h,sd){var U=[0,.2,.4,.6,.78,.9,1],SG=18,pos=[],idx=[];   // 山形：圓頂緩坡＋放射狀脊線起伏（不是尖錐）
+    for(var r=0;r<U.length;r++)for(var sg=0;sg<SG;sg++){var an=sg/SG*6.2832,nz=vnoise(Math.cos(an)*2+sd,Math.sin(an)*2+sd*1.7,71),ri=U[r]*R*(.88+.3*nz),yy=h*Math.pow(1-U[r],1.35)*(.72+.5*vnoise(Math.cos(an)*3.1+sd*2,Math.sin(an)*3.1,72));
+      pos.push(Math.cos(an)*ri,r===U.length-1?-8:yy,Math.sin(an)*ri);}
+    for(r=0;r<U.length-1;r++)for(sg=0;sg<SG;sg++){var a0=r*SG+sg,a1=r*SG+(sg+1)%SG,b0=(r+1)*SG+sg,b1=(r+1)*SG+(sg+1)%SG;idx.push(a0,b0,a1,a1,b0,b1);}
+    var g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);return g;}
+  MTS.forEach(function(m,n){var p=ll(m[0][0],m[0][1]),g=mtnGeo(m[2],m[1],m[3]*9+n),mm=ofm(THREE.MeshBasicMaterial,{color:0x86a8c4,toneMapped:false,side:THREE.DoubleSide}),mt=new THREE.Mesh(g,mm);mt.position.set(p[0],BY-4,p[1]);mt.scale.y=1.5/VEX;mt.renderOrder=-9.55+n*.001;mt.frustumCulled=false;CITY.add(mt);mtMs.push([mm,m[3]]);});
+  // 淡水河、基隆河（反光水面）：經緯度折線 → 帶狀網格
+  var RIV=[[[25.185,121.405],[25.170,121.430],[25.142,121.450],[25.118,121.460],[25.100,121.472],[25.080,121.497],[25.055,121.500],[25.030,121.490],[25.000,121.470]],[[25.084,121.584],[25.082,121.555],[25.094,121.522],[25.098,121.492],[25.100,121.472]]],riv=[],rivIdx=[];
+  RIV.forEach(function(ln,n){var pts=ln.map(function(p){return ll(p[0],p[1]);}),w0=n?160:330,base=riv.length/3;
+    for(var u=0;u<pts.length;u++){var pa=pts[Math.max(0,u-1)],pb=pts[Math.min(pts.length-1,u+1)],dx=pb[0]-pa[0],dz=pb[1]-pa[1],dl=Math.hypot(dx,dz)||1,nx=-dz/dl,nz=dx/dl,w=w0*(u<2&&!n?2.2:1);
+      riv.push(pts[u][0]+nx*w,BY,pts[u][1]+nz*w,pts[u][0]-nx*w,BY,pts[u][1]-nz*w);if(u>0){var b0=base+(u-1)*2;rivIdx.push(b0,b0+1,b0+2,b0+1,b0+3,b0+2);}}});
+  var rg=new THREE.BufferGeometry();rg.setAttribute('position',new THREE.Float32BufferAttribute(riv,3));rg.setIndex(rivIdx);
+  var rivM=ofm(THREE.MeshBasicMaterial,{color:0x7fa1b8,toneMapped:false,side:THREE.DoubleSide}),rivMesh=new THREE.Mesh(rg,rivM);rivMesh.renderOrder=-9.58;rivMesh.frustumCulled=false;CITY.add(rivMesh);
+  // 關渡平原：暗的平原（比地面更暗、幾乎沒有建築，只有少量燈）
+  var GD=ll(25.118,121.468),plM=ofm(THREE.MeshBasicMaterial,{color:0x6f8a78,toneMapped:false}),pl=new THREE.Mesh(new THREE.CircleGeometry(3300,24),plM);pl.rotation.x=-Math.PI/2;pl.scale.set(1,1,.8);pl.position.set(GD[0],BY-1,GD[1]);pl.renderOrder=-9.57;pl.frustumCulled=false;CITY.add(pl);
+  // 建築方塊（白天可見、夜晚變暗）；燈海：三層亮點
+  var cbM=ofm(THREE.MeshLambertMaterial,{color:0xffffff}),BB=[],OX0=CEN[0]+300,OZ0=CEN[1]-700;
+  function inHF(x,z){return x>HF.x0&&x<HF.x0+(HF.nx-1)*HF.G&&z>HF.z0&&z<HF.z0+(HF.nz-1)*HF.G;}
+  function urban(x,z){   // 市區範圍（真實：北自士林北投、南至新店永和、西至板橋三重、東至南港內湖）：回傳 0～1 密度
+    var dx=(x-CEN[0])/9500,dz=(z-CEN[1])/11500,d=Math.sqrt(dx*dx+dz*dz);if(d>1)return 0;
+    if(Math.hypot(x-GD[0],(z-GD[1])*1.2)<3000)return .08;   // 關渡平原
+    if(inHF(x,z))return 0;   // 地形範圍內的不放（會被地形擋住）
+    return Math.pow(1-d,.6)*(.55+.45*Math.exp(-d*d*2));}
+  for(k=0;k<14000&&BB.length<1100;k++){var bx3=OX0+(rr()-.5)*21000,bz3=OZ0+(rr()-.5)*24000,den=urban(bx3,bz3);if(rr()>den)continue;
+    var d101=Math.hypot(bx3-T101[0],bz3-T101[1]);if(d101<200)continue;var core=Math.exp(-Math.pow(Math.hypot(bx3-T101[0]+1500,bz3-T101[1]+3200)/2600,2)),hb2=14+Math.pow(rr(),2)*48+core*rr()*130,wb=30+rr()*46;
+    BB.push([bx3,bz3,wb,hb2,wb*(.6+rr()*.7),k]);}
+  BB.sort(function(p,r){return Math.hypot(r[0]-EX,r[1]-EZ)-Math.hypot(p[0]-EX,p[1]-EZ);});
+  var cB=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),cbM,BB.length);cB.renderOrder=-9.3;cB.frustumCulled=false;
+  var haze=new THREE.Color(),bcol=new THREE.Color();
+  BB.forEach(function(b,n){dummy.position.set(b[0],BY+b[3]/2,b[1]);dummy.rotation.set(0,hash(b[5])*.5,0);dummy.scale.set(b[2],b[3],b[4]);dummy.updateMatrix();cB.setMatrixAt(n,dummy.matrix);
+    bcol.setHex([0xb8bcc0,0xc9c3b4,0x9aa3ab,0xd8d4cc,0x8e979e][b[5]%5]);bcol.lerp(haze.setHex(0xc4d4e0),.35);bcol.convertSRGBToLinear();cB.setColorAt(n,bcol);});
+  CITY.add(cB);var cBn=BB.length;
+  // 101（原創造型：基座＋下段收窄＋八節外擴＋塔頂＋天線）
+  var tg=new THREE.Group();tg.position.set(T101[0],BY,T101[1]);CITY.add(tg);
+  function fr(r0,r1,h,y){var g=new THREE.CylinderGeometry(r1,r0,h,4,1);g.rotateY(Math.PI/4);g.translate(0,y+h/2,0);return [g,null];}
+  var TW=[[new THREE.BoxGeometry(110,24,80).translate(0,12,0),null],fr(36,27,98,24)];
+  for(k=0;k<8;k++)TW.push(fr(24,31,33,122+k*33));
+  TW.push(fr(24,17,26,386));TW.push(fr(10,8,14,412));TW.push([new THREE.CylinderGeometry(1.2,3,82,6).translate(0,467,0),null]);
+  var twM=ofm(THREE.MeshLambertMaterial,{color:C(0x5f8e8c)}),tw=new THREE.Mesh(mergeG(TW),twM);tw.renderOrder=-9.2;tg.add(tw);tg.scale.set(2,.5,2);
+  var acM=ofm(THREE.MeshBasicMaterial,{color:new THREE.Color(2.2,3.2,3.6)}),AC2=[];
+  for(k=0;k<8;k++){var rg2=new THREE.CylinderGeometry(31.6,31.6,1.6,4,1,true);rg2.rotateY(Math.PI/4);rg2.translate(0,122+k*33+32,0);AC2.push([rg2,null]);}
+  AC2.push([new THREE.SphereGeometry(4,8,6).translate(0,508,0),null]);var acc=new THREE.Mesh(mergeG(AC2),acM);acc.renderOrder=-9.15;tg.add(acc);
+  // 城市燈光（夜晚）：一般街燈＋大馬路燈線＋高樓頂燈；關渡平原只有稀疏燈、河面有幾點反光
+  var cl=[[],[],[]],NCL=3*3000;
+  for(k=0;k<30000&&cl[0].length+cl[1].length+cl[2].length<NCL*3;k++){var lx=OX0+(rr()-.5)*21000,lz=OZ0+(rr()-.5)*24000,dn=urban(lx,lz);if(rr()>dn*(dn<.1?.5:1))continue;
+    cl[k%5===0?2:(k%2?0:1)].push(lx,BY+1+Math.pow(rr(),3)*110,lz);}
+  var STR=[[[25.130,121.513],[25.010,121.545]],[[25.120,121.540],[25.045,121.500]],[[25.082,121.440],[25.060,121.600]],[[25.100,121.490],[25.040,121.500]],[[25.050,121.470],[25.050,121.610]],[[25.120,121.510],[24.990,121.520]],[[25.090,121.530],[25.085,121.600]]];
+  STR.forEach(function(ln2,n){var A=ll(ln2[0][0],ln2[0][1]),Bq=ll(ln2[1][0],ln2[1][1]);for(var q=0;q<=220;q++){var u=q/220;if(z0ok(A[0]+(Bq[0]-A[0])*u,A[1]+(Bq[1]-A[1])*u))cl[n%2].push(A[0]+(Bq[0]-A[0])*u+(hash(q+n*99)-.5)*60,BY+3,A[1]+(Bq[1]-A[1])*u+(hash(q*3+n)-.5)*60);}});
+  function z0ok(x,z){return !inHF(x,z);}
+  var LP=[[cl[0],40,0xffc27a],[cl[1],32,0xffe3b0],[cl[2],36,0xbcd6ff]].map(function(v,n){var g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(v[0]),3));
+    var p=new THREE.Points(g,new THREE.PointsMaterial({map:glowTex,size:v[1],color:v[2],transparent:false,blending:THREE.AdditiveBlending,depthWrite:false,depthTest:false,fog:false,sizeAttenuation:true}));p.renderOrder=-9.0+n*.001;p.frustumCulled=false;p.userData.sz=v[1];p.userData.n=v[0].length/3;CITY.add(p);return p;});
+  var gdL=[];for(k=0;k<90;k++){var ga=rr()*6.283,gr=Math.sqrt(rr())*2800;gdL.push(GD[0]+Math.cos(ga)*gr,BY+2,GD[1]+Math.sin(ga)*gr*.8);}   // 關渡平原稀疏燈
+  var rvL=[];RIV[0].forEach(function(p,n){if(n<2)return;var A=ll(p[0],p[1]);for(var q=0;q<4;q++)rvL.push(A[0]+(rr()-.5)*300,BY+1,A[1]+(rr()-.5)*300);});
+  var gdP=new THREE.Points(new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(gdL.concat(rvL),3)),new THREE.PointsMaterial({map:glowTex,size:26,color:0xffd8a0,transparent:false,blending:THREE.AdditiveBlending,depthWrite:false,depthTest:false,fog:false,sizeAttenuation:true}));gdP.renderOrder=-9.0;gdP.frustumCulled=false;gdP.userData.sz=26;CITY.add(gdP);LP.push(gdP);
+  var CR=[CEN[0]-10000,CEN[1]-12000,CEN[0]+10000,CEN[1]+12000],CF=1;
+  function cityFrame(){var p=cam.position,dm=0;[[CR[0],CR[1]],[CR[2],CR[1]],[CR[0],CR[3]],[CR[2],CR[3]]].forEach(function(qq){dm=Math.max(dm,Math.hypot(qq[0]-p.x,qq[1]-p.z));});
+    var f=Math.min(1,5200/dm);CF=f;CITY.scale.set(f,f*VEX,f);CITY.position.set(p.x*(1-f),p.y*(1-f*VEX),p.z*(1-f));CITY.updateMatrixWorld(true);
+    for(var n=0;n<LP.length;n++)LP[n].material.size=LP[n].userData.sz*f;}
+  FRM.push(cityFrame);
+  SKYF.push(function(n){var K=n?SKYC.n:SKYC.d,hor=K.hor;
+    setC(flM.color,n?0x0b1424:0x8a979a);setC(rivM.color,n?0x16263e:0x7fa1b8);setC(plM.color,n?0x05090d:0x8a9a92);setC(cbM.color,n?0x1a1e26:0xffffff);setC(twM.color,n?0x1c2a30:0x5f8e8c);
+    mtMs.forEach(function(m,ix){var hz=m[1];setC(m[0].color,n?0x0b1426:0x86a8c4);if(!n&&hz>0)m[0].color.lerp(new THREE.Color(0xc4d4e0).convertSRGBToLinear(),hz*.5);});
+    LP.forEach(function(p){p.visible=n;});acc.visible=n;});
+  QF.push(function(q2){var lo=q2==='low',hi=q2==='high';cB.count=hi?cBn:Math.floor(cBn*(lo?.4:.7));LP.forEach(function(p,n){var tot=p.userData.n;if(tot)p.geometry.setDrawRange(0,hi?tot:Math.floor(tot*(lo?.4:.7)));});});
+  var CEN0=ll(25.06,121.52),edx=CEN0[0]-EX,edz=CEN0[1]-EZ,edl=Math.hypot(edx,edz),ENDXV=edx/edl,ENDZV=edz/edl;   // 夜空橘色光暈／霧的方向＝終點看出去的台北盆地
+  // ================= F. 燈光點、合併建築網格、清樹、回報 =================
+  var lampP=points(LAMPG,3.4,0xffe2b0,false,G),glowP=points(GLOW,5.5,0xffd49a,false,G);lampP.visible=glowP.visible=false;
+  SKYF.push(function(n){lampP.visible=glowP.visible=!!n;});
+  QF.push(function(q2){var lo=q2==='low';[lampP,glowP,sgGlow,winGlow,lanGlow,glintP].forEach(function(p){var tot=p.geometry.attributes.position.count;p.geometry.setDrawRange(0,lo?Math.floor(tot*.6):tot);});});
+  var roofOv=null;QF.push(function(q2){if(ks2m)ks2m.visible=q2!=='low';});
+  var ks2m=null;[KS,KG,KR,KB,KS2].forEach(function(Kx,n){var kg=Kx.geo();if(!kg)return;var km=new THREE.Mesh(kg,BM);km.castShadow=n!==3;if(n===4)ks2m=km;km.receiveShadow=true;G.add(km);MYM.push(km);TRI.n+=kg.attributes.position.count/3;
+    if(Kx===KR){roofOv=new THREE.Mesh(kg,new THREE.MeshBasicMaterial({color:0x1f6f68,transparent:true,opacity:.42,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));roofOv.visible=false;G.add(roofOv);}});
+  SKYF.push(function(n){if(roofOv)roofOv.visible=!!n;});
+  var swept=sweepVeg();
+  window.__lmZSb={tri:Math.round(TRI.n),kit:{KS2:KS2.n/3,KS:KS.n/3,KG:KG.n/3,KR:KR.n/3,KB:KB.n/3},bed:bedG.index.count/3,wat:watG.index.count/3,swept:swept,buildings:ALL_B,rocks:rockN,streamRows:NR,Y0:Y0,gmn:gmn,gmx:gmx,SC:SC};
+  yield .96;MS_.total=Math.round(performance.now()-T0);window.__lmZSb.ms=MS_.total;window.__lmZSb.count=function(){var t=0;MYM.forEach(function(m){if(!m.visible)return;var g=m.geometry,tr=g.index?g.index.count/3:g.attributes.position.count/3;t+=m.isInstancedMesh?tr*m.count:tr;});return Math.round(t);};
+  return {steam:[],ENDX:ENDXV,ENDZ:ENDZV,city:CITY,
+    frame:function(){for(var n=0;n<FRM.length;n++)FRM[n]();},
+    sky:function(n){for(var q2=0;q2<SKYF.length;q2++)SKYF[q2](n);},
+    quality:function(q2){for(var n=0;n<QF.length;n++)QF[n](q2);}};
+}
 /* ---------- v17c：第六章 平等國小→故宮（zs） 大景點（空殼）：之後由別的小幫手填 ----------
    由 05e sceneryReal 最後 yield* 呼叫：X＝{hf,surfY,gY,own,hb,distRoad,nearRoad,rowsNear,occ,occSet,M,cx,cz,WO,FM,SIDE,LM,LK}
    回傳格式比照 landmarksYT：{steam:[], ENDX, ENDZ（夜空橘光方向，省略＝起點→終點方向）, city, frame(), sky(n), quality(q)}；欄位都可省略 */
