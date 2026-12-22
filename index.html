@@ -4169,11 +4169,11 @@ THREE.ShaderChunk.fog_vertex='#ifdef USE_FOG\n\tfogDepth = - mvPosition.z;\n\tvF
 THREE.ShaderChunk.fog_pars_fragment='#ifdef USE_FOG\n\tuniform vec3 fogColor;\n\tuniform float uMist;\n\tuniform vec3 uGlowC;\n\tuniform vec3 uGlowD;\n\tuniform vec3 uFogHi;\n\tuniform float uHiAmt;\n\tvarying float fogDepth;\n\tvarying float vFogDY;\n\tvarying vec3 vFogW;\n\tuniform float uNL;\n\tuniform vec4 uHp[2];\n\tuniform vec3 uHd[2];\n\tuniform vec4 uLm[4];\n\tuniform vec4 uTlp;\n\tuniform vec3 uCw;\n'+
   'vec3 nlight(vec3 N){vec3 E=vec3(0.0),P=vFogW+uCw;for(int i=0;i<2;i++){if(uHp[i].w<.01)continue;vec3 d=P-uHp[i].xyz;float f=dot(d,uHd[i]);float l=(d.x*-uHd[i].z+d.z*uHd[i].x);if(f<.05){float g=-f-4.2;if(g>0.0&&g<9.0)E+=vec3(1.0,.045,.02)*((i==0?uTlp.x:uTlp.y)*exp(-(g*g*.13+l*l*.32))*smoothstep(0.0,.5,g));continue;}float h=d.y-uHd[i].y*f;float r=1.0/(f+1.1),a=l*r,e=h*r;'+
   'float a1=(a-.085)*5.2,a2=(a+.085)*5.2,b=exp(-a1*a1)+exp(-a2*a2)+.30*exp(-a*a*3.2);float v=smoothstep(.045,-.03,e)*(.35+.65*exp(-pow(max(-e-.035,0.0)*8.0,2.0)))+.07*smoothstep(.5,.0,abs(e));'+
-  'float nd=max(dot(N,normalize(-d)),0.0);E+=vec3(1.0,.93,.80)*(uHp[i].w*b*v*(.50+.18*nd)*smoothstep(.0,1.6,f)/(1.0+f*f*.0011+f*.006));}'+
+  'float nd=max(dot(N,normalize(-d)),0.0);E+=vec3(1.0,.93,.80)*(uHp[i].w*b*v*(.50+.18*nd)*(.12+.88*smoothstep(.5,13.0,f))/(1.0+f*f*.0009+f*.006));}'+
   'for(int j=0;j<4;j++){if(uLm[j].w<.01)continue;vec3 d=uLm[j].xyz-P;float q=dot(d,d);float nd=max(dot(N,d)/sqrt(q),0.0);E+=vec3(1.0,.66,.33)*(uLm[j].w*(nd*.85+.06)*smoothstep(900.0,60.0,q)*34.0/(q+22.0));}return E;}\n'+
   '\t#ifdef FOG_EXP2\n\t\tuniform float fogDensity;\n\t#else\n\t\tuniform float fogNear;\n\t\tuniform float fogFar;\n\t#endif\n#endif\n';
 THREE.ShaderChunk.fog_fragment='#ifdef USE_FOG\n'+
-  ''+(NLOK?'':'#define NO_NL 1\n')+'#ifndef NO_NL\nif(uNL>.5){\n#if defined( STANDARD )\nvec3 nN=normalize((vec4(normal,0.0)*viewMatrix).xyz);\n#else\nvec3 nN=normalize(cross(dFdx(vFogW),dFdy(vFogW)));if(dot(nN,vFogW)>0.0)nN=-nN;\n#endif\nvec3 nE=nlight(nN)*diffuseColor.rgb;vec3 nC=gl_FragColor.rgb;if(uNL>1.5)nC=pow(max(nC,0.0),vec3(2.2));nC=1.0-(1.0-min(nC,1.0))*exp(-nE)+max(nC-1.0,0.0);if(uNL>1.5)nC=pow(nC,vec3(.4545));gl_FragColor.rgb=nC;\n}\n#endif\n'+
+  ''+(NLOK?'':'#define NO_NL 1\n')+'#ifndef NO_NL\nif(uNL>.5){\n#if defined( STANDARD )\nvec3 nN=normalize((vec4(normal,0.0)*viewMatrix).xyz);\n#else\nvec3 nN=normalize(cross(dFdx(vFogW),dFdy(vFogW)));if(dot(nN,vFogW)>0.0)nN=-nN;\n#endif\nvec3 nE=nlight(nN)*diffuseColor.rgb;nE=nE/(1.0+.55*nE);vec3 nC=gl_FragColor.rgb;if(uNL>1.5)nC=pow(max(nC,0.0),vec3(2.2));nC=1.0-(1.0-min(nC,1.0))*exp(-nE)+max(nC-1.0,0.0);if(uNL>1.5)nC=pow(nC,vec3(.4545));gl_FragColor.rgb=nC;\n}\n#endif\n'+
   '\t#ifdef FOG_EXP2\n\t\tfloat fogFactor = 1.0 - exp( - fogDensity * fogDensity * fogDepth * fogDepth );\n\t#else\n'+
   '\t\tfloat fogFactor = smoothstep( fogNear, fogFar, fogDepth );\n\t\tfogFactor *= 1.0 - 0.4 * clamp( vFogDY / 350.0, 0.0, 1.0 );\n'+
   '\t\tfloat mist = uMist * clamp( - vFogDY / 60.0, 0.0, 1.0 ) * smoothstep( 20.0, 20.0 + ( fogFar - fogNear ) * 0.3, fogDepth );\n'+
@@ -5021,16 +5021,22 @@ function* sceneryYJ(G){   // v13.3：generator（見 sceneryBL）
 var smoke=[];for(var sm=0;sm<56;sm++){var ss=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xdddddd,transparent:true,opacity:0,depthWrite:false}));ss.userData={life:0};ss.visible=false;scene.add(ss);smoke.push(ss);}
 // v11a：對手甩尾的胎煙＋胎嘯（依距離衰減、左右聲道）
 var rSmokeT=0;function rivFx(r,o,dt,snd){var sl=r.slip||0,a=Math.abs(sl),yw=o.th+sl;
-  rSmokeT-=dt;if(a>.14&&rSmokeT<=0){rSmokeT=.07*smk().iv/clamp(a/.35,.5,1.4);var hx=Math.cos(yw),hz=Math.sin(yw);puff(o.x-hx*1.7+(Math.random()-.5)*.8,o.y+.3,o.z-hz*1.7+(Math.random()-.5)*.8,0xd8d8d8);}
+  rSmokeT-=dt;if(a>.14&&rSmokeT<=0){rSmokeT=.07*smk().iv/clamp(a/.35,.5,1.4);var hx=Math.cos(yw),hz=Math.sin(yw);var ws=smokeI&1?.72:-.72;puff(o.x-hx*1.45-hz*ws,o.y+.28,o.z-hz*1.45+hx*ws,0xd8d8d8,hx*(r.v||0)*.34,hz*(r.v||0)*.34);}
   if(!AC||!snd||quiet)return;var dx=o.x-cam.position.x,dz=o.z-cam.position.z,dist=Math.sqrt(dx*dx+dz*dz),cy=Math.cos(camYaw),sy=Math.sin(camYaw),
     side=(-dx*sy+dz*cy)/Math.max(1,dist),att=1/(1+Math.pow(dist/14,2)),g=a>.1?clamp((a-.1)/.3,0,1)*att*.9:0;
   SND.rivalSkid(g,clamp(side*.9,-.9,.9),.88+.15*clamp(r.v/45,0,1));}
 // v14.2 胎煙變省（甩尾掉幀主因之一：大片半透明煙擋在鏡頭前，顯示卡同一點要重畫好幾次）：依畫質限制同時煙片數 n、噴煙間隔倍率 iv、大小倍率 sz
 var SMK={high:{n:40,iv:1.3,sz:.9},mid:{n:28,iv:1.45,sz:.8},low:{n:18,iv:1.9,sz:.7}};function smk(){return SMK[save.quality]||SMK.high;}
-var smokeI=0;function puff(x,y,z,col){var s=smoke[smokeI++%smk().n],U=s.userData;s.position.set(x,y,z);U.life=U.max=.6;U.spk=false;s.material.blending=THREE.NormalBlending;s.material.color.setHex(col||0xdddddd);s.visible=true;}
+// v18 煙團貼圖：很多小團疊成一朵，上亮下暗（四種）；數量跟以前一樣，但壽命長一點、會旋轉
+var smokeTex=null;
+function getSmokeTex(){if(smokeTex)return smokeTex;smokeTex=[0,1,2,3].map(function(k){return cvs(128,128,function(g){var i,h=function(n){return hash(n*3.17+k*41.3);};
+  for(i=0;i<46;i++){var a=h(i)*6.283,r=Math.pow(h(i+99),.7)*34,x=64+Math.cos(a)*r,y=64+Math.sin(a)*r*.86,R=11+h(i+50)*17,l=Math.round(255*clamp(.98-(y-38)/190,.72,1)),al=.13+.10*h(i+7),gr=g.createRadialGradient(x,y,0,x,y,R);
+    gr.addColorStop(0,'rgba('+l+','+l+','+Math.min(255,l+4)+','+al+')');gr.addColorStop(.55,'rgba('+l+','+l+','+l+','+al*.55+')');gr.addColorStop(1,'rgba('+l+','+l+','+l+',0)');g.fillStyle=gr;g.fillRect(x-R,y-R,R*2,R*2);}});});return smokeTex;}
+var smokeI=0,_smkC=new THREE.Color();function puff(x,y,z,col,vx,vz){var s=smoke[smokeI++%smk().n],U=s.userData,m=s.material;s.position.set(x,y,z);U.life=U.max=.85+Math.random()*.25;U.spk=false;U.vx=(vx||0)+(Math.random()-.5)*1.6;U.vz=(vz||0)+(Math.random()-.5)*1.6;U.gy=y-.28;U.rv=(Math.random()-.5)*1.8;U.k=.8+Math.random()*.5;
+  m.map=getSmokeTex()[smokeI&3];m.rotation=Math.random()*6.28;m.blending=THREE.NormalBlending;m.color.setHex(col===0xdddddd||col===0xd8d8d8||!col?0xf4f5f7:col);if(night){m.color.multiplyScalar(.13);if(!col||col===0xdddddd||col===0xd8d8d8){m.color.r+=.035;m.color.b+=.03;}}s.visible=true;}
 // 火花：短命、加亮、往後飛並下墜
 function spark(x,y,z,col,vx,vz){var s=smoke[smokeI++%smk().n],U=s.userData;s.position.set(x,y,z);U.life=U.max=.18+Math.random()*.1;U.spk=true;U.vx=vx+(Math.random()-.5)*3;U.vz=vz+(Math.random()-.5)*3;U.vy=1.5+Math.random()*2;
-  s.material.blending=THREE.AdditiveBlending;s.material.color.setHex(col);s.visible=true;}
+  s.material.map=glowTex;s.material.rotation=0;s.material.blending=THREE.AdditiveBlending;s.material.color.setHex(col);s.visible=true;}
 
 
 /* ---------- v9：仰德大道場景（陽明山 → 文化大學 → 嶺頭 → 華興中學 → 士林；台北盆地夜景＋101 型高塔） ---------- */
@@ -9373,7 +9379,7 @@ function makeCar(c,target,sil){   // sil＝true：黑色剪影（車庫裡還沒
   var WH=G.wh,wheels=[],wM=sil?bodyM:carMat(c,gar);if(!sil){wM.userData.cu.uWh.value=WH.R;}
   WH.pos.forEach(function(w){var s=w[3],wg=new THREE.Group(),mg=new THREE.Group(),sp=new THREE.Group();
     wg.position.set(w[0],w[1],w[2]);mg.rotation.y=s>0?0:Math.PI;wg.add(mg);mg.add(sp);
-    var ti=new THREE.Mesh(G.mw,wM);ti.castShadow=true;sp.add(ti);g.add(wg);wheels.push({g:wg,sp:sp,s:s,front:w[0]>0});});
+    var ti=new THREE.Mesh(G.mw,wM);ti.castShadow=false;sp.add(ti);g.add(wg);wheels.push({g:wg,sp:sp,s:s,front:w[0]>0});});
   var Ln=G.Ln,W=G.W,hg=[],tg=[];
   G.hg.forEach(function(p){[-1,1].forEach(function(sd){var a=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xfff0c0,transparent:true,opacity:.85,depthWrite:false,blending:THREE.AdditiveBlending,fog:false}));a.position.set(p[0],p[1],sd*p[2]);a.scale.set(.9,.9,1);bin.add(a);hg.push(a);});});
   G.tg.forEach(function(p){[-1,1].forEach(function(sd){var b=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xff1a0c,transparent:true,opacity:.6,depthWrite:false,blending:THREE.AdditiveBlending,fog:false}));b.position.set(p[0],p[1],sd*p[2]);b.scale.set(.6,.6,1);bin.add(b);tg.push(b);});});
@@ -11417,7 +11423,7 @@ $('rotOk').onclick=function(){rotSkip=true;checkRot();};
 /* ---------- 遊戲狀態 ---------- */
 var state='title',selCar=clamp(save.car|0,0,CARS.length-1),selRiv=0,curCh=0,raced={},night=!!save.night;
 if(!carUnlocked(selCar)){selCar=0;save.car=0;}   // v14：存檔指到還沒解鎖的車 → 退回 0 號
-var camOff=new THREE.Vector3(),camInit=false,sparkT=0;
+var camOff=new THREE.Vector3(),camInit=false,sparkT=0,camLean=0;
 var pl={},rv={},raceT=0,cdT=0,cdN=0,endT=0,won=false,shake=0,camYaw=0,zoneShown=-1,vp=null,toastT=0,menuS=0,bumpCd=0,smokeT=0;
 function labels(){fsLabel();refreshSeg();
   $('bG').classList.toggle('hide',save.auto);$('touch').classList.toggle('man',!save.auto);if(page==='tutorial'&&$('pTut'))buildTut();}
@@ -11694,9 +11700,12 @@ function render(dt,time){
     shake*=Math.exp(-dt*4.5);if(shake<.002)shake=0;
     var sx=(Math.sin(time*37.1)+.6*Math.sin(time*53.3+1.7)+.4*Math.sin(time*71.9+.4))/2*shake*.7,sy=(Math.sin(time*41.7+.9)+.6*Math.sin(time*59.1+2.3)+.4*Math.sin(time*67.3+1.1))/2*shake*.7;
     cam.position.set(o1.x+camOff.x-Math.sin(camYaw)*sx,o1.y+camOff.y+sy,o1.z+camOff.z+Math.cos(camYaw)*sx);cam.lookAt(o1.x+Math.cos(camYaw)*7,o1.y+.9+sy*.5,o1.z+Math.sin(camYaw)*7);
-    var fov=64+sp*16+(pl.boost>0?6:0);if(cam.aspect<1)fov+=14;cam.fov+=(fov-cam.fov)*Math.min(1,dt*4);cam.updateProjectionMatrix();
+    // v18：甩尾傾斜（跟著車身側傾）＋高速細微震動
+    var dk=clamp(P.slip/.5,-1,1),kc=kf(4.5);camLean+=(dk-camLean)*kc;var rb=Math.max(0,sp-.55)*.022*(racing&&state==='race'?1:0);
+    cam.rotateZ(-camLean*.045+Math.sin(time*31)*rb*.10);cam.position.y+=(Math.sin(time*47)+.6*Math.sin(time*71.3))*rb;
+    var fov=62+sp*20+Math.abs(camLean)*2.5+(pl.boost>0?6:0);if(cam.aspect<1)fov+=14;cam.fov+=(fov-cam.fov)*Math.min(1,dt*4);cam.updateProjectionMatrix();
     var hx=Math.cos(yaw),hz=Math.sin(yaw);spot.position.set(o1.x+hx*1.5,o1.y+1.3,o1.z+hz*1.5);spotT.position.set(o1.x+hx*30,o1.y-3,o1.z+hz*30);
-    smokeT-=dt;if((P.db>.35||pl.boost>0)&&smokeT<=0&&state==='race'){smokeT=.04*smk().iv/Math.max(.35,pl.boost>0?1:P.db);puff(o1.x-hx*1.6+(Math.random()-.5),o1.y+.3,o1.z-hz*1.6+(Math.random()-.5),pl.boost>0?0x6fd3ff:0xdddddd);}
+    smokeT-=dt;if((P.db>.35||pl.boost>0)&&smokeT<=0&&state==='race'){smokeT=.04*smk().iv/Math.max(.35,pl.boost>0?1:P.db);var wsd=smokeI&1?.72:-.72;puff(o1.x-hx*1.45-hz*wsd,o1.y+.28,o1.z-hz*1.45+hx*wsd,pl.boost>0?0x6fd3ff:0xdddddd,hx*pl.v*.34,hz*pl.v*.34);}
     rivFx(rv,o2,dt,state==='race');
     sparkT-=dt;if((pl.scrape>0||pl.rub)&&pl.v>4&&sparkT<=0&&state==='race'){sparkT=.03;var ws=pl.d>0?1:-1,fo=pl.scrape>0?.6+Math.random()*1.2:-(TYPES[pl.c.type|0].Ln/2-.3),fx=o1.x+hx*fo-hz*ws*.95,fz=o1.z+hz*fo+hx*ws*.95;
       spark(fx,o1.y+.35+Math.random()*.3,fz,Math.random()<.5?0xffb030:0xffe060,-hx*pl.v*.35,-hz*pl.v*.35);}
@@ -11714,8 +11723,8 @@ function render(dt,time){
   jetUpd(dt);
   var SMKz=smk().sz;for(i=0;i<smoke.length;i++){var m=smoke[i],U=m.userData;if(U.life>0){U.life-=dt;var l=Math.max(0,U.life/U.max);
     if(U.spk){var sc3=.5+.45*l;m.scale.set(sc3,sc3,1);m.position.x+=U.vx*dt;m.position.z+=U.vz*dt;U.vy-=9*dt;m.position.y+=U.vy*dt;m.material.opacity=l;}
-    else{m.position.y+=dt*1.2;var cd=m.position.distanceTo(cam.position),sc2=Math.min((1+(1-l)*3.2)*SMKz,.45*cd);m.scale.set(sc2,sc2,1);   // v14.2：離鏡頭越近越小、越淡，太近直接不畫（省顯示卡）
-      m.material.opacity=.5*l*clamp((cd-1.4)/2.6,0,1);m.visible=cd>1.6;}
+    else{var dg=Math.exp(-dt*2.2);U.vx*=dg;U.vz*=dg;m.position.x+=U.vx*dt;m.position.z+=U.vz*dt;m.material.rotation+=(U.rv||0)*dt;var cd=m.position.distanceTo(cam.position),sc2=Math.min((1.2+Math.pow(1-l,.6)*3.5)*(U.k||1)*SMKz,.55*cd);m.position.y=U.gy+sc2*.40+(1-l)*.5;m.scale.set(sc2,sc2,1);   // v14.2：離鏡頭越近越小、越淡，太近直接不畫（省顯示卡）
+      m.material.opacity=(night?.7:.95)*Math.pow(l,1.1)*Math.min(1,(1-l)*9+.25)*clamp((cd-1.4)/2.6,0,1);m.visible=cd>1.6;}
     if(U.life<=0)m.visible=false;}}
   stars.position.set(cam.position.x,0,cam.position.z);sky.position.copy(cam.position);skyD.position.copy(cam.position);moon.position.copy(cam.position).addScaledVector(MOONV,3000);if(curScn.frame)curScn.frame();v18Frame();nlFrame();
   if(racing&&pCar&&state!=='done')drawRadar(pcx,pcz,pth,Math.round(pl.s/DS),rvx,rvz,pl.a);

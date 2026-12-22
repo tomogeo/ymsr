@@ -1,7 +1,7 @@
 /* ---------- 遊戲狀態 ---------- */
 var state='title',selCar=clamp(save.car|0,0,CARS.length-1),selRiv=0,curCh=0,raced={},night=!!save.night;
 if(!carUnlocked(selCar)){selCar=0;save.car=0;}   // v14：存檔指到還沒解鎖的車 → 退回 0 號
-var camOff=new THREE.Vector3(),camInit=false,sparkT=0;
+var camOff=new THREE.Vector3(),camInit=false,sparkT=0,camLean=0;
 var pl={},rv={},raceT=0,cdT=0,cdN=0,endT=0,won=false,shake=0,camYaw=0,zoneShown=-1,vp=null,toastT=0,menuS=0,bumpCd=0,smokeT=0;
 function labels(){fsLabel();refreshSeg();
   $('bG').classList.toggle('hide',save.auto);$('touch').classList.toggle('man',!save.auto);if(page==='tutorial'&&$('pTut'))buildTut();}
@@ -278,9 +278,12 @@ function render(dt,time){
     shake*=Math.exp(-dt*4.5);if(shake<.002)shake=0;
     var sx=(Math.sin(time*37.1)+.6*Math.sin(time*53.3+1.7)+.4*Math.sin(time*71.9+.4))/2*shake*.7,sy=(Math.sin(time*41.7+.9)+.6*Math.sin(time*59.1+2.3)+.4*Math.sin(time*67.3+1.1))/2*shake*.7;
     cam.position.set(o1.x+camOff.x-Math.sin(camYaw)*sx,o1.y+camOff.y+sy,o1.z+camOff.z+Math.cos(camYaw)*sx);cam.lookAt(o1.x+Math.cos(camYaw)*7,o1.y+.9+sy*.5,o1.z+Math.sin(camYaw)*7);
-    var fov=64+sp*16+(pl.boost>0?6:0);if(cam.aspect<1)fov+=14;cam.fov+=(fov-cam.fov)*Math.min(1,dt*4);cam.updateProjectionMatrix();
+    // v18：甩尾傾斜（跟著車身側傾）＋高速細微震動
+    var dk=clamp(P.slip/.5,-1,1),kc=kf(4.5);camLean+=(dk-camLean)*kc;var rb=Math.max(0,sp-.55)*.022*(racing&&state==='race'?1:0);
+    cam.rotateZ(-camLean*.045+Math.sin(time*31)*rb*.10);cam.position.y+=(Math.sin(time*47)+.6*Math.sin(time*71.3))*rb;
+    var fov=62+sp*20+Math.abs(camLean)*2.5+(pl.boost>0?6:0);if(cam.aspect<1)fov+=14;cam.fov+=(fov-cam.fov)*Math.min(1,dt*4);cam.updateProjectionMatrix();
     var hx=Math.cos(yaw),hz=Math.sin(yaw);spot.position.set(o1.x+hx*1.5,o1.y+1.3,o1.z+hz*1.5);spotT.position.set(o1.x+hx*30,o1.y-3,o1.z+hz*30);
-    smokeT-=dt;if((P.db>.35||pl.boost>0)&&smokeT<=0&&state==='race'){smokeT=.04*smk().iv/Math.max(.35,pl.boost>0?1:P.db);puff(o1.x-hx*1.6+(Math.random()-.5),o1.y+.3,o1.z-hz*1.6+(Math.random()-.5),pl.boost>0?0x6fd3ff:0xdddddd);}
+    smokeT-=dt;if((P.db>.35||pl.boost>0)&&smokeT<=0&&state==='race'){smokeT=.04*smk().iv/Math.max(.35,pl.boost>0?1:P.db);var wsd=smokeI&1?.72:-.72;puff(o1.x-hx*1.45-hz*wsd,o1.y+.28,o1.z-hz*1.45+hx*wsd,pl.boost>0?0x6fd3ff:0xdddddd,hx*pl.v*.34,hz*pl.v*.34);}
     rivFx(rv,o2,dt,state==='race');
     sparkT-=dt;if((pl.scrape>0||pl.rub)&&pl.v>4&&sparkT<=0&&state==='race'){sparkT=.03;var ws=pl.d>0?1:-1,fo=pl.scrape>0?.6+Math.random()*1.2:-(TYPES[pl.c.type|0].Ln/2-.3),fx=o1.x+hx*fo-hz*ws*.95,fz=o1.z+hz*fo+hx*ws*.95;
       spark(fx,o1.y+.35+Math.random()*.3,fz,Math.random()<.5?0xffb030:0xffe060,-hx*pl.v*.35,-hz*pl.v*.35);}
@@ -298,8 +301,8 @@ function render(dt,time){
   jetUpd(dt);
   var SMKz=smk().sz;for(i=0;i<smoke.length;i++){var m=smoke[i],U=m.userData;if(U.life>0){U.life-=dt;var l=Math.max(0,U.life/U.max);
     if(U.spk){var sc3=.5+.45*l;m.scale.set(sc3,sc3,1);m.position.x+=U.vx*dt;m.position.z+=U.vz*dt;U.vy-=9*dt;m.position.y+=U.vy*dt;m.material.opacity=l;}
-    else{m.position.y+=dt*1.2;var cd=m.position.distanceTo(cam.position),sc2=Math.min((1+(1-l)*3.2)*SMKz,.45*cd);m.scale.set(sc2,sc2,1);   // v14.2：離鏡頭越近越小、越淡，太近直接不畫（省顯示卡）
-      m.material.opacity=.5*l*clamp((cd-1.4)/2.6,0,1);m.visible=cd>1.6;}
+    else{var dg=Math.exp(-dt*2.2);U.vx*=dg;U.vz*=dg;m.position.x+=U.vx*dt;m.position.z+=U.vz*dt;m.material.rotation+=(U.rv||0)*dt;var cd=m.position.distanceTo(cam.position),sc2=Math.min((1.2+Math.pow(1-l,.6)*3.5)*(U.k||1)*SMKz,.55*cd);m.position.y=U.gy+sc2*.40+(1-l)*.5;m.scale.set(sc2,sc2,1);   // v14.2：離鏡頭越近越小、越淡，太近直接不畫（省顯示卡）
+      m.material.opacity=(night?.7:.95)*Math.pow(l,1.1)*Math.min(1,(1-l)*9+.25)*clamp((cd-1.4)/2.6,0,1);m.visible=cd>1.6;}
     if(U.life<=0)m.visible=false;}}
   stars.position.set(cam.position.x,0,cam.position.z);sky.position.copy(cam.position);skyD.position.copy(cam.position);moon.position.copy(cam.position).addScaledVector(MOONV,3000);if(curScn.frame)curScn.frame();v18Frame();nlFrame();
   if(racing&&pCar&&state!=='done')drawRadar(pcx,pcz,pth,Math.round(pl.s/DS),rvx,rvz,pl.a);

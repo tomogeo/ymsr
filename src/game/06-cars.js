@@ -652,7 +652,7 @@ function makeCar(c,target,sil){   // sil＝true：黑色剪影（車庫裡還沒
   var WH=G.wh,wheels=[],wM=sil?bodyM:carMat(c,gar);if(!sil){wM.userData.cu.uWh.value=WH.R;}
   WH.pos.forEach(function(w){var s=w[3],wg=new THREE.Group(),mg=new THREE.Group(),sp=new THREE.Group();
     wg.position.set(w[0],w[1],w[2]);mg.rotation.y=s>0?0:Math.PI;wg.add(mg);mg.add(sp);
-    var ti=new THREE.Mesh(G.mw,wM);ti.castShadow=true;sp.add(ti);g.add(wg);wheels.push({g:wg,sp:sp,s:s,front:w[0]>0});});
+    var ti=new THREE.Mesh(G.mw,wM);ti.castShadow=false;sp.add(ti);g.add(wg);wheels.push({g:wg,sp:sp,s:s,front:w[0]>0});});
   var Ln=G.Ln,W=G.W,hg=[],tg=[];
   G.hg.forEach(function(p){[-1,1].forEach(function(sd){var a=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xfff0c0,transparent:true,opacity:.85,depthWrite:false,blending:THREE.AdditiveBlending,fog:false}));a.position.set(p[0],p[1],sd*p[2]);a.scale.set(.9,.9,1);bin.add(a);hg.push(a);});});
   G.tg.forEach(function(p){[-1,1].forEach(function(sd){var b=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xff1a0c,transparent:true,opacity:.6,depthWrite:false,blending:THREE.AdditiveBlending,fog:false}));b.position.set(p[0],p[1],sd*p[2]);b.scale.set(.6,.6,1);bin.add(b);tg.push(b);});});
