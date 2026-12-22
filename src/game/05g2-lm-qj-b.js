@@ -79,7 +79,7 @@ function* lmQJb(G,X){
   (function(){var best=null,bs=1e9;
     for(var sg=-1;sg<=1;sg+=2)for(var s0=6380;s0<=6640;s0+=10)for(var lt=30;lt<=84;lt+=6){var p=at(s0,sg*lt),g2=gmm(p.x,p.z,34,34,p.rot);if(!farOK(p.x,p.z,34,34,p.rot,22)||occ(p.x,p.z,34,34,p.rot))continue;
       var sc=(g2[1]-g2[0])*1.0+lt*.05+Math.abs(s0-6500)*.012;if(sc<bs){bs=sc;best={x:p.x,z:p.z,rot:p.rot,side:sg,s:s0,lat:lt,lo:g2[0],hi:g2[1]};}}
-    if(!best)return;STA=best;var C0=best,cs=Math.cos(C0.rot),sn=Math.sin(C0.rot),sg2=C0.side;
+    if(!best)return;STA=best;clearRect(best.s-80,best.s+80,best.side>0?3:-(best.lat+48),best.side>0?best.lat+48:-3);   /* v17.1：路邊到天線之間清樹，讓碟型天線看得到 */var C0=best,cs=Math.cos(C0.rot),sn=Math.sin(C0.rot),sg2=C0.side;
     function loc(uu,vv){return [C0.x+uu*cs+vv*sg2*(-sn),C0.z+uu*sn+vv*sg2*cs];}
     var A=Acc();
     // 碟型天線：拋物面（Lathe）＋邊框環＋背面肋條＋饋源支架；基座柱＋底座；朝南（+z）仰角約 55°
@@ -222,7 +222,8 @@ function* lmQJb(G,X){
     return A.geo();};
   var sakM=new THREE.MeshLambertMaterial({vertexColors:true}),SAKI=[];
   var sakPos=[[],[]],lanPos=[];
-  for(var sg=-1;sg<=1;sg+=2){for(var s=SAK0+(sg>0?0:4);s<SAK1;s+=8.2+rr()*2){var ii=Math.round(s/DS),hh2=hwA(ii),lt=sg*(hh2+3.6+rr()*1.1),p=at(s,lt);if(occ(p.x,p.z,3,3,0)&&false)continue;if(distRoad(p.x,p.z,16)<hh2+2.5)continue;sakPos[(sg>0?1:0)].push([p.x,p.z,s,lt,.78+rr()*.3,rr()*6.28,rr()]);}}
+  function nearLamp(s0,sg0){var L2=X.LAMPS||[];for(var q=0;q<L2.length;q++)if(L2[q].sd===sg0&&Math.abs(L2[q].i*DS-s0)<5)return true;return false;}   // v17.1：路燈旁 5 m 內不種前排櫻花（夜晚路燈光暈會把樹照白）
+  for(var sg=-1;sg<=1;sg+=2){for(var s=SAK0+(sg>0?0:4);s<SAK1;s+=8.2+rr()*2){var ii=Math.round(s/DS),hh2=hwA(ii),lt=sg*(hh2+3.6+rr()*1.1),p=at(s,lt);if(occ(p.x,p.z,3,3,0)&&false)continue;if(distRoad(p.x,p.z,16)<hh2+2.5)continue;if(nearLamp(s,sg))continue;sakPos[(sg>0?1:0)].push([p.x,p.z,s,lt,.78+rr()*.3,rr()*6.28,rr()]);}}
   // 後排（較遠、較稀疏），讓兩旁像櫻花隧道一樣厚
   var sakBack=[];for(var sg3=-1;sg3<=1;sg3+=2)for(var s3=SAK0+10;s3<SAK1-10;s3+=24+rr()*6){var i3=Math.round(s3/DS),lt3=sg3*(hwA(i3)+9.5+rr()*3),p3=at(s3,lt3);if(distRoad(p3.x,p3.z,16)<hwA(i3)+7)continue;sakBack.push([p3.x,p3.z,s3,lt3,.95+rr()*.3,rr()*6.28,rr()]);}
   var allSak=[];sakPos[0].forEach(function(t){allSak.push(t);});sakPos[1].forEach(function(t){allSak.push(t);});allSak.sort(function(p,r){return p[2]-r[2];});
@@ -233,7 +234,7 @@ function* lmQJb(G,X){
     var c0=at((SAK0+SAK1)/2,0);im.geometry.boundingSphere=new THREE.Sphere(new THREE.Vector3(c0.x,PY[Math.round((SAK0+SAK1)/2/DS)],c0.z),520);im.frustumCulled=true;im.castShadow=false;im.receiveShadow=true;G.add(im);var nt=gm.index.count/3;TRI.n+=im.count*nt;INS.push({m:im,n:im.count,t:nt,lo:lo});SAKI.push(im);return im;}
   var hf1=Math.ceil(orderSak.length/2),hf2=Math.ceil(orderBack.length/2);mkSak(orderSak.slice(0,hf1),0,.7);mkSak(orderSak.slice(hf1),1,0);mkSak(orderBack.slice(0,hf2),1,.7);mkSak(orderBack.slice(hf2),0,0);
   clearRect(SAK0-20,SAK1+10,-16,16);
-  SKYF.push(function(n){sakM.emissive.setRGB(n?.2:.09,n?.07:.035,n?.1:.055);sakM.color.setScalar(n?.95:1);});
+  SKYF.push(function(n){sakM.emissive.setRGB(n?.025:.09,n?.008:.035,n?.015:.055);sakM.color.setScalar(n?.68:1);   /* v17.1：夜晚自發光調低，靠近路燈不再被 bloom 照白 */});
   // 落花：地面粉紅色塊（路肩外側），集中在樹下
   [-1,1].forEach(function(sg4){var arr=sg4>0?sakPos[1]:sakPos[0];
     var g=drape((SAK0+SAK1)/2,sg4*6.4,(SAK1-SAK0)/2,4.2,1.6,.2,function(s2,lt,nrm,pw,o){var hw3=hwA(Math.round(s2/DS)),al=Math.abs(lt);if(al<hw3+.85){o.a=0;return;}var dm=1e9;for(var q=0;q<arr.length;q++){var ds=Math.abs(arr[q][2]-s2);if(ds<dm)dm=ds;}
@@ -243,7 +244,7 @@ function* lmQJb(G,X){
   var lanT=[],lanP=[];[-1,1].forEach(function(sg5){for(var s5=SAK0+10+(sg5>0?9:0);s5<SAK1-4;s5+=27){var i5=Math.round(s5/DS),p5=at(s5,sg5*(hwA(i5)+2.7));if(distRoad(p5.x,p5.z,9)<hwA(i5)+2.2)continue;var gy=surfY(p5.x,p5.z);KR.box(p5.x,gy-.2,p5.z,.12,3.4,.12,0,lc('#3e3a36'),0,null,5,gy,true);KR.box(p5.x,gy+3.15,p5.z,.7,.16,.7,0,lc('#3e3a36'),0,null,5,gy+3.1,true);lanT.push([p5.x,gy+2.85,p5.z]);lanP.push(p5.x,gy+2.85,p5.z);}});
   var lanM2=new THREE.MeshBasicMaterial({color:0xd8c8a0,toneMapped:false}),lanG2=new THREE.BoxGeometry(.42,.52,.42),lanI2=new THREE.InstancedMesh(lanG2,lanM2,Math.max(1,lanT.length));lanT.forEach(function(l,n){dummy.position.set(l[0],l[1],l[2]);dummy.rotation.set(0,0,0);dummy.scale.set(1,1,1);dummy.updateMatrix();lanI2.setMatrixAt(n,dummy.matrix);});lanI2.count=lanT.length;
   (function(){var c0=at((SAK0+SAK1)/2,0);lanI2.geometry.boundingSphere=new THREE.Sphere(new THREE.Vector3(c0.x,PY[Math.round((SAK0+SAK1)/2/DS)],c0.z),520);})();lanI2.frustumCulled=true;G.add(lanI2);TRI.n+=lanT.length*12;
-  var lanGlow2=points(lanP,3,0xffb25a,false,G);lanGlow2.visible=false;SKYF.push(function(n){lanGlow2.visible=!!n;lanM2.color.setRGB(n?2.6:.85,n?1.7:.78,n?.8:.62);});
+  var lanGlow2=points(lanP,2,0xffb25a,false,G);lanGlow2.visible=false;SKYF.push(function(n){lanGlow2.visible=!!n;lanM2.color.setRGB(n?1.35:.85,n?.9:.78,n?.45:.62);});
   // 紅瓦老屋（櫻花巷兩側，樹後面）
   var RH=[[9318,1],[9352,-1],[9398,1],[9440,-1],[9486,1],[9524,-1],[9578,1],[9628,-1],[9676,1],[9722,-1],[9770,1],[9812,-1]];
   RH.forEach(function(h,n){var w=9+rr()*3,d=6.5+rr()*1.5,B=spot(h[0],h[1],hwA(Math.round(h[0]/DS))+13+d/2,w,d,{slope:4.5,tries:12,stepOut:3.2,stepAlong:5});if(!B)return;var K=KR,hh=3.1,cs=Math.cos(B.rot),sn=Math.sin(B.rot),fl=n%4===3?2:1;

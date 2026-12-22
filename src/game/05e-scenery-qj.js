@@ -312,7 +312,7 @@ function* sceneryReal(G,CF){   // generator（讀取時分段做，yield 的數�
   var lampGlow=points(lampPts,5,0xffa85a,true,G);
 
   (function(){var lg2=LK.geo();if(lg2){var lmM2=new THREE.Mesh(lg2,bldM);lmM2.castShadow=true;lmM2.receiveShadow=true;LM.add(lmM2);}})();   // 本段新增的建築（遊客服務站、牌坊、涼亭、農舍、電視塔）
-  var LMK=yield* CF.lm(G,{hf:hf,surfY:surfY,gY:gY,own:own,hb:hb,distRoad:distRoad,nearRoad:nearRoad,rowsNear:rowsNear,occ:occ,occSet:occSet,M:M,cx:cx,cz:cz,WO:WO,FM:FM,SIDE:SIDE,LM:LM,LK:LK});   // v17c：大景點在 05g／05h（之後由別的小幫手填）
+  var LMK=yield* CF.lm(G,{hf:hf,surfY:surfY,gY:gY,own:own,hb:hb,distRoad:distRoad,nearRoad:nearRoad,rowsNear:rowsNear,occ:occ,occSet:occSet,M:M,cx:cx,cz:cz,WO:WO,FM:FM,SIDE:SIDE,LM:LM,LK:LK,LAMPS:LAMPS});   // v17c：大景點在 05g／05h（之後由別的小幫手填）
   v10bake(LM);v10cSweep(G,CF.id);
   yield .95;var T4=performance.now();
   // ---------- 區塊距離裁切（視錐裁切交給 three，包圍球已設好） ----------

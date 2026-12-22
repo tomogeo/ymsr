@@ -210,13 +210,13 @@ function* mkRealG(D,id,name,o){
   for(var r=0;r<nz;r++){if((r&3)===0)yield r/nz;for(var c=0;c<nx;c++){var gx=x0+c*G,gz=z0+r*G;
     var tr=trendAt(gx,gz);
     var nz2=vnoise(gx/620,gz/620,5)*70+vnoise(gx/240,gz/240,6)*30+vnoise(gx/90,gz/90,7)*9-55;
-    var U=1e9,Lo=-1e9,dmin=1e9,cxi=Math.floor(gx/CS),czi=Math.floor(gz/CS);
+    var U=1e9,Lo=-1e9,dmin=1e9,kn=-1,cxi=Math.floor(gx/CS),czi=Math.floor(gz/CS);
     for(var a3=-4;a3<=4;a3++)for(var b3=-4;b3<=4;b3++){var arr2=hsh[(cxi+a3)+','+(czi+b3)];if(!arr2)continue;
       for(var q2=0;q2<arr2.length;q2++){var k4=arr2[q2],dx2=gx-PX[k4],dz2=gz-PZ[k4],d=Math.sqrt(dx2*dx2+dz2*dz2);if(d>380)continue;
-        if(d<dmin)dmin=d;var e=Math.max(0,d-10);U=Math.min(U,PY[k4]-1.6+.5*e);Lo=Math.max(Lo,PY[k4]-2.5-.65*e);}}
+        if(d<dmin){dmin=d;kn=k4;}var e=Math.max(0,d-10);U=Math.min(U,PY[k4]-1.6+.5*e);Lo=Math.max(Lo,PY[k4]-2.5-.65*e);}}
     var h=tr+nz2*smoothstep(30,260,dmin)*smoothstep(5,80,tr);
     if(h<4)h=4;
-    if(o.basin)h=o.basin(h,gx,gz,PX,PZ,N,XMN);
+    if(o.basin)h=o.basin(h,gx,gz,PX,PZ,N,XMN,kn,dmin,TH,PY);
     h=Math.max(h,Lo);h=Math.min(h,U);
     H[r*nx+c]=h;Dm[r*nx+c]=dmin;}}
   // 路面底下的地形網格點一律壓低（三角形內插不會穿出路面／護欄）
@@ -244,7 +244,11 @@ function mkZSg(){return mkRealG(ZS,'zs','至善路71巷',{
   marks:function(M){return [{s:0,name:'平等國小',np:1},{s:M.xs,name:'溪山'},{s:M.hp71,name:'71巷'},{s:M.zsr,name:'外雙溪'},{s:M.gg-60,name:'故宮'}];},
   hw:hwW10(ZS),zone:function(M){return function(s){return s<M.h71?0:s<M.hp71?1:s<M.zsr?2:3;};},
   // 終點故宮在外雙溪谷底，南邊是台北盆地（士林）：終點南方 1 km 外的遠處地形慢慢降到約 8 m（路旁 Lo／U 限制照舊，不會穿幫）
-  basin:function(h,gx,gz,PX,PZ,N){var w=smoothstep(PZ[N-1]+300,PZ[N-1]+1400,gz);return h>8?h-(h-8)*w:h;}});}
+  basin:function(h,gx,gz,PX,PZ,N,XMN,kn,dm,TH,PY){
+    // v17.1：至善路段（約 4600 m 起）做成外雙溪谷地：北側（店家、故宮那側）45 m 外往上升成山坡（故宮附近 150 m 外才升）；南側溪床 60 m 外升成對岸山坡
+    if(kn>=0&&dm<420){var sK=kn*DS,wv=smoothstep(4500,4800,sK);if(wv>0){var dx=gx-PX[kn],dz=gz-PZ[kn],lt=-dx*Math.sin(TH[kn])+dz*Math.cos(TH[kn]),south=lt*Math.cos(TH[kn])>0;
+      var add=south?95*smoothstep(55,300,dm):120*smoothstep(sK>6850?150:45,sK>6850?400:310,dm);h=Math.max(h,Math.min(h+add*wv,PY[kn]+add*wv));}}
+    var w=smoothstep(PZ[N-1]+300,PZ[N-1]+1400,gz);return h>8?h-(h-8)*w:h;}});}
 // 生成器表：讀取畫面分段計算用（trackGen）
 var TRKG={bl:function(){return mkBLg();},yt:mkYTg,qj:mkQJg,zs:mkZSg};
 var TRS={},CT=null,L=0,N=0,T=null,TH=null,PX=null,PZ=null,PY=null,marks=[],BR0=0,BR1=0,FIN=0,SEA_S=0;

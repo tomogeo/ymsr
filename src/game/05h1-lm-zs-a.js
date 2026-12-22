@@ -255,13 +255,13 @@ function* lmZSa(G,X){
       var pos=[],col=[],idx=[],ok=[];
       for(var u3=0;u3<pts.length;u3++){var pa=pts[Math.max(0,u3-1)],pb=pts[Math.min(pts.length-1,u3+1)],dx=pb[0]-pa[0],dz=pb[1]-pa[1],dl=Math.hypot(dx,dz)||1,nx=-dz/dl,nz=dx/dl,w=3.2+1.6*vnoise(u3*.4,7.7,95);
         var good=distRoad(pts[u3][0],pts[u3][1],40)>14;ok.push(good);
-        [[-1,0],[0,.18],[1,0]].forEach(function(e,n2){var x=pts[u3][0]+nx*w*e[0],z=pts[u3][1]+nz*w*e[0];pos.push(x,surfY(x,z)+.14+e[1]*.0,z);var sh=n2===1?1:0;col.push(sh?lin(.1):lin(.3),sh?lin(.38):lin(.52),sh?lin(.46):lin(.5));});
+        [[-1,0],[0,.18],[1,0]].forEach(function(e,n2){var x=pts[u3][0]+nx*w*e[0],z=pts[u3][1]+nz*w*e[0];pos.push(x,surfY(x,z)+.14+e[1]*.0,z);var sh=n2===1?1:0;col.push(sh?lin(.07):lin(.2),sh?lin(.2):lin(.22),sh?lin(.24):lin(.17));   /* v17.1：中間深藍綠、兩邊濕泥色，不再像淺色帶 */});
         if(u3>0&&ok[u3]&&ok[u3-1]){var b0=(u3-1)*3,b1=u3*3;idx.push(b0,b0+1,b1,b0+1,b1+1,b1,b0+1,b0+2,b1+1,b0+2,b1+2,b1+1);}
         if(u3%2===0&&good){var nr=1+Math.floor(rr()*3);for(var rk=0;rk<nr;rk++){var e2=(rr()<.5?-1:1),lat2=e2*(w*(rr()<.4?rr()*.8:1.05)+rr()*2.2),rx=pts[u3][0]+nx*lat2,rz=pts[u3][1]+nz*lat2;if(distRoad(rx,rz,40)<9)continue;rocks.push([rx,surfY(rx,rz),rz,.5+Math.pow(rr(),2)*2.0,rr()*6.28]);}}
         if(u3%5===0&&good)CLEAR.push({x:pts[u3][0],z:pts[u3][1],r:w+5});}
       if(idx.length){var g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setIndex(idx);g.computeVertexNormals();g.computeBoundingSphere();waterG.push(g);STR.len+=pts.length*6;}});
     STR.segs=segs.length;
-    var wM=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.22,metalness:.15,transparent:true,opacity:.9,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
+    var wM=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.22,metalness:.15,transparent:true,opacity:.86,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
     SKYF.push(function(n){wM.color.setScalar(n?.3:1);});
     waterG.forEach(function(g){var m=new THREE.Mesh(g,wM);m.receiveShadow=true;G.add(m);TRI.n+=g.index.count/3;});
     if(rocks.length){var rg=new THREE.IcosahedronGeometry(1,0);rg.scale(1,.7,1);rockI=new THREE.InstancedMesh(rg,new THREE.MeshLambertMaterial({flatShading:true,color:0xffffff}),rocks.length);rockI.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(rocks.length*3),3);
