@@ -10,8 +10,8 @@ a='var UNLOCK_ALL=false;'
 assert s.count(a)==1, 'UNLOCK_ALL 找不到'
 s=s.replace(a,'var UNLOCK_ALL=true;')
 import re
-n=len(re.findall(r'VER 1[0-9.]+<',s));assert n>=1,'VER 找不到'
-s=re.sub(r'(VER 1[0-9.]+)<',r'\1 試作・全解鎖<',s)
+n=len(re.findall(r'VER 1[0-9.]+[a-z]?<',s));assert n>=1,'VER 找不到'
+s=re.sub(r'(VER 1[0-9.]+[a-z]?)<',r'\1 試作・全解鎖<',s)
 open('/home/claude/pub/trial.html','w',encoding='utf-8').write(s)
 print('已寫入 /home/claude/pub/trial.html')
 PY

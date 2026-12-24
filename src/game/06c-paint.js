@@ -23,7 +23,7 @@ var CENV={uNt:{value:0},uSkT:{value:new THREE.Vector3(.13,.30,.66)},uSkH:{value:
 function cEnvSet(){var n=night;CENV.uNt.value=n?1:0;
   if(n){CENV.uSkT.value.set(.006,.011,.035);CENV.uSkH.value.set(.17,.095,.055);CENV.uTrC.value.set(.003,.005,.004);CENV.uGrC.value.set(.016,.017,.022);}
   else{CENV.uSkT.value.set(.13,.30,.66);CENV.uSkH.value.set(.80,.87,.95);CENV.uTrC.value.set(.035,.07,.02);CENV.uGrC.value.set(.17,.17,.165);}}
-var CP_V='attribute float aS;uniform vec4 uPal[13];uniform vec4 uPar[13];uniform float uSpin;varying vec4 vPal;varying vec4 vPar;varying float vS;varying vec3 vCP;varying vec3 vCN;varying vec3 vWP2;varying vec3 vAy;varying vec3 vAz;\n';
+var CP_V='attribute float aS;uniform vec4 uPal[13];uniform vec4 uPar[13];varying vec4 vPal;varying vec4 vPar;varying float vS;varying vec3 vCP;varying vec3 vCN;varying vec3 vWP2;varying vec3 vAy;varying vec3 vAz;\n';
 var CP_F='uniform float uNt;uniform vec3 uSkT;uniform vec3 uSkH;uniform vec3 uTrC;uniform vec3 uGrC;uniform vec3 uLpC;uniform vec4 uRd;uniform float uGar;uniform vec4 uTr;uniform vec4 uBl;uniform vec4 uDr;uniform vec4 uTl;uniform vec3 uCl;uniform float uWh;uniform float uPlt[8];\n'+
  'varying vec4 vPal;varying vec4 vPar;varying float vS;varying vec3 vCP;varying vec3 vCN;varying vec3 vWP2;varying vec3 vAy;varying vec3 vAz;\n'+
  'float cH(float n){return fract(sin(n*12.9898)*43758.5453);}float cN(float x){float i=floor(x),f=fract(x);f=f*f*(3.0-2.0*f);return mix(cH(i),cH(i+1.0),f);}\n'+
@@ -39,19 +39,21 @@ var CP_F='uniform float uNt;uniform vec3 uSkT;uniform vec3 uSkH;uniform vec3 uTr
 // 3×5 點陣字（每列 3 位元，最下面一列在最低位）；車牌＝TPE-＋車號
 var PF={T:[7,2,2,2,2],P:[7,5,7,4,4],E:[7,4,7,4,7],'-':[0,0,7,0,0],0:[7,5,5,5,7],1:[2,6,2,2,7],2:[7,1,7,4,7],3:[7,1,7,1,7],4:[5,5,7,1,1],5:[7,4,7,1,7],6:[7,4,7,5,7],7:[7,1,1,2,2],8:[7,5,7,5,7],9:[7,5,7,1,7]};
 function plateG(t){return ('TPE-'+['0033','5005','0060','0045','0088','0350','0911','3636','6512','0280'][t]).split('').map(function(ch){var v=0,r=PF[ch];for(var i=0;i<5;i++)for(var b=0;b<3;b++)if(r[4-i]>>(2-b)&1)v+=Math.pow(2,i*3+b);return v;});}
-function carMat(c,garage){var T=TYPES[c.type],q=V18R[c.type],bc=new THREE.Color(c.color),lum=.3*bc.r+.59*bc.g+.11*bc.b,pal=[],par=[];
+// bl：1＝Blender 車身／輪子（多吃頂點遮蔽 aO）
+function carMat(c,garage,bl){var T=TYPES[c.type],q=bl?V18B[c.type]:V18R[c.type],bc=new THREE.Color(c.color),lum=.3*bc.r+.59*bc.g+.11*bc.b,pal=[],par=[];
   function S(i,h,rough,met,env,coat,k){var cc=C(h);if(k)cc.multiplyScalar(k);pal[i]=new THREE.Vector4(cc.r,cc.g,cc.b,env);par[i]=new THREE.Vector4(rough,met,coat,0);}
   var pk=lum>.8?.56:(lum>.55?.62:.66),met=lum>.7?0:(T.met!==undefined?T.met*.5:.18);
   S(0,c.color,.42,met,1,1,pk);(function(v){var m=Math.min(v.x,v.y,v.z)*.55;if(lum<.8){v.x-=m;v.y-=m;v.z-=m;}})(pal[0]);if(c.type===0)S(1,0x111216,.3,.1,1,1);else{S(1,c.color,.42,met,1,1,pk);pal[1].copy(pal[0]);}
   if(T.gl)S(2,0xa8741c,.10,.9,1.6,1.6,.8);else S(2,0x07090c,.06,.0,1,2.6);
   S(3,0x101113,.62,0,.7,.12);S(4,c.trim,.38,.4,1,.4);S(5,0xd2d6dc,.18,1,1.2,.5);S(6,0x33363b,.4,.6,1,.2);S(7,0xb7a07a,.28,.95,1.3,.3);S(8,0x5a0508,.2,.1,1,1.4);
   S(9,0x0b0b0c,.92,0,.4,0);S(10,T.rim,.28,.75,1.1,.35);S(11,T.cal,.4,.5,1,.3);S(12,T.rim,.45,.6,.8,.15,.42);
+  if(bl){S(7,0x9c9a96,.3,.9,1.1,.2);S(8,0x9a0c0e,.14,.05,1,1.6);if(T.gl)S(2,0xf09a14,.14,1,1.35,1.1);else S(2,0x07090c,.06,0,.6,.6);S(12,0xd6d6d2,.5,0,.8,.1);}
   var m=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,metalness:1});
   var u={uPal:{value:pal},uPar:{value:par},uRd:{value:new THREE.Vector4(1,0,0,0)},uGar:{value:garage?1:0},uTr:{value:new THREE.Vector4(q.tr[0],q.tr[1],q.tr[2],q.tr[3])},uBl:{value:new THREE.Vector4(q.bl,q.pl,q.cv,T.Ln/2)},
-    uDr:{value:new THREE.Vector4(q.dr[0],q.dr[1],q.dr[2],0)},uTl:{value:new THREE.Vector4(q.tl[0],q.tl[1],0,0)},uCl:{value:new THREE.Vector3(q.dy[0],q.dy[1],T.W/2)},uSpin:{value:0},uPlt:{value:plateG(c.type)},uWh:{value:0}};
+    uDr:{value:new THREE.Vector4(q.dr[0],q.dr[1],q.dr[2],0)},uTl:{value:new THREE.Vector4(q.tl[0],q.tl[1],0,0)},uCl:{value:new THREE.Vector3(q.dy[0],q.dy[1],T.W/2)},uPlt:{value:plateG(c.type)},uWh:{value:0}};
   m.userData={cu:u};
-  v10setup(m,'v18car'+(save.quality==='low'?'L':''),function(s){var k;for(k in u)s.uniforms[k]=u[k];for(k in CENV)s.uniforms[k]=CENV[k];
-    s.vertexShader=CP_V+s.vertexShader.replace('#include <begin_vertex>','int cs=int(aS+.5);vPal=uPal[cs];vPar=uPar[cs];vS=aS;vCP=position;vCN=normal;vAy=normalize(normalMatrix*vec3(0.0,1.0,0.0));vAz=normalize(normalMatrix*vec3(0.0,0.0,1.0));vWP2=(modelMatrix*vec4(position,1.0)).xyz;\n#include <begin_vertex>\nif(cs==12&&uSpin<.5)transformed=vec3(0.0);');
+  v10setup(m,'v18car'+(save.quality==='low'?'L':'')+(bl?'B'+bl:''),function(s){var k;for(k in u)s.uniforms[k]=u[k];for(k in CENV)s.uniforms[k]=CENV[k];
+    s.vertexShader=CP_V+s.vertexShader.replace('#include <begin_vertex>','int cs=int(aS+.5);vPal=uPal[cs];vPar=uPar[cs];vS=aS;vCP=position;vCN=normal;vAy=normalize(normalMatrix*vec3(0.0,1.0,0.0));vAz=normalize(normalMatrix*vec3(0.0,0.0,1.0));vWP2=(modelMatrix*vec4(position,1.0)).xyz;\n#include <begin_vertex>');
     s.fragmentShader=CP_F+s.fragmentShader.replace('#include <color_fragment>',
       'vec3 cN0=normalize(vCN);diffuseColor.rgb*=vPal.rgb;float cAO=1.0,cGv=0.0,cPl=0.0;float isB=1.0-step(1.5,vS);float isW=step(8.5,vS)*uWh;\n'+
       'float rear=smoothstep(.45,.75,-cN0.x),side=smoothstep(.55,.8,abs(cN0.z));\n'+
@@ -63,7 +65,7 @@ function carMat(c,garage){var T=TYPES[c.type],q=V18R[c.type],bc=new THREE.Color(
       'float gx=(pq.x+.155)/.0388,gi=floor(gx),gf=fract(gx);float gy=(pq.y+.034)/.068;float on=step(.0,gx)*step(gx,8.0)*step(.12,gf)*step(gf,.88)*step(.0,gy)*step(gy,1.0);\n'+
       'float cc3=min(2.0,floor((gf-.12)/.76*3.0)),rr5=min(4.0,floor(gy*5.0));float bit=step(.5,mod(floor(uPlt[int(clamp(gi,0.0,7.0))]/exp2(rr5*3.0+cc3)),2.0));float ink=on*bit*smoothstep(.02,.008,fw);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.02),fr);diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.62,.63,.62),vec3(.03),ink),cPl);cPl=fr;}\n'+
       'diffuseColor.rgb*=1.0-.88*cGv;}}\n'+
-      'else{float r=length(vCP.xy);cAO=mix(.55,1.0,smoothstep(.0,.3,r));if(vS>11.5){diffuseColor.rgb*=.55+.45*smoothstep(.25,.95,r/uWh)+.12*sin(r*90.0);}else if(vS<9.5){float an=atan(vCP.y,vCP.x);float tr=abs(vCP.z)<.09?1.0:0.0;diffuseColor.rgb*=1.0+.9*tr*step(.5,fract(an*9.0+abs(vCP.z)*9.0));}}\n')
+      'else{float r=length(vCP.xy);cAO=mix(.55,1.0,smoothstep(.0,.3,r));if(vS<9.5){float an=atan(vCP.y,vCP.x);float tr=abs(vCP.z)<.09?1.0:0.0;diffuseColor.rgb*=1.0+.9*tr*step(.5,fract(an*9.0+abs(vCP.z)*9.0));}}\n')
      .replace('#include <roughnessmap_fragment>','float roughnessFactor=mix(vPar.x,.5,cPl);').replace('#include <metalnessmap_fragment>','float metalnessFactor=vPar.y*(1.0-cPl);')
      .replace('#include <normal_fragment_maps>','if(isW<.5&&vS<1.5){float fl=max(rear,side)*uBl.z;float bd=fl*((vCP.y-.68)*.85);float yb=(vCP.y-uBl.x)/.035;bd+=rear*(.42*exp(-(yb-1.0)*(yb-1.0))-.42*exp(-(yb+1.0)*(yb+1.0)));normal=normalize(normal+vAy*bd+vAz*rear*uBl.z*vCP.z*.42);}\n')
      .replace('gl_FragColor = vec4( outgoingLight, diffuseColor.a );',
@@ -72,9 +74,10 @@ function carMat(c,garage){var T=TYPES[c.type],q=V18R[c.type],bc=new THREE.Color(
       'float k=min(1.0,fr*vPar.z)*(1.0-.9*cGv)*(1.0-cPl)*mix(.35,1.0,cAO);outgoingLight=outgoingLight*(1.0-k)+rc*k*1.25;}\n#endif\n'+
       'if(isW<.5){vec2 tq=vec2(abs(vCP.z)-uTl.y,vCP.y-uTl.x);float tg=exp(-dot(tq*vec2(1.6,3.2),tq*vec2(1.6,3.2))*5.0)*smoothstep(.1,-.4,cN0.x)*smoothstep(-uBl.w*.72,-uBl.w,vCP.x);outgoingLight+=vec3(1.0,.05,.03)*uTl.z*tg*(vPal.rgb*.7+.05);}\n'+
       'gl_FragColor = vec4( outgoingLight, diffuseColor.a );');
-    if(save.quality==='low')s.fragmentShader='#define CP_LOW 1\n'+s.fragmentShader;});
+    if(save.quality==='low')s.fragmentShader='#define CP_LOW 1\n'+s.fragmentShader;
+    if(bl){s.vertexShader='attribute float aO;varying float vO;\n'+s.vertexShader.replace('vS=aS;','vS=aS;vO=aO;');s.fragmentShader='varying float vO;\n'+s.fragmentShader.replace('if(uGar>.5){cAO=mix(cAO,1.0,.35);','cAO*=mix(.22,1.0,vO);if(uGar>.5){cAO=mix(cAO,1.0,.2);').replace('outgoingLight*=1.55;','outgoingLight*=.98;').replace('+rc*k*1.25;','+rc*mix(vec3(1.25),vPal.rgb/max(vPal.r,.05)*1.15,vPar.y*step(1.5,vS)*step(vS,2.5))*k;');}});
   m.envMapIntensity=.8;return m;}
-// 合併：把 G.p 裡不發光的部分併成一個幾何（含 aS），輪胎＋輪框＋轉速模糊盤一個、卡鉗併進車身
+// 合併：把 G.p 裡不發光的部分併成一個幾何（含 aS），輪胎＋輪框一個、卡鉗併進車身
 function carMerge(G,ti){var T=TYPES[ti],L=[],k;['body','roof','glass','black','trim','chrome','mesh','ti','red'].forEach(function(k){if(G.p[k])L.push([G.p[k],CSLOT[k],null]);});
   var M4=new THREE.Matrix4();G.wh.pos.forEach(function(w){var s=w[3],cg=s>0?G.wh.calR:G.wh.calL;if(!cg)return;M4.makeRotationY(s>0?0:Math.PI);M4.setPosition(w[0],w[1],w[2]);L.push([cg,CSLOT.cal,M4.clone(),true]);});
   function mg(L){var tot=0;L=L.map(function(e){var g=e[0].index?e[0].toNonIndexed():(e[2]?e[0].clone():e[0]);if(e[2])g.applyMatrix4(e[2]);tot+=g.attributes.position.count;return [g,e[1],e[3]];});
@@ -82,8 +85,7 @@ function carMerge(G,ti){var T=TYPES[ti],L=[],k;['body','roof','glass','black','t
       if(e[2]&&g.attributes.color){var cl=g.attributes.color.array;for(q=0;q<c;q++){var r=cl[q*3],gg=cl[q*3+1],b=cl[q*3+2];if(Math.abs(r-gg)<.02&&Math.abs(gg-b)<.03)a[o+q]=r>.3?CSLOT.mesh:CSLOT.black;}}   // 碟盤灰→mesh 槽、孔黑→black 槽、卡鉗維持車型色
       o+=c;});
     var g2=new THREE.BufferGeometry();g2.setAttribute('position',new THREE.BufferAttribute(p,3));g2.setAttribute('normal',new THREE.BufferAttribute(n,3));g2.setAttribute('aS',new THREE.BufferAttribute(a,1));g2.computeBoundingSphere();return g2;}
-  G.m=mg(L);var R=G.wh.R,bd=new THREE.CircleGeometry(R*.62,20);bd.translate(0,0,.112);
-  G.mw=mg([[G.wh.tire,CSLOT.tire,null],[G.wh.rim,CSLOT.rim,null],[bd,CSLOT.blur,null]]);return G;}
+  G.m=mg(L);G.mw=mg([[G.wh.tire,CSLOT.tire,null],[G.wh.rim,CSLOT.rim,null]]);return G;}
 function slotGeo(g,slot){if(!g.attributes.aS)g.setAttribute('aS',new THREE.BufferAttribute(new Float32Array(g.attributes.position.count).fill(slot),1));return g;}
-// 每幀：反光需要的路向／里程、輪子轉速模糊、尾燈照車尾
-function carRefl(g,s,th,v,tail){var u=g&&g.userData.cu;if(!u)return;u.uRd.value.set(Math.cos(th),Math.sin(th),s,0);var sp=v>13?1:0;if(g.userData.cw)g.userData.cw.uSpin.value=sp;u.uTl.value.z=tail||0;}
+// 每幀：反光需要的路向／里程、尾燈照車尾
+function carRefl(g,s,th,v,tail){var u=g&&g.userData.cu;if(!u)return;u.uRd.value.set(Math.cos(th),Math.sin(th),s,0);u.uTl.value.z=tail||0;}

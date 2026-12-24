@@ -14,7 +14,7 @@ function mirLayout(){var e=$('mirF');if(!e)return;var on=mirOn()&&!!pCar&&state!
   document.body.style.setProperty('--mirB',Math.round(r.bottom)+'px');}
 // 主畫面畫完之後呼叫：畫鏡子（render target 要跟主畫面同一種輸出編碼，材質才不會再編譯一次）
 function mirDraw(){if(MIR.dirty){MIR.dirty=0;mirLayout();}if(!MIR.on||!MIR.rect||!pCar)return;var R=MIR.rect;
-  if(isTouch&&(MIR.f++&1)&&MIR.rt)return blitMir(R);   // 手機每兩格更新一次畫面（貼圖每格都貼）
+  if(isTouch&&(MIR.f++&(drfNow()?3:1))&&MIR.rt)return blitMir(R);   // v18.4 甩尾中改每四格   // 手機每兩格更新一次畫面（貼圖每格都貼）
   var pr=Math.min(PR,isTouch?1.1:1.5),w=Math.max(16,Math.round(R.w*pr)),h=Math.max(8,Math.round(R.h*pr)),enc=useFx&&composer?THREE.LinearEncoding:renderer.outputEncoding;
   if(!MIR.rt||MIR.rt.width!==w||MIR.rt.height!==h||MIR.enc!==enc){if(MIR.rt)MIR.rt.dispose();MIR.rt=new THREE.WebGLRenderTarget(w,h,{format:THREE.RGBAFormat,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,encoding:enc});MIR.enc=enc;MIR.bq.material.map=MIR.rt.texture;MIR.bq.material.needsUpdate=true;}
   // 相機：車尾、略高，往後看；跟主相機一樣有甩尾時的車身角度

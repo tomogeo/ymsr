@@ -89,7 +89,7 @@ function arTick(ms){perfTick(ms);if(AR.last<0){AR.last=ms;return;}var d=(ms-AR.l
   AR.acc+=d;AR.n++;if(AR.acc<.5)return;var fps=AR.n/AR.acc;AR.fps=fps;AR.acc=0;AR.n=0;
   if(AR.lock>0){AR.lock-=.5;if(AR.lock<=0&&AR.chk){if(racing){AR.stop=true;}else if(AR.chk===-2){if(fps<AR.fps0*1.08){AR.cut--;AR.cutStop=true;fxState();}}else if(fps<AR.fps0*1.08&&AR.chk<0){AR.scale=Math.min(1,AR.scale/.85);AR.stop=true;applyPR();}AR.chk=0;}return;}
   if(state==='garage')return;
-  if(fps<45){AR.low+=.5;AR.high=0;if(AR.low>=3&&!AR.stop&&AR.scale>.61&&!(racing&&AR.raceCut)){AR.fps0=fps;AR.scale=Math.max(.6,AR.scale*.85);AR.low=0;AR.lock=8;AR.chk=-1;if(racing)AR.raceCut=true;applyPR();}
+  if(fps<45){AR.low+=.5;AR.high=0;if(AR.low>=3&&!AR.stop&&AR.scale>.61&&!(racing&&(AR.raceCut||drfNow()))){AR.fps0=fps;AR.scale=Math.max(.6,AR.scale*.85);AR.low=0;AR.lock=8;AR.chk=-1;if(racing)AR.raceCut=true;applyPR();}
     else if(AR.low>=3&&!racing&&!AR.stop&&AR.scale<=.61&&AR.cut<2&&!AR.cutStop&&save.quality!=='low'){AR.fps0=fps;AR.cut++;AR.low=0;AR.lock=8;AR.chk=-2;fxState();}}
   else if(fps>57){AR.high+=.5;AR.low=0;if(AR.high>=10&&AR.scale<1&&!racing){AR.scale=Math.min(1,AR.scale/.85);AR.high=0;AR.lock=8;AR.chk=0;applyPR();}}
   else{AR.low=0;AR.high=0;}}
@@ -129,11 +129,13 @@ function csmApply(q){var n=q.csm||0;if(n===csmN&&(!csm||csm.shadowMapSize===q.sh
   csmN=n;if(n>0){csm=new THREE.CSM({camera:cam,parent:scene,cascades:n,maxFar:q.csmFar,mode:'practical',shadowMapSize:q.shadow,shadowBias:-.0004,lightDirection:SUNL.clone().negate(),lightIntensity:sun.intensity,lightNear:1,lightFar:1000,lightMargin:160});
     csm.lights.forEach(function(l){l.shadow.normalBias=.3;l.shadow.radius=1.5;});var arr=[];csm.getExtendedBreaks(arr);CSMU.c.value=arr;CSMU.near.value=cam.near;CSMU.far.value=Math.min(cam.far,q.csmFar);csmFov=0;}
   sun.visible=!csm;CSMMATS.forEach(function(m){m.userData.csmV=-1;csmMat(m);});scene.children.forEach(function(o){o.userData.csmS=-1;});}
+// v18.4 甩尾中＝畫面橫掃、煙多、車子側面最大，最吃力：後照鏡和遠層陰影都改成每四格一次（錯開），解析度也不在甩尾中途切換（切換那格會頓）
+function drfNow(){return state==='race'&&!!pl&&Math.abs(pl.slip)>.12;}
 function csmFrame(){csmScan();if(!csm)return;
   if(Math.abs(cam.fov-csmFov)>.3||cam.aspect!==csmAsp){csmFov=cam.fov;csmAsp=cam.aspect;csm.updateFrustums();csm.getExtendedBreaks(CSMU.c.value);}
   cam.updateMatrixWorld();csm.update();for(var i=0;i<csm.lights.length;i++){var l=csm.lights[i];l.color.copy(sun.color);l.intensity=sun.intensity;}
   // v18.1：中／低畫質的遠層陰影每兩格更新一次，而且跟手機後照鏡錯開（一格畫鏡子、一格畫遠層陰影）→ 每格負擔平均。autoUpdate=false 時 three 會連矩陣一起保留，不會抖
-  if(csm.lights.length>1){var mf=typeof MIR==='undefined'?0:MIR.f,mt=isTouch&&mf!==csmMf;csmMf=mf;csmTk++;csm.lights[csm.lights.length-1].shadow.autoUpdate=save.quality==='high'||(mt?!!(mf&1):!!(csmTk&1));}}
+  if(csm.lights.length>1){var mf=typeof MIR==='undefined'?0:MIR.f,mt=isTouch&&mf!==csmMf;csmMf=mf;csmTk++;csm.lights[csm.lights.length-1].shadow.autoUpdate=drfNow()?(mt?(mf&3)===2:(csmTk&(save.quality==='high'?1:3))===1):(save.quality==='high'||(mt?!!(mf&1):!!(csmTk&1)));}}
 function applyQuality(){var q=QS[save.quality]||QS.high;AR.cut=0;AR.cutStop=false;renderer.shadowMap.type=save.quality==='high'?THREE.PCFSoftShadowMap:THREE.PCFShadowMap;csmApply(q);PR=Math.min(window.devicePixelRatio||1,q.pr)*AR.scale;
   sun.castShadow=q.shadow>0;
   if(q.shadow&&sun.shadow.mapSize.x!==q.shadow){sun.shadow.mapSize.set(q.shadow,q.shadow);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null;}}

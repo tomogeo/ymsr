@@ -26,10 +26,10 @@ var TYPES=[
  {Ln:4.52,W:1.85,R:.35,ww:.27,wf:1.31,wr:-1.14,cl:.11,tF:.10,tR:.06,tk:.08,ck:.14,sp:10,spk:'twin',rim:0xd8dbe0,cal:0xc8202a,flare:.04,dr:[.86,-.42],met:.62,rgh:.28,rt:.86,rb:.94,rF:.38,rR:.34,bF:.03,bR:.09,rf:.76,fh:.05,fx0:1.1,fx1:2.2,yp:.6,
   sh:[[-2.26,.30,0],[-2.26,.72,.08],[-2.21,.95,.08],[-2.10,1.00,.05],[-1.60,1.0,.25],[.70,.98,.10],[1.55,.88,.30],[2.12,.73,.25],[2.26,.52,.15],[2.26,.30,0]],
   cab:[[-2.02,.98,0],[-.95,1.27,1.1],[.05,1.30,.45],[.78,.98,0]]},
- {Ln:4.71,W:1.90,R:.36,ww:.28,wf:1.365,wr:-1.415,cl:.12,tF:.06,tR:.03,tk:.04,ck:.10,sp:6,rim:0x5e4a36,cal:0xc8202a,flare:.07,dr:[.90,-.40],rt:.88,rb:.95,rF:.30,rR:.28,bF:.05,bR:.07,rf:.78,yp:.6,
+ {Ln:4.71,W:1.90,R:.36,ww:.28,wf:1.365,wr:-1.415,cl:.12,tF:.06,tR:.03,tk:.04,ck:.10,sp:6,rim:0xb8986f,cal:0xc8202a,flare:.07,dr:[.90,-.40],rt:.88,rb:.95,rF:.30,rR:.28,bF:.05,bR:.07,rf:.78,yp:.6,
   sh:[[-2.355,.30,0],[-2.355,.80,.06],[-2.31,1.03,.06],[-2.20,1.06,.04],[-1.62,1.06,.05],[.95,1.0,.08],[1.85,.90,.35],[2.30,.74,.18],[2.355,.55,.12],[2.355,.30,0]],
   cab:[[-1.62,1.06,0],[-.72,1.36,.35],[.15,1.38,.3],[.98,1.0,0]]},
- {Ln:4.55,W:1.95,R:.36,ww:.29,wf:1.275,wr:-1.345,cl:.10,tF:.12,tR:.10,tk:.10,ck:.22,sp:5,spk:'Y',rim:0x1c1c1c,cal:0xf2c200,flare:.05,dr:[.80,-.42],rt:.80,rb:.93,rF:.45,rR:.36,bF:.03,bR:.07,rf:.70,yp:.5,
+ {Ln:4.55,W:1.95,R:.36,ww:.29,wf:1.275,wr:-1.345,cl:.10,tF:.12,tR:.10,tk:.10,ck:.22,sp:5,spk:'Y',rim:0xd2d6db,cal:0xf2c200,flare:.05,dr:[.80,-.42],rt:.80,rb:.93,rF:.45,rR:.36,bF:.03,bR:.07,rf:.70,yp:.5,
   sh:[[-2.275,.28,0],[-2.26,.64,.05],[-2.18,.88,.1],[-2.05,.95,.06],[-1.35,.99,.05],[.95,.95,.05],[1.45,.93,.12],[1.80,.74,.15],[2.20,.52,.10],[2.275,.38,.06],[2.275,.28,0]],
   cab:[[-1.35,1.0,0],[-.55,1.17,.5],[-.10,1.18,.4],[.95,.86,0]]},
  {Ln:4.40,W:1.95,R:.35,ww:.28,wf:1.30,wr:-1.35,cl:.10,tF:.04,tR:.04,tk:.08,ck:.20,sp:12,rim:0x9aa0a8,cal:0x1a1a1a,flare:.04,dr:[.80,-.40],gl:0xffc41f,rt:.82,rb:.96,rF:.5,rR:.42,bF:.02,bR:.05,rf:.72,lin:1,yp:.5,
@@ -637,19 +637,20 @@ function buildCarGeo(ti,lvl){
   for(var k in P)if(P[k].length)G.p[k]=mergeG(P[k]);
   return G;}
 function makeCar(c,target,sil){   // sil＝true：黑色剪影（車庫裡還沒解鎖的車）；v18：車身合併成一個材質（06c-paint.js）
-  var T=TYPES[c.type],lvl=save.quality==='low'?0:(save.quality==='mid'?1:2),low=lvl===0,key=c.type+'LMH'[lvl],G=CG[key]||(CG[key]=carMerge(buildCarGeo(c.type,lvl),c.type)),g=new THREE.Group(),gar=!!target&&target!==scene;
-  var bodyM=sil?new THREE.MeshBasicMaterial({color:0x000000}):carMat(c,gar),head=new THREE.MeshBasicMaterial({color:sil?new THREE.Color(0,0,0):new THREE.Color(3.2,3,2.4)}),
+  var T=TYPES[c.type],lvl=save.quality==='low'?0:(save.quality==='mid'?1:2),low=lvl===0,key=c.type+'LMH'[lvl],blk=blOn(c.type,lvl),G=CG[key]||(CG[key]=blk?blBuild(c.type,lvl):carMerge(buildCarGeo(c.type,lvl),c.type)),g=new THREE.Group(),gar=!!target&&target!==scene;
+  var bodyM=sil?new THREE.MeshBasicMaterial({color:0x000000}):carMat(c,gar,blk?1:0),head=new THREE.MeshBasicMaterial({color:sil?new THREE.Color(0,0,0):new THREE.Color(3.2,3,2.4)}),
     beam=new THREE.MeshBasicMaterial({color:sil?new THREE.Color(0,0,0):new THREE.Color(.05,.055,.06)}),   // v14r3：主燈（投射燈）白天是深色玻璃，夜晚才亮
     tail=new THREE.MeshBasicMaterial({color:sil?new THREE.Color(0,0,0):new THREE.Color(1.7,.06,.05)});
   // 結構：g（放在路面）→ body（懸吊的俯仰／側傾）＋ 4 顆輪子（貼地）
   var piv=T.R+.12,body=new THREE.Group(),bin=new THREE.Group();body.position.y=piv;bin.position.y=-piv;body.add(bin);g.add(body);
   var bm=new THREE.Mesh(G.m,bodyM);bm.castShadow=true;bm.receiveShadow=!sil&&!low&&!gar;bin.add(bm);
   [['head',head],['beam',beam],['tail',tail]].forEach(function(e){if(G.p[e[0]])bin.add(new THREE.Mesh(G.p[e[0]],e[1]));});
+  if(blk&&!sil&&BLI[c.type].brk)bin.add(blBrk(c.type,tail));   // v18.4 第三煞車燈
   if(lvl===2&&gar&&!sil&&G.p.lens)bin.add(new THREE.Mesh(G.p.lens,new THREE.MeshStandardMaterial({color:0x000000,roughness:.035,metalness:0,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,envMapIntensity:2.4})));
   // v14 RD28 主動尾翼：獨立群組放進 userData.wing，每幀由 carPose 依過彎／煞車調整高度
   var wingO=null;
   if(G.aw){var wgp=new THREE.Group(),wst=new THREE.Mesh(slotGeo(G.aw.stem,CSLOT.black),bodyM),wbl=new THREE.Mesh(slotGeo(G.aw.blade,CSLOT.black),bodyM);wst.castShadow=true;wbl.castShadow=true;wgp.position.set(G.aw.x,G.aw.y0,0);wgp.add(wst);wgp.add(wbl);bin.add(wgp);wingO={g:wgp,stem:wst,blade:wbl,y0:G.aw.y0};}
-  var WH=G.wh,wheels=[],wM=sil?bodyM:carMat(c,gar);if(!sil){wM.userData.cu.uWh.value=WH.R;}
+  var WH=G.wh,wheels=[],wM=sil?bodyM:carMat(c,gar,blk?1:0);if(!sil){wM.userData.cu.uWh.value=WH.R;}
   WH.pos.forEach(function(w){var s=w[3],wg=new THREE.Group(),mg=new THREE.Group(),sp=new THREE.Group();
     wg.position.set(w[0],w[1],w[2]);mg.rotation.y=s>0?0:Math.PI;wg.add(mg);mg.add(sp);
     var ti=new THREE.Mesh(G.mw,wM);ti.castShadow=false;sp.add(ti);g.add(wg);wheels.push({g:wg,sp:sp,s:s,front:w[0]>0});});
@@ -700,6 +701,8 @@ function jetUpd(dt){for(var i=0;i<jets.length;i++){var q=jets[i],U=q.userData;if
 function carPose(g,sus,dist,steerA){var u=g.userData,b=u.body;if(!b)return;
   if(u.wing)wingStep(g,sus,steerA);
   b.rotation.z=sus?sus.p:0;b.rotation.x=sus?sus.r:0;b.position.y=u.piv+(sus?sus.y:0);
-  for(var i=0;i<u.wheels.length;i++){var w=u.wheels[i];w.sp.rotation.z=-w.s*dist/u.R;w.g.rotation.y=w.front?-steerA:0;}}
+  // v18.4 輪子看起來的轉速有上限（每格最多約 .22 弧度）：任何車速都看得到輪框細節，不會倒轉或閃，也不用模糊盤蓋住
+  var da=u.wd===undefined?0:(dist-u.wd)/u.R;u.wd=dist;u.wa=((u.wa||0)+.22*Math.tanh(da/.22))%6.283185;
+  for(var i=0;i<u.wheels.length;i++){var w=u.wheels[i];w.sp.rotation.z=-w.s*u.wa;w.g.rotation.y=w.front?-steerA:0;}}
 
 
